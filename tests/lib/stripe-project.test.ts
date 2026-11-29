@@ -97,4 +97,16 @@ describe("stripe-project: who owns an object in the shared Stripe account", () =
     expect(found?.customerId).toBe("cus_event");
     expect(found?.subscription.metadata).toEqual({ project: "EVENT" });
   });
+
+  it("skips a stored customer id from the old Stripe account, but not real failures", async () => {
+    const missing = Object.assign(new Error("No such customer"), { code: "resource_missing" });
+    const listActive = async (id: string) => {
+      if (id === "cus_oldAccount") throw missing;
+      if (id === "cus_down") throw new Error("network");
+      return [sub({ project: "EVENT" }, "price_eventMonthly")];
+    };
+    expect((await findOwnSubscription(["cus_oldAccount", "cus_event"], listActive, OWN))?.customerId).toBe("cus_event");
+    expect(await findOwnSubscription(["cus_oldAccount"], listActive, OWN)).toBeNull();
+    await expect(findOwnSubscription(["cus_down", "cus_event"], listActive, OWN)).rejects.toThrow("network");
+  });
 });

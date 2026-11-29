@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { findOwnSubscription, ownCustomerCandidates, ownPriceIds, pickOwnCustomer } from "../_shared/stripe-project.ts";
+import { findOwnSubscription, isForeignProject, isMissingResource, ownCustomerCandidates, ownPriceIds, pickOwnCustomer } from "../_shared/stripe-project.ts";
 
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -46,12 +46,31 @@ serve(async (req) => {
     // portal would show and let the user cancel that subscription.
     const ownPrices = ownPriceIds((name) => Deno.env.get(name));
     const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    // The customer id our own webhook stored (covers lifetime buyers, who have
+    // no subscription to find them by).
+    const { data: storedSub } = await supabaseClient
+      .from("subscriptions")
+      .select("stripe_customer_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const storedCustomerId: string | null = storedSub?.stripe_customer_id ?? null;
+
     const withSubscription = await findOwnSubscription(
-      ownCustomerCandidates(null, customers.data),
+      ownCustomerCandidates(storedCustomerId, customers.data),
       async (id) => (await stripe.subscriptions.list({ customer: id, status: "active", limit: 20 })).data,
       ownPrices,
     );
-    const ownCustomerId = withSubscription?.customerId ?? pickOwnCustomer(customers.data)?.id;
+    let ownCustomerId = withSubscription?.customerId ?? pickOwnCustomer(customers.data)?.id;
+    if (!ownCustomerId && storedCustomerId) {
+      // Use the stored id only if it still exists in this Stripe account and
+      // is not tagged for a sibling app.
+      try {
+        const stored = await stripe.customers.retrieve(storedCustomerId);
+        if (!stored.deleted && !isForeignProject(stored.metadata)) ownCustomerId = stored.id;
+      } catch (error) {
+        if (!isMissingResource(error)) throw error;
+      }
+    }
 
     if (!ownCustomerId) {
       logStep("No Stripe customer found - user has never subscribed");

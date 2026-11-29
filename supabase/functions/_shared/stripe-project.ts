@@ -148,9 +148,18 @@ export function ownCustomerCandidates(
   return [...new Set(ordered)].slice(0, limit);
 }
 
+/** Stripe answers `resource_missing` for an id that does not exist in this account. */
+export function isMissingResource(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "resource_missing";
+}
+
 /**
  * First active EventBliss subscription among the candidate customers.
  * `listActive` is injected so this stays import-free and testable.
+ *
+ * A stored customer id can be stale: ids saved before the move to the shared
+ * account belong to the old Stripe account and do not exist here. Such a
+ * candidate is skipped; every other error still surfaces.
  */
 export async function findOwnSubscription<S extends PricedItemsLike>(
   candidateCustomerIds: readonly string[],
@@ -158,7 +167,14 @@ export async function findOwnSubscription<S extends PricedItemsLike>(
   ownPrices: ReadonlySet<string>,
 ): Promise<{ customerId: string; subscription: S } | null> {
   for (const customerId of candidateCustomerIds) {
-    const subscription = (await listActive(customerId)).find((s) => isOwnSubscription(s, ownPrices));
+    let active: readonly S[];
+    try {
+      active = await listActive(customerId);
+    } catch (error) {
+      if (isMissingResource(error)) continue;
+      throw error;
+    }
+    const subscription = active.find((s) => isOwnSubscription(s, ownPrices));
     if (subscription) return { customerId, subscription };
   }
   return null;
