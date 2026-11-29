@@ -59,7 +59,7 @@ serve(async (req) => {
     // a sibling app.
     const ownPrices = ownPriceIds((name) => Deno.env.get(name));
     const customers = await stripe.customers.list({ email: user.email, limit: 20 });
-    const own = await findOwnSubscription(
+    const own = await findOwnSubscription<Stripe.Subscription>(
       ownCustomerCandidates(dbSub?.stripe_customer_id, customers.data),
       async (id) => (await stripe.subscriptions.list({ customer: id, status: "active", limit: 20 })).data,
       ownPrices,

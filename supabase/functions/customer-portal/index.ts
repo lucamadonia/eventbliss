@@ -55,7 +55,7 @@ serve(async (req) => {
       .maybeSingle();
     const storedCustomerId: string | null = storedSub?.stripe_customer_id ?? null;
 
-    const withSubscription = await findOwnSubscription(
+    const withSubscription = await findOwnSubscription<Stripe.Subscription>(
       ownCustomerCandidates(storedCustomerId, customers.data),
       async (id) => (await stripe.subscriptions.list({ customer: id, status: "active", limit: 20 })).data,
       ownPrices,
