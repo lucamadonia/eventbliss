@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { findOwnSubscription, ownCustomerCandidates, ownPriceIds } from "../_shared/stripe-project.ts";
 import { getPeriodEnd, unixToIso } from "../_shared/stripe-compat.ts";
 
 const logStep = (step: string, details?: any) => {
@@ -53,28 +54,23 @@ serve(async (req) => {
     }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    
-    if (customers.data.length === 0) {
-      throw new Error("No Stripe customer found for this user");
-    }
-    
-    const customerId = customers.data[0].id;
-    logStep("Found Stripe customer", { customerId });
+    // Shared Stripe account: cancel ONLY an EventBliss subscription. The first
+    // active subscription of the first customer with this e-mail may belong to
+    // a sibling app.
+    const ownPrices = ownPriceIds((name) => Deno.env.get(name));
+    const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    const own = await findOwnSubscription(
+      ownCustomerCandidates(dbSub?.stripe_customer_id, customers.data),
+      async (id) => (await stripe.subscriptions.list({ customer: id, status: "active", limit: 20 })).data,
+      ownPrices,
+    );
 
-    // Get active subscriptions
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customerId,
-      status: "active",
-      limit: 1,
-    });
-
-    if (subscriptions.data.length === 0) {
+    if (!own) {
       throw new Error("No active subscription found to cancel");
     }
 
-    const subscription = subscriptions.data[0];
-    logStep("Found active subscription", { subscriptionId: subscription.id });
+    const subscription = own.subscription;
+    logStep("Found active subscription", { subscriptionId: subscription.id, customerId: own.customerId });
 
     // Cancel at period end (not immediately)
     const cancelledSubscription = await stripe.subscriptions.update(subscription.id, {

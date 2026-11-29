@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { resolveReturnOrigin } from "../_shared/edge-guards.ts";
+import { PROJECT_METADATA, pickOwnCustomer } from "../_shared/stripe-project.ts";
 
 // Price IDs are configured via Supabase secrets (no hardcoded fallbacks —
 // the function fails loudly if a price is not configured for the current
@@ -87,12 +88,12 @@ serve(async (req) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     
     // Check if customer already exists
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId;
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
-      logStep("Found existing customer", { customerId });
-    }
+    // Shared Stripe account: the same e-mail can belong to a customer of a
+    // sibling app. Reuse only a customer tagged for EventBliss; otherwise let
+    // Checkout create a fresh one (the webhook tags it after payment).
+    const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    const customerId = pickOwnCustomer(customers.data)?.id;
+    if (customerId) logStep("Found existing EventBliss customer", { customerId });
 
     // Never trust a raw body origin for Stripe redirects (open redirect /
     // phishing via our checkout). Only our own hosts are honoured.
@@ -103,7 +104,9 @@ serve(async (req) => {
     logStep("Selected price", { priceId, mode, planType });
 
     logStep("Creating checkout session", { priceId, mode, planType });
-    
+
+    const checkoutMetadata = { ...PROJECT_METADATA, user_id: user.id, plan_type: planType };
+
     // Create checkout session with locale for Stripe UI
     // Use English locale and allow promotion codes for coupon input
     const session = await stripe.checkout.sessions.create({
@@ -120,10 +123,17 @@ serve(async (req) => {
       allow_promotion_codes: true, // Allow users to enter coupon codes
       success_url: `${origin}/premium?success=true`,
       cancel_url: `${origin}/premium?canceled=true`,
-      metadata: {
-        user_id: user.id,
-        plan_type: planType,
-      },
+      client_reference_id: user.id,
+      metadata: checkoutMetadata,
+      // The tag must also sit on what Stripe bills later: renewals read the
+      // subscription, one-time (lifetime) payments read the payment intent.
+      ...(mode === "subscription"
+        ? { subscription_data: { metadata: checkoutMetadata } }
+        : {
+          payment_intent_data: { metadata: checkoutMetadata },
+          // Stripe rejects customer_creation together with an existing customer.
+          ...(customerId ? {} : { customer_creation: "always" as const }),
+        }),
     });
 
     logStep("Checkout session created", { sessionId: session.id, url: session.url });

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { findOwnSubscription, ownCustomerCandidates, ownPriceIds, pickOwnCustomer } from "../_shared/stripe-project.ts";
 
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -40,9 +41,19 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    
-    if (customers.data.length === 0) {
+    // Shared Stripe account: open the portal only for the EventBliss customer.
+    // The first customer with this e-mail may belong to a sibling app, and its
+    // portal would show and let the user cancel that subscription.
+    const ownPrices = ownPriceIds((name) => Deno.env.get(name));
+    const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    const withSubscription = await findOwnSubscription(
+      ownCustomerCandidates(null, customers.data),
+      async (id) => (await stripe.subscriptions.list({ customer: id, status: "active", limit: 20 })).data,
+      ownPrices,
+    );
+    const ownCustomerId = withSubscription?.customerId ?? pickOwnCustomer(customers.data)?.id;
+
+    if (!ownCustomerId) {
       logStep("No Stripe customer found - user has never subscribed");
       return new Response(JSON.stringify({ 
         error: "no_subscription",
@@ -53,13 +64,17 @@ serve(async (req) => {
       });
     }
     
-    const customerId = customers.data[0].id;
+    const customerId = ownCustomerId;
     logStep("Found Stripe customer", { customerId });
 
     const origin = req.headers.get("origin") || "https://event-bliss.com";
+    // Own portal configuration (EventBliss branding and products). Without it
+    // Stripe uses the account default, which another app may have branded.
+    const portalConfiguration = Deno.env.get("STRIPE_PORTAL_CONFIGURATION_ID")?.trim();
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
       return_url: `${origin}/premium`,
+      ...(portalConfiguration ? { configuration: portalConfiguration } : {}),
     });
     logStep("Customer portal session created", { sessionId: portalSession.id, url: portalSession.url });
 

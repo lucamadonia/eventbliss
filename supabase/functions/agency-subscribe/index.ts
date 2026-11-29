@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { resolveReturnOrigin } from "../_shared/edge-guards.ts";
+import { PROJECT_METADATA, pickOwnCustomer } from "../_shared/stripe-project.ts";
 
 const AGENCY_PRICE_IDS = {
   professional: Deno.env.get("STRIPE_PRICE_AGENCY_PROFESSIONAL") ?? "",
@@ -67,8 +68,9 @@ serve(async (req) => {
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    const customerId = customers.data[0]?.id;
+    // Reuse only an EventBliss customer, never a sibling app's (shared account).
+    const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    const customerId = pickOwnCustomer(customers.data)?.id;
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -79,7 +81,9 @@ serve(async (req) => {
       allow_promotion_codes: true,
       success_url: `${returnOrigin}/agency?tier_upgraded=${tier}`,
       cancel_url: `${returnOrigin}/agency/pricing?canceled=1`,
+      client_reference_id: agency.id,
       metadata: {
+        ...PROJECT_METADATA,
         user_id: user.id,
         agency_id: agency.id,
         plan_type: `agency_${tier}`,
@@ -87,6 +91,7 @@ serve(async (req) => {
       },
       subscription_data: {
         metadata: {
+          ...PROJECT_METADATA,
           user_id: user.id,
           agency_id: agency.id,
           plan_type: `agency_${tier}`,

@@ -4,6 +4,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeadersWithStripe } from "../_shared/cors.ts";
 import { isCheckoutSessionPaid, isUniqueViolation } from "../_shared/stripe-compat.ts";
+import { isForeignProject, isOwnProject } from "../_shared/stripe-project.ts";
 
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -113,12 +114,27 @@ serve(async (req) => {
           break;
         }
 
+        // Shared Stripe account: sibling apps also send booking_id metadata.
+        // A session tagged for another project is not ours; an untagged one
+        // counts only if our booking row stores exactly this session id.
+        if (isForeignProject(session.metadata)) {
+          logStep("Checkout of another project ignored", { sessionId: session.id });
+          break;
+        }
+
         // Fetch the booking to check auto_confirm on its service
-        const { data: booking } = await supabaseClient
+        let bookingQuery = supabaseClient
           .from("marketplace_bookings")
           .select("service_id")
-          .eq("id", bookingId)
-          .single();
+          .eq("id", bookingId);
+        if (!isOwnProject(session.metadata)) {
+          bookingQuery = bookingQuery.eq("stripe_checkout_session_id", session.id);
+        }
+        const { data: booking } = await bookingQuery.maybeSingle();
+        if (!booking) {
+          logStep("No EventBliss booking for this checkout, ignored", { bookingId, sessionId: session.id });
+          break;
+        }
 
         let newStatus = "pending_confirmation";
 

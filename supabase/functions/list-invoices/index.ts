@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isOwnInvoice, ownCustomerCandidates, ownPriceIds } from "../_shared/stripe-project.ts";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -42,9 +43,13 @@ serve(async (req) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Find customer by email
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    
-    if (customers.data.length === 0) {
+    // Shared Stripe account: show EventBliss invoices only, never those of a
+    // sibling app the same person may also be a customer of.
+    const ownPrices = ownPriceIds((name) => Deno.env.get(name));
+    const customers = await stripe.customers.list({ email: user.email, limit: 20 });
+    const candidateIds = ownCustomerCandidates(null, customers.data);
+
+    if (candidateIds.length === 0) {
       logStep("No customer found");
       return new Response(JSON.stringify({ invoices: [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -52,19 +57,17 @@ serve(async (req) => {
       });
     }
 
-    const customerId = customers.data[0].id;
-    logStep("Found Stripe customer", { customerId });
+    const ownInvoices: Stripe.Invoice[] = [];
+    for (const customerId of candidateIds) {
+      const page = await stripe.invoices.list({ customer: customerId, limit: 20 });
+      ownInvoices.push(...page.data.filter((invoice: Stripe.Invoice) => isOwnInvoice(invoice, ownPrices)));
+    }
+    ownInvoices.sort((a, b) => b.created - a.created);
 
-    // Fetch invoices for this customer
-    const invoices = await stripe.invoices.list({
-      customer: customerId,
-      limit: 20,
-    });
-
-    logStep("Retrieved invoices", { count: invoices.data.length });
+    logStep("Retrieved invoices", { count: ownInvoices.length });
 
     // Map to simplified format
-    const formattedInvoices = invoices.data.map((invoice: Stripe.Invoice) => ({
+    const formattedInvoices = ownInvoices.slice(0, 20).map((invoice: Stripe.Invoice) => ({
       id: invoice.id,
       number: invoice.number,
       date: invoice.created,

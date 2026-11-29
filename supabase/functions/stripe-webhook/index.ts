@@ -7,6 +7,15 @@ import Stripe from "https://esm.sh/stripe@18.5.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeadersWithStripe } from "../_shared/cors.ts";
 import {
+  PROJECT_METADATA,
+  declaredProject,
+  isForeignProject,
+  isOwnProject,
+  isOwnSubscription,
+  lineItemsUseOwnPrice,
+  ownPriceIds,
+} from "../_shared/stripe-project.ts";
+import {
   getInvoiceSubscriptionId,
   getPeriodEnd,
   isCheckoutSessionPaid,
@@ -164,6 +173,65 @@ async function trackAffiliateCommission(
   }
 }
 
+type CheckoutOwnership = "own" | "foreign_project" | "unproven";
+
+/**
+ * Does this paid checkout belong to EventBliss? The Stripe account is shared
+ * with sibling apps, so their checkouts arrive here too and must never grant
+ * Premium, an agency tier or a booking.
+ *   - tagged project=EVENT            -> own
+ *   - tagged for another project      -> foreign
+ *   - untagged (created before the tag existed): own only on hard evidence -
+ *     our booking row stores exactly this session id, the subscription bills
+ *     one of our prices, or the one-time line item is our lifetime price.
+ */
+async function checkoutOwnership(
+  stripe: Stripe,
+  // deno-lint-ignore no-explicit-any
+  supabaseClient: any,
+  session: Stripe.Checkout.Session,
+  ownPrices: ReadonlySet<string>,
+): Promise<CheckoutOwnership> {
+  if (isOwnProject(session.metadata)) return "own";
+  if (isForeignProject(session.metadata)) return "foreign_project";
+
+  const bookingId = session.metadata?.booking_id;
+  if (bookingId) {
+    const { data: booking } = await supabaseClient
+      .from("marketplace_bookings")
+      .select("id")
+      .eq("id", bookingId)
+      .eq("stripe_checkout_session_id", session.id)
+      .maybeSingle();
+    return booking ? "own" : "unproven";
+  }
+
+  if (session.subscription) {
+    const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    return isOwnSubscription(subscription, ownPrices) ? "own" : "unproven";
+  }
+
+  const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 10 });
+  return lineItemsUseOwnPrice(lineItems, ownPrices) ? "own" : "unproven";
+}
+
+/**
+ * Marks the Stripe customer as an EventBliss customer so later lookups by
+ * e-mail find exactly this one. A customer already tagged for a sibling app is
+ * left alone. Best effort: a failure here must not undo a paid purchase.
+ */
+async function tagCustomerAsOwn(stripe: Stripe, customerId: string | null | undefined) {
+  if (!customerId) return;
+  try {
+    const customer = await stripe.customers.retrieve(customerId);
+    if (customer.deleted || declaredProject(customer.metadata) !== null) return;
+    await stripe.customers.update(customerId, { metadata: PROJECT_METADATA });
+  } catch (error) {
+    logStep("WARN could not tag customer", { customerId, message: error instanceof Error ? error.message : String(error) });
+  }
+}
+
 serve(async (req) => {
   const corsHeaders = getCorsHeadersWithStripe(req.headers.get("origin"));
 
@@ -183,6 +251,7 @@ serve(async (req) => {
   }
 
   const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+  const ownPrices = ownPriceIds((name) => Deno.env.get(name));
 
   // Create Supabase client with service role for database updates
   const supabaseClient = createClient(
@@ -257,6 +326,15 @@ serve(async (req) => {
           break;
         }
 
+        // Shared Stripe account: a checkout of a sibling app (or one we cannot
+        // prove to be ours) grants nothing here. Answer 200 so Stripe does not
+        // retry an event that is simply not for us.
+        const ownership = await checkoutOwnership(stripe, supabaseClient, session, ownPrices);
+        if (ownership !== "own") {
+          logStep("Checkout does not belong to EventBliss, ignored", { sessionId: session.id, ownership });
+          break;
+        }
+
         // Marketplace booking? Route to marketplace handling instead of the
         // subscription flow. This makes a SINGLE Stripe Dashboard endpoint
         // work for both worlds — if the user also has a dedicated
@@ -323,6 +401,7 @@ serve(async (req) => {
         await trackAffiliateCommission(supabaseClient, session, stripe);
 
         const customerId = session.customer as string;
+        await tagCustomerAsOwn(stripe, customerId);
         const customerEmail = session.customer_email || session.customer_details?.email;
         const planType = session.metadata?.plan_type || "monthly";
         let userId = session.metadata?.user_id;

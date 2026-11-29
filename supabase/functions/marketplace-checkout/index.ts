@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0?target=deno";
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { getSafeOrigin } from "../_shared/origin.ts";
+import { STRIPE_PROJECT } from "../_shared/stripe-project.ts";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rate-limit.ts";
 
 const logStep = (step: string, details?: unknown) => {
@@ -246,6 +247,8 @@ serve(async (req) => {
     const origin = getSafeOrigin(req);
     const customerId = user?.id ? String(user.id) : "guest";
     const metadata: Record<string, string> = {
+      // Shared Stripe account: marks session and payment intent as EventBliss.
+      project: STRIPE_PROJECT,
       booking_id: String(booking.id),
       booking_number: String(booking.booking_number ?? ""),
       agency_id: String(booking.agency_id),
