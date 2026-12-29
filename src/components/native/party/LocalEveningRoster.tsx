@@ -79,10 +79,12 @@ export function LocalEveningRoster({ players, onAdd, onUpdate, onRemove, onMove 
       </PartySheet>
       <PartySheet open={sheet?.kind === 'profile'} onClose={close} title={t('partyPlay.profile.title', 'Profil')}>
         {sheet?.kind === 'profile' && <PlayerProfileEditor key={sheet.player.id} initial={sheet.player} hostDevice
+          otherSeats={players.filter(p => p.id !== sheet.player.id)}
           submitLabel={t('partyPlay.profile.save', 'Speichern')} onSubmit={profile => { onUpdate(sheet.player.id, profile); close(); }} />}
       </PartySheet>
       <PartySheet open={sheet?.kind === 'add'} onClose={close} title={t('partyPlay.evening.addPlayer', 'Spieler hinzufügen')}>
         {sheet?.kind === 'add' && <PlayerProfileEditor initial={{ name: '', ...suggestPlayerLook(players) }} hostDevice testIds={{ name: 'guest-name', save: 'guest-save' }}
+          otherSeats={players}
           submitLabel={t('partyPlay.roster.addGuestSubmit', 'Hinzufügen')} onSubmit={profile => { onAdd(profile); close(); }} />}
       </PartySheet>
     </section>

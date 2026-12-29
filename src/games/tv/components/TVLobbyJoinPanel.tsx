@@ -1,7 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
-import { getBaseUrl } from '@/lib/platform';
 import { LOBBY_ACCENTS, lu } from './tv-lobby-scale';
 
 /**
@@ -26,38 +25,16 @@ export default function TVLobbyJoinPanel({ joinUrl, code, local }: { joinUrl: st
     );
   }
   if (!joinUrl) {
-    const switchUrl = `${getBaseUrl()}/party/controllers?source=tv&tv=${encodeURIComponent(code)}`;
-    return (
-      <motion.section
-        className="flex h-full flex-col justify-center rounded-[28px] border border-white/[0.07] bg-[#0d0915] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-        style={{ padding: lu(4), gap: lu(1.8), width: lu(60) }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div data-testid="tv-lobby-joystick-qr" data-join-url={switchUrl} className="w-fit rounded-[22px] bg-white" style={{ padding: lu(0.8) }}>
-          <QRCodeSVG value={switchUrl} level="M" marginSize={4} bgColor="#ffffff" fgColor="#060810"
-            title={t('tvLobby.switchToJoysticks', 'Joystick-Modus starten')}
-            style={{ display: 'block', width: lu(25), height: lu(25) }} />
-        </div>
-        <p className="font-black leading-tight text-white" style={{ fontSize: lu(3.2) }}>
-          {t('tvLobby.switchToJoysticks', 'Joystick-Modus starten')}
-        </p>
-        <p className="font-medium leading-snug text-white/70" style={{ fontSize: lu(2), maxWidth: '30ch' }}>
-          {t('tvLobby.switchHostHint', 'Host: QR mit der EventBliss-App scannen und Handys für diesen Abend aktivieren. Danach können alle hier beitreten.')}
-        </p>
-        <div className="flex flex-wrap items-baseline" style={{ gap: lu(1.2) }}>
-          <span className="font-bold text-white/60" style={{ fontSize: lu(1.8) }}>{t('nativeExtra.connectTV', 'Fernseher verbinden')}</span>
-          <span data-testid="tv-lobby-code" dir="ltr" className="font-mono font-black tabular-nums text-[#8ff5ff]" style={{ fontSize: lu(3.6), letterSpacing: '0.16em' }}>{code}</span>
-        </div>
-        <h2 className="font-semibold leading-tight text-white/75" style={{ fontSize: lu(2.4) }}>
-          {t('tvLobby.localTitle', 'Ein Handy für alle')}
-        </h2>
-        <p className="font-medium leading-snug text-white/60" style={{ fontSize: lu(1.8), maxWidth: '28ch' }}>
-          {t('tvLobby.localHint', 'Heute wird das Handy herumgereicht – der Fernseher zeigt, wer dran ist.')}
-        </p>
-      </motion.section>
-    );
+    return <section data-testid="tv-local-stage" className="relative isolate flex h-full flex-col justify-end overflow-hidden text-white"
+      style={{width:lu(60),padding:lu(4),gap:lu(1.7),borderRadius:lu(4),background:'#170c31',border:'1px solid #ffffff24'}}>
+      <motion.img src="/images/party/shared-phone.webp" alt=""
+        className="absolute inset-0 -z-10 h-full w-full object-cover object-top"
+        initial={reduced ? false : {opacity:0}} animate={{opacity:1}} transition={{duration:0.45}} />
+      <div aria-hidden className="absolute inset-0 -z-10"
+        style={{background:'linear-gradient(0deg,#140a2b 0%,#190e35ec 19%,#1c0b3680 34%,transparent 54%)'}} />
+      <h2 className="font-black leading-tight tracking-tight" style={{fontSize:lu(5.2)}}>{t('partyHub.local')}</h2>
+      <p className="font-medium text-white/80" style={{fontSize:lu(2.6)}}>{t('partyHub.localHint')}</p>
+    </section>;
   }
 
   return (
@@ -102,7 +79,7 @@ export default function TVLobbyJoinPanel({ joinUrl, code, local }: { joinUrl: st
           {t('tvLobby.scanTitle', 'Scannen & mitspielen')}
         </h2>
         <ol className="flex flex-col font-semibold text-white/80" style={{ gap: lu(0.8), fontSize: lu(2.3) }}>
-          {[t('tvLobby.step1', 'Handykamera auf den Code richten'), t('tvLobby.step2', 'App öffnet sich – du bist dabei')].map((step, i) => (
+          {[t('tvLobby.step1', 'Handykamera auf den Code richten'), joinUrl.includes('#guest=') ? t('partyHub.tvJoin') : t('tvLobby.step2')].map((step, i) => (
             <li key={i} className="flex items-center" style={{ gap: lu(1.2) }}>
               <span
                 className="grid shrink-0 place-items-center rounded-full font-black text-[#060810]"

@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Mostrar en la TV",
+    "optional": "Conexión opcional",
+    "phones": "Móviles propios",
+    "activate": "Activar ahora",
+    "onTv": "Código QR en la TV",
+    "onDevice": "Escanea el código de abajo",
+    "local": "Un dispositivo para todos",
+    "localHint": "Jugad por turnos en el dispositivo del anfitrión. Aquí veréis a quién le toca.",
+    "tvJoin": "Escribe tu nombre para jugar",
+    "joinHint": "Escanea el código QR y escribe tu nombre.",
+    "waitTitle": "Ya casi estás, {{name}}",
+    "waitHint": "Enseña este código al anfitrión. Cuando confirme, conservarás tu sitio y tus puntos.",
+    "transfer": "¿Transferir el sitio de {{name}} a su móvil?",
+    "compare": "Confirma solo si el código coincide con el de su móvil.",
+    "decline": "Rechazar",
+    "allow": "Transferir sitio",
+    "nameTaken": "Ese nombre está ocupado. Recupera tu sitio o elige otro nombre.",
+    "closed": "Solicitud rechazada o caducada. Conservas tu sitio en el dispositivo compartido.",
+    "failed": "No se pudieron conectar los móviles. Inténtalo de nuevo."
+  },
   "partyShow": {
     "savedGame": "Tienes una partida pendiente. Una nueva partida sustituirá a la guardada.",
     "freshGame": "Nueva partida",

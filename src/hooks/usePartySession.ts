@@ -19,6 +19,8 @@ import {
   createPartyPlayer,
   createPartySession,
   migratePartySession,
+  playerName,
+  seatNameTaken,
   MAX_PARTY_PLAYERS,
   PLAYER_AVATARS,
   PLAYER_COLORS,
@@ -245,8 +247,9 @@ export function usePartySession(): PartySessionAPI {
 
   const addPlayer = useCallback((name: string, look?: { avatar?: string; color?: string }) => {
     mutate((prev) => {
-      if (prev.players.length >= MAX_PARTY_PLAYERS) return prev;
-      const player = createPartyPlayer(uuidv4(), name, prev.players.length, look);
+      const clean = playerName(name);
+      if (!clean || prev.players.length >= MAX_PARTY_PLAYERS || seatNameTaken(prev.players, clean)) return prev;
+      const player = createPartyPlayer(uuidv4(), clean, prev.players.length, look);
       return { ...prev, players: [...prev.players, player] };
     });
   }, []);
@@ -261,10 +264,14 @@ export function usePartySession(): PartySessionAPI {
 
   const updatePlayer = useCallback(
     (id: string, updates: Partial<Pick<PartyPlayer, "name" | "avatar" | "color">>) => {
-      mutate((prev) => ({
-        ...prev,
-        players: prev.players.map((p) => (p.id === id ? { ...p, ...updates } : p)),
-      }));
+      mutate((prev) => {
+        const name = playerName(updates.name);
+        if (updates.name !== undefined && (!name || seatNameTaken(prev.players.filter(p => p.id !== id), name))) return prev;
+        return {
+          ...prev,
+          players: prev.players.map((p) => p.id === id ? { ...p, ...updates, name: name ?? p.name } : p),
+        };
+      });
     },
     []
   );

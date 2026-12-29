@@ -4,13 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
-  CalendarPlus,
+  CalendarCheck,
   ChevronRight,
   Gamepad2,
-  Lightbulb,
+  LogIn,
   Play,
   QrCode,
-  Sparkles,
   Tv,
   UsersRound,
 } from "lucide-react";
@@ -22,6 +21,8 @@ import { useHiddenGames } from "@/hooks/useHiddenGames";
 import { usePartySession } from "@/hooks/usePartySession";
 import { useTVContext } from "@/contexts/TVBroadcastContext";
 import { playableGames } from "@/lib/playable-games";
+import { visibleGames } from "@/lib/app-switches";
+import brandMark from "@/assets/eventbliss-splash-mark-v2.png";
 import {
   dayKey,
   homeParty,
@@ -124,16 +125,71 @@ export function BreakPick({
   );
 }
 
-const hero = "/images/games/party-hero-gpt-v2.webp";
+const hero = "/images/party/game-night.webp";
 const title = (id?: string | null) =>
   playableGames.find((game) => game.id === id);
+
+// Shortcuts use the same public catalogue and game routes as the Play tab.
+const starters = [
+  "headup",
+  "bomb",
+  "pantomime",
+  "category",
+  "taboo",
+  "this-or-that",
+].flatMap((id) => {
+  const game = title(id);
+  return game?.tier === "free" ? [game] : [];
+});
+
+function HomeGames({ go }: { go: (path: string) => void }) {
+  const { t } = useTranslation();
+  const hidden = useHiddenGames();
+  const games = visibleGames(starters, hidden).slice(0, 4);
+  return (
+    <section className="home-games" aria-label={t("native.home.playNow")}>
+      <div className="home-games-heading">
+        {games.length > 0 && <h2>{t("native.home.playNow")}</h2>}
+        <button
+          type="button"
+          data-testid="home-catalog"
+          onClick={() => go("/games")}
+        >
+          {t("smartHost.games")} <ChevronRight size={17} aria-hidden />
+        </button>
+      </div>
+      <div className="home-picks">
+        {games.map((game) => (
+          <button
+            type="button"
+            key={game.id}
+            data-testid={"home-game-" + game.id}
+            onClick={() => go("/games/" + game.id)}
+          >
+            <img src={game.image} alt="" decoding="async" />
+            <strong>{t(game.nameKey)}</strong>
+            <small>
+              <UsersRound size={15} aria-hidden />
+              {t("tvLobby.playerRange", {
+                min: game.minPlayers,
+                max: game.maxPlayers,
+              })}
+            </small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function SmartHome({
   events = [],
   name,
+  guest = false,
 }: {
   events?: MyEvent[];
   name?: string;
+  guest?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -161,9 +217,13 @@ export function SmartHome({
       ".webp"
     : current?.image || next?.image || hero;
   return (
-    <section className="smart-home" data-testid="smart-home">
+    <section
+      className="smart-home"
+      data-testid="smart-home"
+      data-view={party ? "party" : event ? "event" : "welcome"}
+    >
       <div className="home-brand">
-        <Sparkles size={17} aria-hidden />
+        <img src={brandMark} alt="" />
         EventBliss
         <button
           type="button"
@@ -189,153 +249,167 @@ export function SmartHome({
           </>
         )}
       </h1>
-      <button
-        type="button"
-        className="home-hero"
-        data-testid={party ? "home-resume" : event ? "home-event" : "home-play"}
-        onClick={() =>
-          go(
-            party
-              ? party.path
-              : event
-              ? "/e/" + event.slug + "/dashboard"
-              : planner
-          )
-        }
-      >
-        <img alt="" src={picture} />
-        <span className="home-hero-copy">
-          {party ? (
-            <>
-              <small>
-                <UsersRound size={15} />
-                {t("smartHost.playing", { n: party.count })}
-                {tv?.hasViewer && (
-                  <>
-                    <Tv size={15} />
-                    {t("smartHost.tv")}
-                  </>
+      <div className="home-starts">
+        <button
+          type="button"
+          className="home-hero"
+          data-art={picture === hero ? "game-night" : undefined}
+          data-testid={
+            party ? "home-resume" : event ? "home-event" : "home-play"
+          }
+          onClick={() =>
+            go(
+              party
+                ? party.path
+                : event
+                ? "/e/" + event.slug + "/dashboard"
+                : planner
+            )
+          }
+        >
+          <img alt="" src={picture} />
+          <span className="home-hero-copy">
+            {party ? (
+              <>
+                <small>
+                  <UsersRound size={15} />
+                  {t("smartHost.playing", { n: party.count })}
+                  {tv?.hasViewer && (
+                    <>
+                      <Tv size={15} />
+                      {t("smartHost.tv")}
+                    </>
+                  )}
+                </small>
+                <strong>
+                  {current
+                    ? t(current.nameKey)
+                    : next
+                    ? t(next.nameKey)
+                    : t("smartHost.lobby")}
+                </strong>
+                {current && next && (
+                  <span>{t("smartHost.next", { game: t(next.nameKey) })}</span>
                 )}
-              </small>
-              <strong>
-                {current
-                  ? t(current.nameKey)
-                  : next
-                  ? t(next.nameKey)
-                  : t("smartHost.lobby")}
-              </strong>
-              {current && next && (
-                <span>{t("smartHost.next", { game: t(next.nameKey) })}</span>
-              )}
-              {!current && next && <span>{t("smartHost.upNext")}</span>}
-              <b>
-                <Play size={15} fill="currentColor" />
-                {t("smartHost.resume")}
-              </b>
-            </>
-          ) : event ? (
-            <>
-              <small>
-                {upcoming.days === 0
-                  ? t("smartHost.now")
-                  : upcoming.days === 1
-                  ? t("smartHost.tomorrow")
-                  : t("smartHost.days", { n: upcoming.days })}
-              </small>
-              <strong>{event.name}</strong>
-              {event.participant_count > 0 && event.confirmed_count != null && (
-                <>
-                  <span>
-                    {t("smartHost.rsvp", {
-                      yes: event.confirmed_count,
-                      n: event.participant_count,
-                    })}
-                  </span>
-                  <progress
-                    value={event.confirmed_count}
-                    max={event.participant_count}
-                    aria-label={t("smartHost.confirmed")}
-                  />
-                </>
-              )}
-              <b>
-                {t("smartHost.openEvent")}
-                <ArrowRight size={16} />
-              </b>
-            </>
-          ) : (
-            <>
-              <small>
-                <Gamepad2 size={18} />
-                Smart Party
-              </small>
-              <strong>{t("smartHost.play")}</strong>
-              <span>{t("smartHost.three")}</span>
-              <b>
-                {t("smartHost.plan")}
-                <ArrowRight size={17} />
-              </b>
-            </>
-          )}
-        </span>
-      </button>
-      {event && upcoming.days === 0 && event.is_organizer && (
-        <SchedulePick event={event} now={now} />
-      )}
-      {event && (
-        <button
-          className="home-row home-start"
-          type="button"
-          data-testid="home-play"
-          onClick={() => go(planner)}
-        >
-          <Gamepad2 />
-          <strong>{t("smartHost.play")}</strong>
-          <ChevronRight size={19} />
-        </button>
-      )}
-      {!party && (
-        <button
-          type="button"
-          className="home-row home-join"
-          data-testid="home-join"
-          onClick={() => go("/scan-qr")}
-        >
-          <QrCode size={28} />
-          <span>
-            <strong>{t("smartHost.join")}</strong>
-            <small>{t("smartHost.scan")}</small>
+                {!current && next && <span>{t("smartHost.upNext")}</span>}
+                <b>
+                  <Play size={15} fill="currentColor" />
+                  {t("smartHost.resume")}
+                </b>
+              </>
+            ) : event ? (
+              <>
+                <small>
+                  {upcoming.days === 0
+                    ? t("smartHost.now")
+                    : upcoming.days === 1
+                    ? t("smartHost.tomorrow")
+                    : t("smartHost.days", { n: upcoming.days })}
+                </small>
+                <strong>{event.name}</strong>
+                {event.participant_count > 0 &&
+                  event.confirmed_count != null && (
+                    <>
+                      <span>
+                        {t("smartHost.rsvp", {
+                          yes: event.confirmed_count,
+                          n: event.participant_count,
+                        })}
+                      </span>
+                      <progress
+                        value={event.confirmed_count}
+                        max={event.participant_count}
+                        aria-label={t("smartHost.confirmed")}
+                      />
+                    </>
+                  )}
+                <b>
+                  {t("smartHost.openEvent")}
+                  <ArrowRight size={16} />
+                </b>
+              </>
+            ) : (
+              <>
+                <small>
+                  <Gamepad2 size={18} />
+                  Smart Party
+                </small>
+                <strong>{t("smartHost.play")}</strong>
+                <span>{t("smartHost.three")}</span>
+                <b>
+                  {t("smartHost.plan")}
+                  <ArrowRight size={17} />
+                </b>
+              </>
+            )}
           </span>
-          <ArrowRight size={21} />
         </button>
-      )}
-      <div className="home-actions">
-        <button
-          type="button"
-          data-testid="home-create"
-          onClick={() => go("/create")}
-        >
-          <CalendarPlus />
-          <strong>{t("smartHost.create")}</strong>
-        </button>
-        <button
-          type="button"
-          data-testid="home-ideas"
-          onClick={() => go("/ideas")}
-        >
-          <Lightbulb />
-          <strong>{t("smartHost.ideas")}</strong>
-        </button>
+        {event && upcoming.days === 0 && event.is_organizer && (
+          <SchedulePick event={event} now={now} />
+        )}
+        {event && (
+          <button
+            className="home-row home-start"
+            type="button"
+            data-testid="home-play"
+            onClick={() => go(planner)}
+          >
+            <Gamepad2 />
+            <strong>{t("smartHost.play")}</strong>
+            <ChevronRight size={19} />
+          </button>
+        )}
+        {!party && (
+          <button
+            type="button"
+            className="home-row home-join"
+            data-testid="home-join"
+            onClick={() => go("/scan-qr")}
+          >
+            <span className="home-scan" aria-hidden>
+              <QrCode />
+            </span>
+            <span>
+              <strong>{t("smartHost.join")}</strong>
+              <small>{t("smartHost.scan")}</small>
+            </span>
+            <ArrowRight size={21} aria-hidden />
+          </button>
+        )}
+        <div className="home-actions">
+          <button
+            type="button"
+            data-testid="home-create"
+            onClick={() => go("/create")}
+          >
+            <strong>{t("smartHost.create")}</strong>
+            <ArrowRight aria-hidden />
+            <span className="home-art home-calendar" aria-hidden />
+          </button>
+          <button
+            type="button"
+            data-testid="home-ideas"
+            onClick={() => go("/ideas")}
+          >
+            <strong>{t("smartHost.ideas")}</strong>
+            <ArrowRight aria-hidden />
+            <span className="home-art home-inspiration" aria-hidden />
+          </button>
+        </div>
       </div>
+      {!party && !event && <HomeGames go={go} />}
       <div className="home-links">
-        <button
-          type="button"
-          data-testid="home-catalog"
-          onClick={() => go("/games")}
-        >
-          {t("smartHost.games")} <ChevronRight size={16} />
-        </button>
+        {(party || event) && (
+          <button
+            type="button"
+            data-testid="home-catalog"
+            onClick={() => go("/games")}
+          >
+            {t("smartHost.games")} <ChevronRight size={16} />
+          </button>
+        )}
         <button type="button" onClick={() => go("/join")}>
+          <CalendarCheck size={18} aria-hidden />
           {t("native.home.joinEvent")} <ChevronRight size={16} />
         </button>
         {party && (
@@ -346,6 +420,16 @@ export function SmartHome({
           >
             <QrCode size={18} />
             {t("smartHost.join")}
+          </button>
+        )}
+        {guest && (
+          <button
+            type="button"
+            className="home-sign-in"
+            onClick={() => go("/auth")}
+          >
+            <LogIn size={17} aria-hidden />
+            <strong>{t("auth.login")}</strong>
           </button>
         )}
       </div>

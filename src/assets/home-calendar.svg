@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 142" fill="none">
+  <defs>
+    <linearGradient id="top" x2=".95" y2=".7"><stop stop-color="#b896ff"/><stop offset=".48" stop-color="#8d61ff"/><stop offset="1" stop-color="#6734ce"/></linearGradient>
+    <linearGradient id="page" x2=".2" y2="1"><stop stop-color="#ece2ff"/><stop offset=".36" stop-color="#fff"/><stop offset="1" stop-color="#fff7ff"/></linearGradient>
+    <linearGradient id="heart" x2=".7" y2=".9"><stop stop-color="#ffacbc"/><stop offset=".6" stop-color="#ff5788"/><stop offset="1" stop-color="#e73272"/></linearGradient>
+    <linearGradient id="ring"><stop stop-color="#ffb535"/><stop offset=".42" stop-color="#fff3aa"/><stop offset="1" stop-color="#ff8f35"/></linearGradient>
+  </defs>
+  <path d="M22 25q0 12-11 13 11 1 11 13 1-12 12-13-11-1-12-13" fill="#9960f2"/>
+  <path d="M142 19q1 14 13 15-12 1-13 15-1-14-13-15 12-1 13-15" fill="#fff"/>
+  <g transform="rotate(12 85 77)">
+    <rect x="39" y="29" width="103" height="98" rx="18" fill="#6942c3"/>
+    <rect x="36" y="27" width="103" height="98" rx="18" fill="#ac88f6"/>
+    <rect x="33" y="25" width="103" height="96" rx="17" fill="#f3eaff"/>
+    <rect x="32" y="21" width="103" height="96" rx="17" fill="url(#page)"/>
+    <path d="M32 54V38q0-17 17-17h69q17 0 17 17v16" fill="url(#top)"/>
+    <path d="M36 36q1-12 14-12h67" stroke="#dac6ff" stroke-width="2.5" stroke-linecap="round"/>
+    <g fill="#4a219e"><circle cx="56" cy="37" r="7"/><circle cx="111" cy="37" r="7"/></g>
+    <path d="M56 17v19m55-19v19" stroke="#613195" stroke-linecap="round" stroke-width="11"/>
+    <rect x="50" y="10" width="11" height="30" rx="5.5" fill="url(#ring)"/>
+    <rect x="105" y="10" width="11" height="30" rx="5.5" fill="url(#ring)"/>
+    <path d="M84 105c-7-5-26-16-26-29 0-14 17-18 26-6 10-12 26-8 26 6 0 13-18 24-26 29" fill="url(#heart)"/>
+    <path d="M65 76q1-7 8-7" stroke="#ffd7eb" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M29 94c1 10 5 15 15 16-10 2-14 6-15 17-2-11-6-15-16-17 10-1 14-6 16-16" fill="#ffb831"/>
+  <circle cx="149" cy="90" r="4" fill="#fff"/>
+  <circle cx="43" cy="13" r="3" fill="#ff7397"/>
+</svg>

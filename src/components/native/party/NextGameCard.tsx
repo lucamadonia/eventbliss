@@ -39,7 +39,7 @@ export function NextGameCard({ next, role, sitOutIds = [] }: Props) {
         <h2 className="font-game text-3xl leading-tight text-white">{t(game.nameKey)}</h2>
         <p className="line-clamp-2 text-sm text-white/65">{t(game.descKey)}</p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {next.chip && <AvailabilityChipView chip={next.chip} />}
+          {next.chip && !(next.blocker && next.chip.variant === 'fits') && <AvailabilityChipView chip={next.chip} />}
           {next.sitOutHint && next.chip?.variant !== 'sitout' && (
             <span data-testid="lobby-sitout-hint" data-player-ids={sitOutIds.join(',')} className="inline-flex items-center gap-1 text-xs text-[#8ff5ff]">
               <Users className="h-3.5 w-3.5" aria-hidden />{next.sitOutHint}

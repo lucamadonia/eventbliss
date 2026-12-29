@@ -96,9 +96,10 @@ export function ControllerPartyCoordinator({ webPlayer }: { webPlayer?: string }
     const serverStarted = data.party.status === 'playing' && data.party.current_match_id === room.room.sessionId
       && data.party.current_game_id === room.room.gameId;
     const playing = room.room.status === 'playing' && serverStarted && room.room.sessionId !== endedMatch.current;
+    const hostLobby = isHost && data.party.local_started_at ? '/party' : '/party/controllers';
     const path = playing && (active || isHost)
       ? `/games/${room.room.gameId}?room=${data.party.code}&party=true`
-      : '/party/controllers';
+      : hostLobby;
     // Route once per party phase. A location-only change (Back, tab, auth or
     // another redirect) must not start a replaceState tug-of-war on iOS.
     const phase = `${data.party.id}:${playing ? room.room.sessionId : 'lobby'}:${path}`;
@@ -106,7 +107,7 @@ export function ControllerPartyCoordinator({ webPlayer }: { webPlayer?: string }
       // A game screen can be replaced by an app transition after our first
       // navigation. Recover once, without a replaceState loop on WebKit.
       // The invitation route of this very party is the same lobby (a re-scanned QR).
-      if (playing && (active || isHost) && (location.pathname === '/party/controllers' || !!invitation)
+      if (playing && (active || isHost) && (location.pathname === '/party/controllers' || location.pathname === '/party' || !!invitation)
         && retriedLobbyPhase.current !== phase) {
         retriedLobbyPhase.current = phase;
         navigate(path, { replace: true });

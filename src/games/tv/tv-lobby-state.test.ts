@@ -173,6 +173,12 @@ describe('diffLobbyPlayers', () => {
   const p = (id: string, extra: Partial<TVLobbyPlayer> = {}): TVLobbyPlayer => ({
     id, name: id, avatar: '🎉', color: '#df8eff', seat: 'phone', ready: false, connected: true, isHost: false, ...extra,
   });
+  it('shows a transfer instead of exit and arrival when a shared profile changes device ID', () => {
+    const anna = p('shared', { seat: 'host-device', name: 'Anna' });
+    const phone = p('phone', { name: 'Anna' });
+    expect(diffLobbyPlayers([anna],[phone])).toMatchObject({ joined: [], left: [], seatClaimed: [phone] });
+    expect(diffLobbyPlayers([anna],[anna,phone]).joined).toEqual([phone]);
+  });
   it('detects joins, leaves, seat claims and profile changes', () => {
     const diff = diffLobbyPlayers(
       [p('a'), p('b', { seat: 'host-device' }), p('c')],

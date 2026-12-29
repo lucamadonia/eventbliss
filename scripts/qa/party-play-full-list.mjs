@@ -8,6 +8,7 @@ import { hostSetup, playMatch, deviceMap } from './party-play-games.mjs';
 
 const base = process.env.QA_PARTY_URL || 'http://127.0.0.1:5186';
 const tvMode = process.argv.includes('--tv');
+process.env.QA_SILENT_MEDIA ??= '1';
 const label = process.env.QA_LABEL || (tvMode ? 'with-tv' : 'phones');
 const out = (process.env.QA_PARTY_OUT || 'scripts/tmp') + '/playlist-' + label;
 const h = await createHarness({ out, base });

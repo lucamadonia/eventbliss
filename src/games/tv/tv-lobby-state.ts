@@ -361,7 +361,17 @@ export function diffLobbyPlayers(prev: TVLobbyPlayer[], next: TVLobbyPlayer[]): 
   const after = new Set(next.map((p) => p.id));
   const diff: LobbyPlayerDiff = { joined: [], left: [], seatClaimed: [], profileChanged: [], becameReady: [] };
   for (const p of next) {
-    const old = before.get(p.id);
+    // A confirmed handover can replace the device identity. Match only a
+    // unique, disappearing shared profile, for TV notices only.
+    let old = before.get(p.id);
+    if (!old && p.seat === 'phone' && !p.isHost) {
+      const candidates = prev.filter(q => !after.has(q.id) && q.seat === 'host-device' &&
+        !q.isHost && q.name === p.name && q.avatar === p.avatar && q.color === p.color);
+      if (candidates.length === 1) {
+        old = candidates[0];
+        after.add(old.id);
+      }
+    }
     if (!old) { diff.joined.push(p); continue; }
     if (old.seat === 'host-device' && p.seat === 'phone') diff.seatClaimed.push(p);
     if (old.name !== p.name || old.avatar !== p.avatar || old.color !== p.color) diff.profileChanged.push(p);

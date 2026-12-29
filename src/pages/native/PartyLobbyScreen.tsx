@@ -15,11 +15,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Minus, Trophy, Users, Tv, Crown, Gamepad2,
-  X, ChevronRight, RotateCcw, CalendarPlus, ListPlus, Play, Pencil,
+  ChevronRight, RotateCcw, CalendarPlus, ListPlus, Play, Pencil,
 } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
 import { SmartPartyButton, SmartPartyPlanner } from "@/components/native/party/SmartPartyPlanner";
-import { MAX_PARTY_PLAYERS as MAX_PLAYERS } from "@/games/party/session-schema";
+import { MAX_PARTY_PLAYERS as MAX_PLAYERS, seatNameTaken } from "@/games/party/session-schema";
 import { getActivePartySession, usePartySession } from "@/hooks/usePartySession";
 import { useBackGuard } from "@/lib/back-guard";
 import { PartyGamePicker, type PartyPickerMode } from "@/components/native/PartyGamePicker";
@@ -45,7 +45,16 @@ import { cn } from "@/lib/utils";
 import { getBaseUrl } from "@/lib/platform";
 
 
+import ControllerPartyLobby from "@/components/native/party/ControllerPartyLobby";
+import { PartyStage } from "@/components/native/party/PartyStage";
+import { usePartyPhones } from "@/components/native/party/usePartyPhones";
+
 export default function PartyLobbyScreen() {
+  const { session } = usePartySession();
+  return session?.playMode === 'controllers' ? <ControllerPartyLobby /> : <LocalPartyLobby />;
+}
+
+function LocalPartyLobby() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
@@ -89,11 +98,7 @@ export default function PartyLobbyScreen() {
   const startSession = party.startSession;
   const isPartyActive = party.isPartyActive;
 
-  // A restored joystick snapshot is server-owned. Opening the local-party
-  // route must not present its old members and TV code as a fresh local party.
-  useEffect(() => {
-    if (party.session?.playMode === 'controllers') navigate('/party/controllers', { replace: true });
-  }, [party.session?.playMode, navigate]);
+  const phones = usePartyPhones(party.session, tvLinkCode);
 
   /**
    * Zurueck fuehrt hier bewusst zur Spieleuebersicht statt navigate(-1) in die
@@ -199,18 +204,18 @@ export default function PartyLobbyScreen() {
   }, [tv, session, tvView, tvLinkCode, i18n.language, t, currentPlaylistGame]);
   useEffect(() => { broadcastLobby(); }, [broadcastLobby]);
 
+  const duplicate = seatNameTaken(players, newName);
   const handleAddPlayer = useCallback(() => {
     const trimmed = newName.trim();
-    if (!trimmed) return;
+    if (!trimmed || duplicate) return;
     if ((party.session?.players.length ?? 0) >= MAX_PLAYERS) return;
     haptics.success();
     party.addPlayer(trimmed);
     setNewName("");
-  }, [newName, haptics, party]);
+  }, [newName, haptics, party, duplicate]);
 
   const handleImportNames = useCallback((names: string[]) => {
-    const free = MAX_PLAYERS - (party.session?.players.length ?? 0);
-    names.slice(0, Math.max(0, free)).forEach((n) => party.addPlayer(n));
+    names.forEach((n) => party.addPlayer(n));
     haptics.success();
   }, [party, haptics]);
 
@@ -257,7 +262,7 @@ export default function PartyLobbyScreen() {
     setSinglePick(true);
     setReadyGameId(gameId);
     setTvView("intro");
-  }, [haptics, launchGame]);
+  }, [haptics]);
 
   /** Set-Liste uebernehmen und vor Spiel eins bewusst im Ready Room halten. */
   const handleStartSetlist = useCallback((gameIds: string[]) => {
@@ -353,54 +358,16 @@ export default function PartyLobbyScreen() {
   }, [tvLinkCode, tv, haptics, i18n.language]);
 
   return (
-    <div className="relative h-full min-h-0 overflow-y-auto overscroll-y-contain native-scroll bg-background safe-top">
-      {/* Ambiente */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden>
-        <div className="absolute -top-32 -start-32 w-64 h-64 bg-[#df8eff]/10 rounded-full blur-[100px]" />
-        <div className="absolute -bottom-32 -end-32 w-64 h-64 bg-[#ff6b98]/10 rounded-full blur-[100px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#8ff5ff]/5 rounded-full blur-[120px]" />
-      </div>
-
-      <div className="relative z-10 pb-tabbar">
-        {/* Kopf */}
-        <div className={cn("relative px-5 pt-5 pb-4", players.length === 0 && history.length === 0 && "mx-5 mt-5 mb-4 min-h-44 overflow-hidden rounded-3xl border border-[#df8eff]/25")}>
-          {players.length === 0 && history.length === 0 && <><img src="/images/games/party-hero-gpt-v2.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-top" /><div className="absolute inset-0 bg-gradient-to-t from-[#0a0e14] via-[#0a0e14]/35 to-[#0a0e14]/30" /></>}
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <motion.h1
-                className={cn("text-3xl font-display font-bold", players.length === 0 && history.length === 0 ? "text-white" : "text-foreground")}
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                {t('nativeExtra.partyLobby.title')}
-              </motion.h1>
-              <motion.p
-                className={cn("text-sm mt-0.5", players.length === 0 && history.length === 0 ? "text-white/85" : "text-muted-foreground")}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.1 }}
-              >
-                {t('nativeExtra.partyLobby.subtitle', { players: players.length, games: history.length })}
-              </motion.p>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.9 }}
-              onClick={() => { haptics.light(); navigate("/games"); }}
-              aria-label={t('common.close', 'Schließen')}
-              className="cursor-pointer w-11 h-11 shrink-0 rounded-full bg-foreground/5 border border-border flex items-center justify-center"
-            >
-              <X className="w-5 h-5 text-muted-foreground" aria-hidden />
-            </motion.button>
-          </div>
+    <div className="eb-party dark relative h-full min-h-dvh overflow-y-auto overscroll-y-contain native-scroll" data-testid="party-lobby" data-role="host">
+      <div className="eb-party-inner relative pb-tabbar">
+        <div className="mx-5 mb-5">
+          <PartyStage people={players.length} planned={playlistActive ? playlist.length - playlistIndex : 0}
+            onBack={() => { haptics.light(); navigate("/games"); }}
+            enable={() => void phones.enable()} busy={phones.busy} error={phones.error} />
         </div>
-
-        {!playlistActive && !session?.currentGameId && <div className="mx-5 mb-3">
+        {!playlistActive && !session?.currentGameId && <div className="mx-5 mb-4">
           <SmartPartyButton open={() => setSmartOpen(true)} />
         </div>}
-        <button data-testid="party-switch-joystick" className="mx-5 mb-5 flex min-h-16 w-[calc(100%-40px)] items-center gap-3 rounded-2xl border border-[#df8eff]/30 bg-[#df8eff]/10 p-4 text-start" onClick={() => navigate('/party/controllers?source=local')}>
-          <Gamepad2 className="h-7 w-7 shrink-0 text-[#df8eff]" /><span><strong className="block">{t('partyControllers.title')}</strong><span className="text-sm text-muted-foreground">{t('partyControllers.subtitle')}</span></span><ChevronRight className="ms-auto shrink-0" />
-        </button>
         {/* Spieler */}
         <section className="px-5 mb-5">
           <div className="flex items-center justify-between mb-3">
@@ -458,6 +425,8 @@ export default function PartyLobbyScreen() {
                 <input
                   type="text"
                   value={newName}
+                  aria-invalid={duplicate}
+                  aria-describedby={duplicate ? "party-name-conflict" : undefined}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddPlayer()}
                   placeholder={t('nativeExtra.partyLobby.namePlaceholder')}
@@ -468,11 +437,11 @@ export default function PartyLobbyScreen() {
                   type="button"
                   whileTap={{ scale: 0.9 }}
                   onClick={handleAddPlayer}
-                  disabled={!newName.trim()}
+                  disabled={!newName.trim() || duplicate}
                   aria-label={t('nativeExtra.partyNight.addPlayer')}
                   className={cn(
                     "cursor-pointer h-11 w-11 rounded-xl flex items-center justify-center shrink-0 transition-all",
-                    newName.trim()
+                    newName.trim() && !duplicate
                       ? "bg-primary text-white shadow-[0_0_15px_rgba(139,92,246,0.3)]"
                       : "bg-foreground/5 text-muted-foreground border border-border"
                   )}
@@ -481,6 +450,7 @@ export default function PartyLobbyScreen() {
                 </motion.button>
               </motion.div>
 
+              {duplicate && <p role="status" id="party-name-conflict" className="mt-2 text-sm text-amber-200">{t('partyHub.nameTaken')}</p>}
               <button
                 type="button"
                 onClick={() => setShowEventPicker(true)}
@@ -510,7 +480,7 @@ export default function PartyLobbyScreen() {
               onClick={() => { haptics.medium(); launchPlaylistEntry(currentPlaylistGame); }}
               disabled={!canStartGame}
               className={cn(
-                "cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
+                "eb-start cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
                 canStartGame
                   ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-white shadow-[0_0_30px_rgba(223,142,255,0.3)]"
                   : "bg-foreground/5 text-muted-foreground border border-border cursor-not-allowed"
@@ -530,7 +500,7 @@ export default function PartyLobbyScreen() {
               onClick={() => openPicker("setlist")}
               disabled={!canStartGame}
               className={cn(
-                "cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
+                "eb-start cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
                 canStartGame
                   ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-white shadow-[0_0_30px_rgba(223,142,255,0.3)]"
                   : "bg-foreground/5 text-muted-foreground border border-border cursor-not-allowed"
@@ -577,7 +547,7 @@ export default function PartyLobbyScreen() {
 
         {/* TV-Verbindung */}
         {tvLinkCode && (
-          <details className="mx-5 my-5 rounded-2xl border border-border p-4" onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) tv?.activate(); }}><summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('nativeExtra.connectTV')}</summary>
+          <details className="mx-5 my-5 rounded-2xl border border-border p-4" onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) tv?.activate(); }}><summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('tv.remote.title')}</summary>
             <motion.div
               className="p-4 rounded-2xl bg-[#df8eff]/5 border border-[#df8eff]/15"
               variants={blissBloom}
@@ -738,6 +708,7 @@ export default function PartyLobbyScreen() {
       <PartySheet open={!!editingPlayer} onClose={() => setEditingPlayerId(null)}
         testId="party-player-profile" title={t('partyPlay.profile.title', 'Profil')}>
         {editingPlayer && <PlayerProfileEditor key={editingPlayer.id} initial={editingPlayer} hostDevice
+          otherSeats={players.filter(p => p.id !== editingPlayer.id)}
           submitLabel={t('partyPlay.profile.save', 'Speichern')}
           onSubmit={profile => { party.updatePlayer(editingPlayer.id, profile); setEditingPlayerId(null); }} />}
       </PartySheet>
@@ -766,11 +737,10 @@ export default function PartyLobbyScreen() {
         open={!!readyGameId}
         players={players}
         gameIds={eveningGames}
-        tvConnected={!!tv?.hasViewer}
-        tvCode={tvLinkCode}
-        onConnectTv={() => tv?.openConnection()}
+        phonesBusy={phones.busy}
+        phonesError={phones.error}
         onShowTvLobby={() => { tv?.activate(); setTvView('intro'); broadcastLobby('intro'); }}
-        onStartJoysticks={() => navigate('/party/controllers?source=local', { state: { plannedGames: eveningGames } })}
+        onStartJoysticks={() => void phones.enable(eveningGames)}
         onAddPlayer={profile => { haptics.success(); party.addPlayer(profile.name, { avatar: profile.avatar, color: profile.color }); }}
         onUpdatePlayer={(id, profile) => party.updatePlayer(id, profile)}
         onRemovePlayer={id => { haptics.light(); party.removePlayer(id); }}

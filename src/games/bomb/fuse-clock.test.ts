@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runFuse } from './fuse-clock';
 
+// Node can expose performance.now on a prototype outside the fake timer clock.
+// Simulate monotonic elapsed time with the same clock that drives setTimeout.
+function useFuseClock() {
+  vi.useFakeTimers();
+  const start = Date.now();
+  vi.stubGlobal('performance', { now: () => Date.now() - start });
+}
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -8,7 +16,7 @@ afterEach(() => {
 
 describe('host bomb deadline', () => {
   it('explodes once even if the host browser never paints a frame', () => {
-    vi.useFakeTimers();
+    useFuseClock();
     vi.stubGlobal('requestAnimationFrame', () => 1);
     const update = vi.fn();
     const explode = vi.fn();
@@ -24,7 +32,7 @@ describe('host bomb deadline', () => {
   });
 
   it('pauses during disconnection and resumes with exactly the remaining time', () => {
-    vi.useFakeTimers();
+    useFuseClock();
     const explode = vi.fn();
     const stop = runFuse(8000, 0, vi.fn(), explode);
     vi.advanceTimersByTime(3253);
@@ -40,7 +48,7 @@ describe('host bomb deadline', () => {
   });
 
   it('cancels the deadline when leaving a game', () => {
-    vi.useFakeTimers();
+    useFuseClock();
     const explode = vi.fn();
     const stop = runFuse(5000, 0, vi.fn(), explode);
     stop();

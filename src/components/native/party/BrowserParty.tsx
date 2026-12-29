@@ -31,6 +31,7 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
     return saved?.code === code ? saved.name : '';
   });
   const [pendingSeat, setPendingSeat] = useState(savedWebSeat);
+  const [requestId, setRequestId] = useState(() => invite && pendingSeat?.code === code ? pendingSeat.requestId : undefined);
   const resumed = useRef(false);
   const user = currentWebPlayer();
   const me = ownMember(data, user);
@@ -48,12 +49,24 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
   useEffect(() => {
     if (resumed.current || data || !pendingSeat || pendingSeat.code !== code || busy) return;
     resumed.current = true;
-    void joinBrowserParty(pendingSeat, invite).catch(() => {});
+    void joinBrowserParty(pendingSeat, invite, pendingSeat.requestId).then(setRequestId)
+      .catch(() => setRequestId(undefined));
   }, [code, invite, pendingSeat, data, busy]);
+
+  // Only an explicit host decision turns the shared seat into a phone seat.
+  // Reply with the same request ID so a refusal cannot create a fresh request.
+  useEffect(() => {
+    if (!requestId || !invite || !pendingSeat || pendingSeat.code !== code || data || busy) return;
+    const timer = window.setTimeout(() => {
+      void joinBrowserParty(pendingSeat, invite, requestId).then(setRequestId)
+        .catch(() => setRequestId(undefined));
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [code, requestId, pendingSeat, invite, data, busy]);
 
   async function retrySeat() {
     if (!pendingSeat || pendingSeat.code !== code || busy || data) return;
-    await joinBrowserParty(pendingSeat, invite).catch(() => {});
+    await joinBrowserParty(pendingSeat, invite, pendingSeat.requestId).then(setRequestId).catch(() => {});
   }
 
   async function leave() {
@@ -69,7 +82,7 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
     const seat = pendingSeat?.code === code ? { ...pendingSeat, name: name.trim() } : createWebSeat(code, name.trim());
     setPendingSeat(seat);
     setActive(code);
-    await joinBrowserParty(seat, invite).catch(() => {});
+    await joinBrowserParty(seat, invite).then(setRequestId).catch(() => {});
   }
 
   return <>
@@ -93,8 +106,13 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
           {(last || finished) && <ol aria-label={t('tv.partyNight.finalTable')} className="show-standings">{standings.map(p =>
             <li key={p.id} data-self={me.player_id === p.id}><span>{p.rank}</span> <bdi>{p.name}</bdi><strong>{p.points}</strong></li>)}</ol>}
           <button type="button" data-testid="browser-leave" className="show-exit" onClick={() => void leave()}><LogOut size={18}/>{t('partyControllers.leave')}</button>
-        </> : <>
-          <div className="show-guest-avatar"><Gamepad2 size={54} /></div>
+        </> : requestId && pendingSeat?.code === code ? <div data-testid="phone-wait" role="status">
+          <div className="show-guest-avatar">{pendingSeat.name.slice(0,1)}</div>
+          <h1>{t('partyHub.waitTitle', { name: pendingSeat.name })}</h1>
+          <p>{t('partyHub.waitHint')}</p>
+          <strong className="my-4 block font-mono text-3xl tracking-widest">{requestId.slice(0,4).toUpperCase()}</strong>
+        </div> : <>
+          <img className="show-guest-welcome" alt="" width="200" height="200" src="/images/party/party-guest.webp" />
           <h1>{t('partyShow.guestTitle')}</h1>
           <p>{t('partyShow.guestHint')}</p>
           {invite && !removed && <form onSubmit={e => { e.preventDefault(); void join(); }}>
@@ -111,6 +129,8 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
               <Wifi />{t('partyControllers.retry')}
             </button>}
           {(removed || error || (!invite && !pendingSeat)) && <p role="alert">{removed ? t('partyShow.removed')
+            : error === 'name_taken' ? t('partyHub.nameTaken')
+            : error === 'request_closed' ? t('partyHub.closed')
             : networkError ? t('native.events.loadErrorDesc')
             : reason ? t(`partyPlay.error.${reason}`, t('partyShow.scanAgain')) : t('partyShow.scanAgain')}</p>}
           {(!invite || removed) && !busy && <button className="show-exit" onClick={() => void leave()}>{t('common.back')}</button>}

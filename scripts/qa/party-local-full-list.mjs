@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHarness, pause } from './party-play-harness.mjs';
 import { driveGame } from './party-play-flows.mjs';
-import { hostSetup } from './party-play-games.mjs';
+import { hostSetup, playMatch } from './party-play-games.mjs';
 
 const tvMode = process.argv.includes('--tv');
 const play = process.argv.includes('--play');
+if (play) process.env.QA_SILENT_MEDIA ??= '1';
 const requested = process.argv.slice(2).filter((s) => !s.startsWith('--'));
 const base = process.env.QA_PARTY_URL || 'http://127.0.0.1:5186';
 const label = process.env.QA_LABEL || (tvMode ? 'local-tv' : 'local');
@@ -44,7 +45,8 @@ try {
   await host.wait('tv-connect-dialog', { gone: true });
   if (tvMode) {
     tv = await h.tv((await session()).tvCode);
-    await tv.wait('tv-lobby-joystick-qr', { timeout: 30000 });
+    await tv.wait('tv-local-stage', { timeout: 30000 });
+    assert.equal(await tv.exists('tv-lobby-qr'),false);
     await page.waitForSelector('[data-testid="evening-tv"][data-connected="true"]');
   }
   await host.shot('plan');
@@ -72,13 +74,16 @@ try {
     assert(!(await host.party()) && !(await host.snapshot()).room, 'Unexpected online party or room');
     console.log('START', index + 1, id);
     if (play) {
-      await hostSetup(host, id, 18000);
-      const result = await driveGame([host], host, {
+      await hostSetup(host, id, 30000, { mode: ({category:'Rapid', 'wo-ist-was':'Speed', pantomime:'Blitz'})[id] });
+      const options = {
         game: id,
-        budgetMs: 120000,
+        budgetMs: ['taboo','ohrwurm','pantomime'].includes(id) ? 540000 : 180000,
         isDone: async () => ((await session()).gameHistory.length > index ? 'finished' : null),
-      });
-      assert(result.finished, 'Game did not finish ' + id);
+      };
+      const result = ['hochstapler','wer-bin-ich'].includes(id)
+        ? await playMatch(h, host, id, new Map(), options)
+        : await driveGame([host], host, options);
+      assert(result.finished, 'Game did not finish ' + id + ' ' + JSON.stringify(result));
     } else {
       await pause(450);
       assert(

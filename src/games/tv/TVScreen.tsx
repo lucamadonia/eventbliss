@@ -209,7 +209,7 @@ function TVRoom({ code }: { code: string }) {
     const nextCode = wireLobby?.mode === 'controller-party' ? wireLobby.code : null;
     if (!nextCode || nextCode === code || (wireLobby?.tvCode && wireLobby.tvCode !== nextCode) || !/^[A-HJ-NP-Z2-9]{6}$/.test(nextCode)) return;
     navigate(`/tv/${nextCode}${window.location.search}`, { replace: true });
-  }, [wireLobby?.mode, wireLobby?.code, code, navigate]);
+  }, [wireLobby?.mode, wireLobby?.code, wireLobby?.tvCode, code, navigate]);
   const legacyJoinCode = typeof gameState?.controllerJoinCode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(gameState.controllerJoinCode)
     ? gameState.controllerJoinCode : null;
   /**
@@ -277,7 +277,8 @@ function TVRoom({ code }: { code: string }) {
       setLatecomerJoin(wireLobby.mode === 'controller-party' && wireLobby.joinUrl ? { url: wireLobby.joinUrl, code: wireLobby.code, players: wireLobby.players } : null);
     } else if (legacyJoinCode) {
       // Altes Telefon: keine Mitgliederliste, also auch keine Beitrittsmeldung.
-      setLatecomerJoin((prev) => ({ url: `${getBaseUrl()}/party/join/${legacyJoinCode}`, code: legacyJoinCode, players: prev?.code === legacyJoinCode ? prev.players : [] }));
+      setLatecomerJoin((prev) => prev?.code === legacyJoinCode ? prev
+        : { url: `${getBaseUrl()}/party/join/${legacyJoinCode}`, code: legacyJoinCode, players: [] });
     } else if (gameState?.game === 'lobby' && gameState.controllerJoinCode === null) {
       setLatecomerJoin(null); // Party beendet
     }

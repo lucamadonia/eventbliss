@@ -25,7 +25,15 @@ async function client(index,name,route='/party/controllers'){console.log('Client
  let account=`00000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`;const credentials=await db.seedUser(account,{premium:index===0});if(real)account=credentials.userId;console.log('Seeded',name);
  const context=await browser.createBrowserContext();const page=await context.newPage();console.log('Page',name);await page.setViewport({width:390,height:900});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
  await page.setRequestInterception(true);page.on('request',request=>{const u=new URL(request.url());if(u.origin===base||(real&&u.origin===db.url)||['data:','blob:'].includes(u.protocol))void request.continue();else void request.abort('blockedbyclient');});
- await page.exposeFunction('controllerWire',packet=>wire(page,packet));await page.exposeFunction('controllerRPC',async args=>{try{const data=await db.request(account,args.action,args.code,args.payload);if(args.action!=='read')evidence.rpc.push({account,action:args.action,revision:data.party.revision});return{data,error:null};}catch(e){return{data:null,error:{message:e.message}};}});
+ await page.exposeFunction('controllerWire',packet=>wire(page,packet));
+ await page.exposeFunction('controllerRPC',async args=>{
+   try {
+     const data=args.action==='upgrade' ? await db.upgrade(account,args.payload)
+       : await db.request(account,args.action,args.code,args.payload);
+     if(args.action!=='read')evidence.rpc.push({account,action:args.action,revision:data.party.revision});
+     return {data,error:null};
+   } catch(e) { return {data:null,error:{message:e.message}}; }
+ });
  await page.evaluateOnNewDocument((identity,route,credentials,browserHistory)=>{window.controllerCredentials=credentials;window.controllerBrowserHistory=browserHistory;window.controllerNativeShell=browserHistory;window.controllerHistoryReplacements=[];if(browserHistory){const replace=history.replaceState.bind(history);history.replaceState=(state,title,url)=>{window.controllerHistoryReplacements.push(String(url??location.pathname+location.search));if(window.controllerHistoryReplacements.length>100)throw new Error('Synthetic WebKit replaceState limit exceeded');return replace(state,title,url);};}const Native=WebSocket;class Quiet extends EventTarget{readyState=0;send(){}close(){}}window.WebSocket=new Proxy(Native,{construct(t,a){return a[1]==='vite-hmr'?new Quiet():Reflect.construct(t,a);}});window.controllerIdentity=identity;window.controllerInitialRoute=route;},{id:account,user_metadata:{display_name:name}},route,real?{email:credentials.email,password:credentials.password}:null,historySmoke);
  page.on('pageerror',error=>{console.log('PAGE ERROR',name,error.message);evidence.errors.push(`${name}: ${error.stack}`);});
  console.log('Navigating',name);await page.goto(`${base}/scripts/qa/controllers-browser.html`,{waitUntil:'domcontentloaded',timeout:120000});console.log('Loaded',name);await page.waitForFunction(()=>!!window.controllerQA,{timeout:30000});console.log('Mounted',name);
@@ -37,8 +45,13 @@ const snapshot=client=>client.page.evaluate(()=>controllerQA.snapshot());
 let television=null;
 try{
  const host=await client(0,moderator?'Moderator':'Host',historySmoke?'/party':'/party/controllers');
- if(historySmoke)await click(host.page,'joystick mode');
- if(moderator&&!historySmoke)await host.page.click('input[type=checkbox]');await click(host.page,'create');
+ if(historySmoke) {
+   await host.page.waitForSelector('[data-testid="party-switch-joystick"]:enabled');
+   await host.page.click('[data-testid="party-switch-joystick"]');
+ } else {
+   if(moderator)await host.page.click('input[type=checkbox]');
+   await click(host.page,'create');
+ }
  await until(async()=>!!(await host.page.evaluate(()=>controllerQA.state())).data,'Party was not created');
  const code=await host.page.evaluate(()=>controllerQA.state().data.party.code);
  if(historySmoke){

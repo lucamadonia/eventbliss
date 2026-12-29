@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Download, Loader2, PartyPopper } from 'lucide-react';
 import { useAuthContext } from '@/components/auth/AuthProvider';
 import { useGameRoom } from '@/games/multiplayer/useGameRoom';
 import {
   abortControllerGame, closeControllerParty, controllerSeatStatus, dismissControllerRemoval, endControllerParty, leaveControllerParty, openControllerParty, ownMember, releaseControllerSeat,
-  retryControllerConnection, upgradeControllerParty, useControllerParty,
+  retryControllerConnection, useControllerParty,
 } from '@/games/party/controller-session';
 import { needsClientUpdate } from '@/games/party/controller-api';
 import { controllerErrorCode, describeControllerError } from '@/games/party/controller-errors';
@@ -31,7 +31,8 @@ import { PartyRemovedNotice } from './PartyRemovedNotice';
 import { PartyRoster } from './PartyRoster';
 import { PartyLobbyHeader } from './PartyLobbyHeader';
 import { PartyReadyBar } from './PartyReadyBar';
-import { PartyInviteCard, PartyTvTile } from './PartyInviteCard';
+import { PartyStage } from './PartyStage';
+import { respondToPhone } from '@/games/party/controller-session';
 import { HostStartBar } from './HostStartBar';
 import { PartyBottomBarSpacer } from './PartyBottomBar';
 import { NextGameCard } from './NextGameCard';
@@ -58,8 +59,6 @@ export default function ControllerPartyLobby() {
   const [finaleSeen, setFinaleSeen] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [switchDevice, setSwitchDevice] = useState<string | null>(null);
-  const [importingLocal, setImportingLocal] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
   const picker = useRef<HTMLDetailsElement>(null);
   const openGamePicker = () => {
     const panel = picker.current;
@@ -69,23 +68,11 @@ export default function ControllerPartyLobby() {
     panel.scrollIntoView({ block: 'start' });
   };
   const attempted = useRef('');
-  const attemptedUpgrade = useRef('');
   const switching = useRef(false);
-  const localParty = useRef(party.session?.playMode === 'local' ? party.session : null);
-  const importPlan = useRef((location.state as { plannedGames?: string[] } | null)?.plannedGames
-    ?? localParty.current?.playlist.slice(localParty.current.playlistIndex) ?? []);
   const params = new URLSearchParams(location.search);
   const source = params.get('source');
-  const importRequested = source === 'local' || source === 'tv';
   const scannedTvCode = params.get('tv')?.toUpperCase() ?? null;
-  const localTvCode = localParty.current?.tvCode ?? tv?.displayCode ?? null;
-  const importSource = importRequested && (source !== 'tv' || (scannedTvCode && scannedTvCode === localTvCode)) ? localParty.current : null;
-  const localAlreadyUpgraded = !!importSource && !!controller.data
-    && controller.data.party.tv_code === importSource.tvCode
-    && Math.abs(Date.parse(controller.data.party.local_started_at ?? '') - importSource.createdAt) < 1000;
-  // A prior controller room must never replace the evening that the Host is
-  // activating now. The new room is shown only after its local identity matches.
-  const data = importSource && !localAlreadyUpgraded ? null : controller.data;
+  const data = controller.data;
   const isHost = data?.party.host_user_id === auth.user?.id;
   const roster = data?.members.filter(member => !member.banned && (data.party.host_plays || !member.is_host)) ?? [];
   const playlist = data?.party.playlist ?? [];
@@ -130,29 +117,6 @@ export default function ControllerPartyLobby() {
   const errorText = describeControllerError(controller.error, (key, fallback) => t(key, fallback));
   const errorCode = controllerErrorCode(controller.error);
   const act = (work: Promise<unknown>) => { void work.catch(() => { /* state displays failure */ }); };
-  const importLocalParty = async (name: string) => {
-    if (!auth.user || !importSource || importingLocal || controller.busy) return;
-    setImportingLocal(true);
-    setImportError(null);
-    try {
-      // Controller snapshots replace the active PartySession. Keep the local
-      // evening intact before the first server write, including its old score.
-      localStorage.setItem('eventbliss_party_local_backup', JSON.stringify(importSource));
-      const upcoming = importSource.currentGameId && !importPlan.current.includes(importSource.currentGameId)
-        ? [importSource.currentGameId, ...importPlan.current] : importPlan.current;
-      await upgradeControllerParty(auth.user.id, name, importSource, upcoming, localTvCode ?? importSource.tvCode);
-    } catch (error) {
-      setImportError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setImportingLocal(false);
-    }
-  };
-  useEffect(() => {
-    if (!importSource || !auth.user || auth.isLoading || data || controller.busy || importingLocal || importError) return;
-    if (attemptedUpgrade.current === importSource.id) return;
-    attemptedUpgrade.current = importSource.id;
-    void importLocalParty(accountName);
-  }, [auth.user, auth.isLoading, data, controller.busy, importSource, importingLocal, importError, accountName]); // eslint-disable-line react-hooks/exhaustive-deps
   const invitation = invitationAction(inviteCode, data?.party.code, controller.busy);
   const changeParty = () => {
     if (invitation !== 'confirm' || switching.current || !auth.user || !inviteCode) return;
@@ -193,14 +157,20 @@ export default function ControllerPartyLobby() {
 
   if (!isNative()) return <ControllerPartyWebInvite inviteCode={inviteCode} activationCode={source === 'tv' ? scannedTvCode : null} />;
   if (auth.isLoading) return <div className="grid min-h-dvh place-items-center"><Loader2 className="animate-spin" aria-label={t('partyControllers.loading')} /></div>;
-  if (!auth.user) return <ControllerPartyLogin inviteCode={inviteCode}
-    returnPath={importRequested ? location.pathname + location.search : undefined} onLogin={path => navigate(path)} />;
+  // Old shortcuts lead back to the existing host lobby. Invitations always
+  // take precedence, so a guest can still intentionally switch parties.
+  if (!inviteCode && location.pathname === '/party/controllers' &&
+    (source === 'local' || source === 'tv' || party.session?.playMode === 'local' ||
+      (isHost && data?.party.local_started_at && party.session?.playMode === 'controllers'))) {
+    return <Navigate replace to="/party" />;
+  }
+  if (!auth.user) return <ControllerPartyLogin inviteCode={inviteCode} onLogin={path => navigate(path)} />;
 
   const shell = (children: ReactNode) => <main data-testid="party-lobby" data-role={isHost ? 'host' : 'player'}
-    className="relative h-full min-h-dvh overflow-y-auto overscroll-y-contain native-scroll bg-[#060810] px-5 pb-tabbar pt-[max(24px,env(safe-area-inset-top))] text-white">
+    className="eb-party dark relative h-full min-h-dvh overflow-y-auto overscroll-y-contain native-scroll px-5 pb-tabbar text-white">
     {/* The party surface fills the whole viewport on tall screens — never a white strip below. */}
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#060810]" />
-    <div className="mx-auto max-w-2xl space-y-6">{children}</div></main>;
+    <div className={isHost ? 'eb-party-inner space-y-5' : 'mx-auto max-w-2xl space-y-6'}>{children}</div></main>;
 
   // A fresh invitation replaces the old removal notice (the effect above clears it and joins).
   if (!data && controller.removed && !inviteCode) {
@@ -232,7 +202,24 @@ export default function ControllerPartyLobby() {
   if (data && controller.onboarding && !isHost && (me || pendingClaim || controller.seatless)) return shell(<ControllerOnboarding data={data} userId={auth.user.id} busy={controller.busy} seatless={controller.seatless} />);
 
   return shell(<>
-    {data ? <PartyLobbyHeader members={roster} readyIds={readyIds} gamesPlanned={playlist.length}
+    {data && isHost && !ended ? <>
+      <PartyStage people={roster.length} planned={Math.max(0,playlist.length-nextIndex)}
+        onBack={() => navigate('/games')} ready={readyIds.size}
+        invite={{ code:data.party.code, token:data.party.web_invite, compact:playing }} />
+      {data.party.status === 'lobby' && !!data.phone_requests?.length && <section className="eb-claims" aria-live="polite">
+        {data.phone_requests.map(request => {
+          const seat = roster.find(m => m.player_id === request.seat);
+          return seat && <article key={request.id} data-testid="phone-request">
+            <strong>{seat.avatar} {t('partyHub.transfer', {name:seat.name})}</strong>
+            <p>{t('partyHub.compare')} <bdi className="font-mono font-bold text-white">{request.id.slice(0,4).toUpperCase()}</bdi></p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={controller.busy} data-testid="phone-decline" onClick={() => act(respondToPhone(request.id,false))}>{t('partyHub.decline')}</button>
+              <button type="button" disabled={controller.busy} data-testid="phone-allow" onClick={() => act(respondToPhone(request.id,true))}>{t('partyHub.allow')}</button>
+            </div>
+          </article>;
+        })}
+      </section>}
+    </> : data ? <PartyLobbyHeader members={roster} readyIds={readyIds} gamesPlanned={playlist.length}
       firstGameReady={data.party.status === 'lobby' && playlist.length > 0 && nextIndex === 0} plannedMinutes={estimateSetlistMinutes(playlist, roster.length)} tvConnected={!!tv?.hasViewer}
       hostColor={data.members.find(m => m.is_host)?.color ?? '#df8eff'} onBack={() => setConfirmLeave(true)}
       runningGame={playing ? t(playableGames.find(game => game.id === data.party.current_game_id)?.nameKey ?? data.party.current_game_id ?? '') : null}
@@ -241,17 +228,8 @@ export default function ControllerPartyLobby() {
         <p className="text-white/70">{t('partyControllers.subtitle')}</p></>}
     {controller.pendingResults > 0 && <p role="status" className="rounded-xl bg-white/5 p-4">{t('partyControllers.pendingResults')}</p>}
     {errorText && <div role="alert" data-testid={errorCode === 'party_full' ? 'party-full-message' : errorCode === 'banned' ? 'seat-error' : 'party-error'} data-error-code={errorCode ?? ''} className="rounded-xl border border-rose-300/30 bg-rose-300/10 p-4">{errorText}</div>}
-    {importingLocal && <p role="status" data-testid="local-import-progress" className="rounded-xl border border-[#8ff5ff]/30 bg-[#8ff5ff]/10 p-4">{t('partyControllers.importingLocal', 'Spieler und Spielplan werden übernommen…')}</p>}
-    {importError && <p role="alert" className="rounded-xl border border-rose-300/30 bg-rose-300/10 p-4">{t('partyControllers.importLocalFailed', 'Übernahme nicht vollständig: {{error}}', { error: importError })}</p>}
     {data && room.connection !== 'connected' && !ended && <button className={`${button} w-full border border-white/20`} disabled={controller.busy} onClick={() => act(retryControllerConnection())}>{t('partyControllers.retry')}</button>}
-    {!data ? importRequested ? <section data-testid="local-party-activation" className="space-y-4 rounded-3xl border border-[#8ff5ff]/30 bg-[#8ff5ff]/10 p-5">
-      <h2 className="text-xl font-bold">{t('partyControllers.activateTitle', 'Handys für diesen Abend aktivieren')}</h2>
-      <p className="text-sm text-white/70">{importSource
-        ? t('partyControllers.activateProgress', 'Eure Spieler, Spiele und Punkte bleiben erhalten. Gleich erscheint der QR-Code für alle Handys.')
-        : t('partyControllers.activateHostRequired', 'Öffne die laufende Party auf dem Host-Handy und aktiviere dort die Handy-Steuerung.')}</p>
-      {importSource && !importingLocal && importError && <button type="button" data-testid="retry-local-upgrade" className={`${button} w-full bg-[#8ff5ff] text-[#0a0e14]`} onClick={() => { setImportError(null); attemptedUpgrade.current = ''; }}>{t('partyControllers.retry', 'Erneut versuchen')}</button>}
-      {!importSource && <button type="button" className={`${button} w-full border border-white/20`} onClick={() => navigate('/games')}>{t('common.back', 'Zurück')}</button>}
-    </section> : <ControllerPartyStart busy={controller.busy} defaultName={accountName} initialCode={inviteCode ?? ''}
+    {!data ? <ControllerPartyStart busy={controller.busy} defaultName={accountName} initialCode={inviteCode ?? ''}
       onCreate={(name, hostPlays) => act(openControllerParty(auth.user!.id, name, undefined, hostPlays))}
       onJoin={(name, code) => act(openControllerParty(auth.user!.id, name, code))} /> : <>
       {pendingClaim && <PendingClaim guest={pendingClaim} onCancel={() => act(releaseControllerSeat(pendingClaim.player_id))} />}
@@ -274,9 +252,6 @@ export default function ControllerPartyLobby() {
       {rematch && <button type="button" className="show-rematch" data-testid="lobby-rematch" onClick={rematch}>
         {t('partyShow.rematch')} · {t(playableGames.find(g => g.id === replay?.[nextIndex])?.nameKey ?? '')}
       </button>}
-      {/* Progressive disclosure: big invitation while people still join, a chip once everyone is in or a game runs. */}
-      {!ended && <PartyInviteCard code={data.party.code} token={data.party.web_invite} compact={playing || (nextIndex > 0 && notReady.length === 0 && roster.length >= minPlayers)} />}
-      {isHost && !tv?.hasViewer && <PartyTvTile connected={false} onPair={() => tv?.openConnection()} />}
       <PartyRoster data={data} myUserId={auth.user.id} presence={room.players} participantIds={room.room?.participantIds ?? []} busy={controller.busy} />
 
       {isHost && data.party.status === 'lobby' && <ControllerPlaylistPanel pickerRef={picker} data={data} busy={controller.busy} />}

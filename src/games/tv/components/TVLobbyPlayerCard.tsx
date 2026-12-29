@@ -19,7 +19,7 @@ function Chip({ children, color, size, testId }: { children: React.ReactNode; co
   return (
     <span
       data-testid={testId}
-      className="inline-flex items-center whitespace-nowrap rounded-full font-bold"
+      className="inline-flex min-w-0 max-w-full items-center justify-center break-words rounded-2xl font-bold leading-tight [overflow-wrap:anywhere] [&_svg]:shrink-0"
       style={{ fontSize: lu(size), gap: lu(0.6), paddingBlock: lu(0.35), paddingInline: lu(1.1), color, background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}40` }}
     >
       {children}
@@ -87,11 +87,22 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
       <div
         className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[28px] border border-white/[0.07] text-center"
         style={{
-          padding: lu(s.pad),
+          paddingBlock: lu(s.pad),
+          paddingInline: lu(0.65),
           gap: lu(s.pad * 0.5),
-          background: `linear-gradient(160deg, ${player.color}24 0%, #0d0915 62%)`,
+          background: `radial-gradient(ellipse at 50% 25%, ${player.color}25, transparent 70%), linear-gradient(160deg, ${player.color}1e, #100e20 86%)`,
         }}
       >
+        {!reduced && player.connected && player.ready && (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute rounded-full"
+            style={{ top: '36%', width: lu(s.avatar), height: lu(s.avatar), border: `2px solid ${player.color}` }}
+            initial={{ scale: 0.6, opacity: 0.85, y: '-50%' }}
+            animate={{ scale: 2.4, opacity: 0 }}
+            transition={{ duration: 0.85, ease: 'easeOut' }}
+          />
+        )}
         {/* Platz-Symbol oben am Ende: 📱 eigenes Handy, 🔁 am Host-Handy.
             Am lokalen Abend sitzen alle am selben Handy — dann ist es nur Rauschen. */}
         {showSeat && (
@@ -158,14 +169,14 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
         </div>
 
         {showSeat && (
-          <div className="flex shrink-0 flex-wrap items-center justify-center" style={{ gap: lu(0.6) }}>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center justify-center" style={{ gap: lu(0.6) }}>
             {player.isHost ? (
               <Chip color={sitsOut ? '#c3c6cf' : '#fbbf24'} size={s.chip}>
                 {sitsOut ? t('tvLobby.hostSitsOut', 'spielt nicht mit') : t('tvLobby.hostPlays', 'spielt mit')}
               </Chip>
             ) : (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={status.key} variants={pop} initial="initial" animate="animate" exit="exit" className="inline-flex items-center" style={{ gap: lu(0.8) }}>
+                <motion.span key={status.key} variants={pop} initial="initial" animate="animate" exit="exit" className="inline-flex max-w-full items-center" style={{ gap: lu(0.8) }}>
                   {status.key === 'waiting' && (
                     // Langsamer Puls statt Spinner: wartet, ist aber nicht kaputt.
                     <motion.span

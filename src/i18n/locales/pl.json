@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Pokaż na telewizorze",
+    "optional": "Połącz opcjonalnie",
+    "phones": "Własne telefony",
+    "activate": "Włącz teraz",
+    "onTv": "Kod QR na telewizorze",
+    "onDevice": "Zeskanuj kod poniżej",
+    "local": "Jedno urządzenie dla wszystkich",
+    "localHint": "Grajcie na zmianę na urządzeniu gospodarza. Tutaj zobaczycie, czyja jest kolej.",
+    "tvJoin": "Wpisz imię, aby zagrać",
+    "joinHint": "Zeskanuj kod QR i wpisz imię.",
+    "waitTitle": "Już za chwilę, {{name}}",
+    "waitHint": "Pokaż ten kod gospodarzowi. Po potwierdzeniu zachowasz miejsce i punkty.",
+    "transfer": "Przenieść miejsce gracza {{name}} na telefon?",
+    "compare": "Potwierdź tylko wtedy, gdy kod jest taki sam jak na telefonie.",
+    "decline": "Odrzuć",
+    "allow": "Przenieś miejsce",
+    "nameTaken": "Ta nazwa jest zajęta. Wróć na swoje miejsce lub wybierz inną nazwę.",
+    "closed": "Prośba wygasła lub została odrzucona. Twoje miejsce na wspólnym urządzeniu pozostaje aktywne.",
+    "failed": "Nie udało się połączyć telefonów. Spróbuj ponownie."
+  },
   "partyShow": {
     "savedGame": "Masz niedokończoną grę. Nowa gra zastąpi zapisany stan.",
     "freshGame": "Nowa gra",

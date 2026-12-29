@@ -240,22 +240,29 @@ async function run(task: () => Promise<void>) {
   finally { if (current === generation) publish({ busy: false }); }
 }
 /** A browser seat is local to this tab and never becomes an app login. */
-export async function joinBrowserParty(seat: WebSeat, invite?: string) {
+export async function joinBrowserParty(seat: WebSeat, invite?: string, requestId?: string) {
   if (state.busy || state.data) return;
+  let pending: string | undefined;
   const current = ++generation;
   publish({ removed: null, onboarding: false });
   await run(async () => {
     const playerId = await gameRoomSession.prepareAccountIdentity('browser:' + seat.code);
     if (current !== generation) return;
     const data = await webGuestRequest(invite ? 'join' : 'read', seat.code,
-      { player_id: playerId, name: seat.name, secret: seat.secret, invite });
-    if (current !== generation || !data) return;
+      { player_id: playerId, name: seat.name, secret: seat.secret, invite, request_id: requestId },
+      id => { pending = id; });
+    if (current !== generation) return;
+    if (!data) {
+      if (pending) rememberWebSeat({ ...seat, requestId: pending });
+      return;
+    }
     accountId = 'web:' + playerId;
     devicePlayerId = playerId;
-    webSeat = seat;
-    rememberWebSeat(seat);
+    webSeat = { code: seat.code, name: seat.name, secret: seat.secret };
+    rememberWebSeat(webSeat);
     await connect(data, ownMember(data)?.name ?? seat.name, current);
   });
+  return pending;
 }
 
 export interface OpenOptions { resume?: boolean; avatar?: string; color?: string }
@@ -337,7 +344,7 @@ export async function controllerSeatElsewhere(userId: string, code: string): Pro
 export function finishControllerOnboarding() { publish({ onboarding: false }); }
 export function dismissControllerRemoval() { publish({ removed: null, error: null }); }
 
-type SeatAction = 'add_guest' | 'remove_guest' | 'claim' | 'release' | 'profile' | 'kick' | 'unban';
+type SeatAction = 'add_guest' | 'remove_guest' | 'claim' | 'release' | 'profile' | 'kick' | 'unban' | 'phone_response';
 let joinName = '';
 async function partyAction(action: SeatAction, payload: Record<string, unknown>): Promise<ControllerPartyData | null> {
   if (!state.data) throw new Error('No controller party');
@@ -363,6 +370,7 @@ async function partyAction(action: SeatAction, payload: Record<string, unknown>)
 }
 /** Host: a player without a phone, played on the Host's device. */
 export const addControllerGuest = (profile: PlayerProfile) => partyAction('add_guest', { ...profile });
+export const respondToPhone = (id: string, allow: boolean) => partyAction('phone_response', { request_id: id, allow });
 export const removeControllerGuest = (playerId: string) => partyAction('remove_guest', { player_id: playerId });
 /** Take over a guest seat; during a match the server only marks it (`pending_claim`). */
 export const claimControllerSeat = (playerId: string, profile: Partial<PlayerProfile> = {}) => partyAction('claim', { player_id: playerId, ...profile });

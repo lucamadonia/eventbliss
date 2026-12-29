@@ -11,11 +11,13 @@ await fs.mkdir(out, { recursive: true });
 const browser = await puppeteer.launch({ headless: true, timeout: 120000 });
 const report = [];
 try {
-  for (const [platform, lang, width] of [
-    ["web", "de", 390],
-    ["android", "de", 390],
-    ["ios", "ar", 320],
-    ["ios", "fr", 768],
+  for (const [platform, lang, width, height] of [
+    ["web", "de", 390, 844],
+    ["android", "de", 390, 844],
+    ["android", "de", 800, 1280],
+    ["android", "de", 1280, 800],
+    ["ios", "ar", 320, 844],
+    ["ios", "fr", 768, 1024],
   ]) {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
@@ -42,7 +44,7 @@ try {
     );
     await page.setViewport({
       width,
-      height: width > 500 ? 1024 : 844,
+      height,
       hasTouch: true,
       isMobile: true,
     });
@@ -52,7 +54,16 @@ try {
     const shot = async (label) => {
       await new Promise((resolve) => setTimeout(resolve, 700));
       await page.screenshot({
-        path: out + "/" + platform + "-" + lang + "-" + label + ".png",
+        path:
+          out +
+          "/" +
+          platform +
+          "-" +
+          lang +
+          (width >= 800 ? "-" + width : "") +
+          "-" +
+          label +
+          ".png",
       });
     };
     const see = async (id) =>
@@ -75,7 +86,34 @@ try {
         await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
         await see("home-play");
         await shot("home");
-        await check(".smart-home,.smart-home button");
+        await check(".smart-home,.smart-home button,nav button");
+        if (width >= 800) {
+          const layout = await page.evaluate(() => {
+            const rect = (selector) =>
+              document.querySelector(selector).getBoundingClientRect();
+            const hero = rect(".home-hero");
+            const join = rect(".home-join");
+            const footer = rect(".home-links");
+            return {
+              picks: [
+                ...document.querySelectorAll(".home-picks button"),
+              ].filter((button) => button.clientWidth > 0).length,
+              sideBySide: join.left >= hero.right,
+              aligned: Math.abs(footer.left - hero.left) < 1,
+              clearOfTabs: footer.bottom <= rect("nav.fixed").top + 1,
+              belowAndroidStatus: rect('[data-testid="home-quick"]').top >= 28,
+              aboveGestureBar: rect("nav.fixed > div > div").bottom <= innerHeight - 24,
+            };
+          });
+          assert.deepEqual(layout, {
+            picks: width > height ? 4 : 3,
+            sideBySide: width > height,
+            aligned: true,
+            clearOfTabs: true,
+            belowAndroidStatus: true,
+            aboveGestureBar: true,
+          });
+        }
         await page.tap('[data-testid="home-quick"]');
         await see("quick-scan");
         await shot("actions");
@@ -104,7 +142,7 @@ try {
         lang
       );
       assert.deepEqual(errors, []);
-      report.push({ platform, lang, width });
+      report.push({ platform, lang, width, height });
       console.log(platform, lang, width, "passed");
     } catch (error) {
       await shot("error");

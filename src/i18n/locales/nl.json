@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Op tv tonen",
+    "optional": "Optioneel verbinden",
+    "phones": "Eigen telefoons",
+    "activate": "Nu inschakelen",
+    "onTv": "QR-code op tv",
+    "onDevice": "Scan de code hieronder",
+    "local": "Eén apparaat voor iedereen",
+    "localHint": "Speel om de beurt op het apparaat van de host. Hier zie je wie aan de beurt is.",
+    "tvJoin": "Vul je naam in om mee te doen",
+    "joinHint": "Scan de QR-code en vul je naam in.",
+    "waitTitle": "Bijna zover, {{name}}",
+    "waitHint": "Laat de host deze code zien. Na bevestiging behoud je je plek en je punten.",
+    "transfer": "Plek van {{name}} naar de telefoon overzetten?",
+    "compare": "Bevestig alleen als de code overeenkomt met de code op de telefoon.",
+    "decline": "Afwijzen",
+    "allow": "Plek overzetten",
+    "nameTaken": "Die naam is bezet. Gebruik je bestaande plek of kies een andere naam.",
+    "closed": "Verzoek afgewezen of verlopen. Je houdt je plek op het gedeelde apparaat.",
+    "failed": "Verbinding mislukt. Probeer het opnieuw."
+  },
   "partyShow": {
     "savedGame": "Je hebt nog een spel openstaan. Een nieuw spel vervangt je opgeslagen spel.",
     "freshGame": "Nieuw spel",

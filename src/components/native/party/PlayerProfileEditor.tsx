@@ -10,9 +10,11 @@ import { cn } from '@/lib/utils';
 import { SeatAvatar, SeatIcon } from './PartySheet';
 import { radioKeyDown, radioTabIndex } from './radio-keys';
 import { usePartyScreenTrace } from './ui-trace';
+import { seatNameTaken } from '@/games/party/session-schema';
 
 interface Props {
   initial: PlayerProfile;
+  otherSeats?: readonly { name: string }[];
   submitLabel: string;
   onSubmit: (profile: PlayerProfile) => void;
   busy?: boolean;
@@ -33,7 +35,7 @@ const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible
  * Name, symbol and colour with a live preview of the TV card. Used after
  * "Wer bist du?", from one's own seat in the lobby and by the Host for guests.
  */
-export function PlayerProfileEditor({ initial, submitLabel, onSubmit, busy, locked, hostDevice, secondary, error, testIds }: Props) {
+export function PlayerProfileEditor({ initial, otherSeats, submitLabel, onSubmit, busy, locked, hostDevice, secondary, error, testIds }: Props) {
   const { t } = useTranslation();
   const haptics = useHaptics();
   const reduced = !!useReducedMotion();
@@ -42,12 +44,13 @@ export function PlayerProfileEditor({ initial, submitLabel, onSubmit, busy, lock
   const [avatar, setAvatar] = useState(PLAYER_AVATARS.includes(initial.avatar) ? initial.avatar : PLAYER_AVATARS[0]);
   const [color, setColor] = useState<string>((PLAYER_COLORS as readonly string[]).includes(String(initial.color ?? '').toLowerCase()) ? String(initial.color).toLowerCase() : PLAYER_COLORS[0]);
   const valid = playerName(name);
+  const duplicate = seatNameTaken(otherSeats ?? [], name);
   const disabled = !!locked || !!busy;
   const morph = partyMotion('profileMorph', reduced);
   usePartyScreenTrace('profile');
 
   const submit = () => {
-    if (!valid || disabled) { haptics.warning(); return; }
+    if (!valid || disabled || duplicate) { haptics.warning(); return; }
     haptics.success();
     onSubmit({ name: valid, avatar, color });
   };
@@ -94,6 +97,7 @@ export function PlayerProfileEditor({ initial, submitLabel, onSubmit, busy, lock
             aria-invalid={!valid}
             className="min-h-14 w-full rounded-2xl border border-white/10 bg-black/30 px-4 text-lg font-semibold outline-none transition focus:border-[#df8eff]/60 focus-visible:ring-2 focus-visible:ring-[#8ff5ff]" />
           {!valid && name.length > 0 && <span className="text-xs text-rose-200">{t('partyPlay.profile.nameInvalid', 'Bitte 1–24 Zeichen.')}</span>}
+          {duplicate && <span role="status" className="text-sm text-amber-200">{t('partyHub.nameTaken')}</span>}
         </label>
 
         <div role="radiogroup" aria-label={t('partyPlay.profile.symbol', 'Symbol')} className="space-y-2">
@@ -136,7 +140,7 @@ export function PlayerProfileEditor({ initial, submitLabel, onSubmit, busy, lock
       </fieldset>
 
       <div className="sticky bottom-0 -mx-1 space-y-2 bg-gradient-to-t from-[#0e0d1a] via-[#0e0d1a]/95 to-transparent px-1 pb-2 pt-4">
-        <motion.button type="submit" data-testid={testIds?.save ?? 'profile-save'} disabled={!valid || disabled} {...(reduced ? {} : pressable)}
+        <motion.button type="submit" data-testid={testIds?.save ?? 'profile-save'} disabled={!valid || disabled || duplicate} {...(reduced ? {} : pressable)}
           className={cn('min-h-14 w-full rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#8ff5ff] text-base font-bold text-[#0a0e14] shadow-[0_12px_40px_rgba(223,142,255,.3)] disabled:opacity-40', focusRing)}>
           {submitLabel}
         </motion.button>

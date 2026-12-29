@@ -54,6 +54,7 @@ type Translate = (key: string, fallback: string) => string;
 /** Friendly text for any controller error; unknown errors are shown as they are. */
 export function describeControllerError(message: string | null | undefined, t: Translate): string | null {
   if (!message) return null;
+  if (message === 'name_taken') return t('partyHub.nameTaken', 'Dieser Name ist bereits vergeben.');
   const code = controllerErrorCode(message);
   if (code) return t(`partyPlay.error.${code}`, DEFAULTS[code]);
   if (message.startsWith('partyControllers.')) return t(message, message);

@@ -56,6 +56,11 @@ export function normalizePartyData(value: unknown): ControllerPartyData | null {
     },
     members,
     past_members: pastMembers,
+    ...(Array.isArray(raw.phone_requests) ? { phone_requests: raw.phone_requests.flatMap(item => {
+      const request = record(item);
+      return typeof request?.id === 'string' && typeof request.seat === 'string'
+        ? [{ id: request.id, seat: request.seat }] : [];
+    }) } : {}),
     results: (raw.results as unknown[]).map(record).filter((r): r is Raw => !!r && typeof r.match_id === 'string' && !!record(r.scores)).map(r => ({
       match_id: r.match_id as string, game_id: text(r.game_id), scores: r.scores as Record<string, number>,
       scored: r.scored !== false, created_at: text(r.created_at),

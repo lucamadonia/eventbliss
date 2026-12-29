@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Die Startseite, die Party-Lobby und vier Spielcover haben neue Illustrationen. Schaut euch die Ansichten auf iPhone und iPad an und prüft, ob ihr alle Texte und Schaltflächen gut erkennt.\n\nStartet einen Spieleabend an einem Gerät und fügt zwei Personen hinzu. Plant mehrere Spiele und aktiviert danach „Eigene Handys“. Bleiben eure Spieler und die Reihenfolge erhalten? Probiert es auch ohne TV aus. Für den Gastbeitritt im Browser, die TV-Webansicht und die Übernahme eines vorhandenen Platzes sind separate Web- und Serverupdates erforderlich.",
+    "en-US": "The home screen, party lobby and four game covers have new illustrations. Try them on iPhone and iPad and check that all text and buttons are easy to see.\n\nStart a party on one device and add two players. Queue several games, then enable individual phones. Do the players and game order stay the same? Try it without a TV as well. Browser guest access, the TV web view and transferring an existing seat depend on separate web and server updates."
+  }
+}

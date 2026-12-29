@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Auf dem TV anzeigen",
+    "optional": "Optional verbinden",
+    "phones": "Eigene Handys",
+    "activate": "Jetzt aktivieren",
+    "onTv": "QR-Code auf dem TV",
+    "onDevice": "QR-Code unten scannen",
+    "local": "Ein Gerät für alle",
+    "localHint": "Ihr spielt gemeinsam am Gerät des Gastgebers. Wer dran ist, seht ihr hier.",
+    "tvJoin": "Namen eingeben und mitspielen",
+    "joinHint": "QR-Code scannen und Namen eingeben.",
+    "waitTitle": "{{name}}, gleich geht’s los",
+    "waitHint": "Zeig dem Gastgeber diese Kennung. Sobald er deinen Platz bestätigt, spielst du mit deinen Punkten weiter.",
+    "transfer": "{{name}} aufs Handy wechseln lassen?",
+    "compare": "Vergleiche die Kennung auf dem Handy und bestätige nur bei Übereinstimmung.",
+    "decline": "Ablehnen",
+    "allow": "Platz übertragen",
+    "nameTaken": "Der Name ist bereits vergeben. Nutze deinen bisherigen Platz oder wähle einen eindeutigen Namen.",
+    "closed": "Die Anfrage wurde abgelehnt oder ist abgelaufen. Dein Platz am gemeinsamen Gerät bleibt bestehen.",
+    "failed": "Handys konnten nicht verbunden werden. Versuche es erneut."
+  },
   "partyShow": {
     "savedGame": "Du hast noch eine offene Partie. Ein neues Spiel ersetzt den alten Spielstand.",
     "freshGame": "Neues Spiel",

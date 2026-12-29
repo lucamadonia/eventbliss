@@ -50,6 +50,12 @@ export function playerName(value: unknown): string | null {
   return length >= 1 && length <= PLAYER_NAME_MAX ? name : null;
 }
 
+/** Names label seats. A second guest with the same first name can add an initial. */
+export function seatNameTaken(roster: readonly { name: string }[], value: string): boolean {
+  const key = playerName(value)?.toLowerCase();
+  return !!key && roster.some(p => playerName(p.name)?.toLowerCase() === key);
+}
+
 // ── Typen ──────────────────────────────────────────────────────────
 
 export interface PartyPlayer {

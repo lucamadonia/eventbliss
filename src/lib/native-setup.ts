@@ -2,7 +2,7 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { App } from "@capacitor/app";
 import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { Capacitor } from "@capacitor/core";
-import { isNative } from "./platform";
+import { isAndroid, isNative } from "./platform";
 import { runBackGuards } from "./back-guard";
 
 export async function initNativeSetup(): Promise<void> {
@@ -10,12 +10,21 @@ export async function initNativeSetup(): Promise<void> {
 
   // Mark the document so CSS can gate native-only styles
   document.documentElement.classList.add("capacitor-native");
+  const android = isAndroid();
+  document.documentElement.classList.toggle("capacitor-android", android);
 
   try {
-    await StatusBar.setStyle({ style: Style.Dark });
     await StatusBar.setBackgroundColor({ color: "#1a1625" });
     // Edge-to-edge on both platforms — WebView draws under status bar
     await StatusBar.setOverlaysWebView({ overlay: true });
+    // On Android the background call can reset icon contrast. Apply the
+    // selected next-themes palette last, following the OS for "system".
+    const theme = android ? localStorage.getItem("theme") : "dark";
+    await StatusBar.setStyle({
+      style: theme === "dark" ? Style.Dark
+        : theme === "light" || theme === "rose" ? Style.Light
+        : Style.Default,
+    });
   } catch (e) {
     console.warn("StatusBar setup failed:", e);
   }

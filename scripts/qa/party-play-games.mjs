@@ -77,7 +77,7 @@ export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', m
   // Category's first slider is the answer clock. Its default 30-second turns
   // make the four-seat guest flow exceed the scenario budget without adding
   // coverage; five seconds still exercises timeout and the final result.
-  if (game === 'category' && ranges.length > 1) { await ranges[0].focus(); await host.page.keyboard.press('Home'); }
+  if ((game === 'category' || game === 'taboo') && ranges.length > 1) { await ranges[0].focus(); await host.page.keyboard.press('Home'); }
   if (game === 'fake-or-fact' && ranges.length > 1) { await ranges[0].focus(); await host.page.keyboard.press('End'); }
   await host.clickText(startRe, 8000);
   return true;
@@ -138,6 +138,23 @@ export async function playMatch(h, host, game, devices, { before, budgetMs = 120
     if (isDone) { const d = await isDone().catch(() => null); if (d === 'finished') return { finished: true, actions }; if (d === 'lobby') return { finished: false, returnedToLobby: true, actions }; }
     else { const data = await host.party(); if (data.results.length > before) return { finished: true, actions }; if (data.party.status === 'lobby') return { finished: false, returnedToLobby: true, actions }; }
     if (await handover()) { actions++; continue; }
+    // On a shared screen, pass the phone before revealing the next secret.
+    // The distributed version below has a separate role card per device.
+    if (!devices.size && game === 'hochstapler' &&
+      await clickRe(host.page, '^(show secret|geheimnis zeigen)')) {
+      actions++; await pause(900); continue;
+    }
+    if (!devices.size && (game === 'wer-bin-ich' || game === 'hochstapler')) {
+      const local = await host.page.evaluate(() => {
+        const visible = b => b && !b.disabled && b.getBoundingClientRect().height;
+        const b = [...document.querySelectorAll('.identity-handoff-next, [data-testid="whoami-asking"] button:last-child, button.dossier-acknowledge')]
+          .find(visible) ?? [...document.querySelectorAll('button')].find(el => visible(el) && /tap to reveal/i.test(el.innerText));
+        if (!b) return false;
+        b.click();
+        return true;
+      });
+      if (local) { actions++; await pause(550); continue; }
+    }
     if (game === 'hochstapler') {
       if (onTick && await onTick(null) === 'stop') return { finished: false, stopped: true, actions };
       actions += await hochstaplerStep(host, all()); await pause(400); continue;

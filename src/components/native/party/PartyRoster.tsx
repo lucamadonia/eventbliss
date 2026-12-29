@@ -36,7 +36,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
   const [kick, setKick] = useState<KickTarget | null>(null);
   const isHost = data.party.host_user_id === myUserId;
   const playing = data.party.status === 'playing';
-  const members = data.members.filter(m => !m.banned);
+  const members = data.members.filter(m => !m.banned && (data.party.host_plays || !m.is_host));
   const banned = bannedMembers(data);
   const full = members.length >= MAX_PARTY_PLAYERS;
   const close = () => setSheet(null);
@@ -63,7 +63,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
   return (
     <section className="space-y-3" aria-labelledby="roster-title">
       <div className="flex items-end justify-between gap-3">
-        <h2 id="roster-title" className="sr-only">{t('partyControllers.players', { count: members.filter(m => data.party.host_plays || !m.is_host).length })}</h2>
+        <h2 id="roster-title" className="text-xl font-bold tracking-tight">{t('partyControllers.players', { count: members.length })}</h2>
       </div>
 
       <motion.ul className="space-y-2" variants={listStagger} initial="initial" animate="animate">
@@ -164,6 +164,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
         title={t('partyPlay.profile.title', 'Profil')}>
         {sheet?.kind === 'profile' && (
           <PlayerProfileEditor key={sheet.member.player_id} initial={sheet.member} locked={playing} busy={busy}
+            otherSeats={members.filter(m => m.player_id !== sheet.member.player_id)}
             hostDevice={sheet.member.controlled_by != null} submitLabel={t('partyPlay.profile.save', 'Speichern')}
             onSubmit={profile => { const id = sheet.member.player_id; close(); act(updateControllerProfile(id, profile)); }} />
         )}
@@ -175,6 +176,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
         subtitle={t('partyPlay.roster.addGuestHint', 'Spielt an deinem Handy mit. Kann später per QR aufs eigene Handy wechseln.')}>
         {sheet?.kind === 'add' && (
           <PlayerProfileEditor initial={{ name: '', ...suggestPlayerLook(members) }} hostDevice busy={busy} testIds={{ name: 'guest-name', save: 'guest-save' }}
+            otherSeats={members}
             submitLabel={t('partyPlay.roster.addGuestSubmit', 'Hinzufügen')}
             onSubmit={(profile: PlayerProfile) => { close(); act(addControllerGuest(profile)); }} />
         )}

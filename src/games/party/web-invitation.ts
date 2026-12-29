@@ -11,7 +11,7 @@ export function invitePath(code: string, token?: string) {
   return '/party/join/' + code + hash;
 }
 
-export type WebSeat = { code: string; secret: string; name: string };
+export type WebSeat = { code: string; secret: string; name: string; requestId?: string };
 const key = 'eventbliss.party.web-seat';
 
 export function savedWebSeat(): WebSeat | undefined {

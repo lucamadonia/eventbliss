@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Show on TV",
+    "optional": "Connect if you like",
+    "phones": "Use your phones",
+    "activate": "Enable phone play",
+    "onTv": "QR code on TV",
+    "onDevice": "Scan below",
+    "local": "One device for everyone",
+    "localHint": "Share the host’s device. Check here to see whose turn it is.",
+    "tvJoin": "Enter your name to play",
+    "joinHint": "Scan the QR code and enter your name.",
+    "waitTitle": "Almost there, {{name}}",
+    "waitHint": "Show this code to your host. Once they confirm, you keep your seat and points.",
+    "transfer": "Move {{name}} to a phone?",
+    "compare": "Confirm only if this matches the code on their phone.",
+    "decline": "Decline",
+    "allow": "Move seat",
+    "nameTaken": "That name is taken. Use your existing seat or choose a distinct name.",
+    "closed": "Request declined or expired. You still have your seat on the shared device.",
+    "failed": "Could not connect phones. Try again."
+  },
   "partyShow": {
     "savedGame": "You have an unfinished game. Starting a new game replaces your save.",
     "freshGame": "New game",

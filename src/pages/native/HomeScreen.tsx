@@ -37,7 +37,7 @@ export default function HomeScreen() {
   return (
     <div
       ref={containerRef}
-      className="relative h-full overflow-y-auto native-scroll safe-top pb-tabbar"
+      className="home-page relative native-scroll safe-top"
     >
       <PullIndicator />
       <SmartHome name={user.user_metadata?.first_name} events={events} />

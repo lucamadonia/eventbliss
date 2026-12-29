@@ -8,6 +8,8 @@
  * die zugaengliche Beschriftung, deshalb aria-hidden.
  */
 
+import { playableGames } from "@/lib/playable-games";
+
 interface FanGame {
   id: string;
   rotate: number;
@@ -31,7 +33,7 @@ export function GuestGameFan({ className }: { className?: string }) {
       {FAN_GAMES.map((game, i) => (
         <img
           key={game.id}
-          src={`/images/games/${game.id}.webp`}
+          src={playableGames.find(item => item.id === game.id)?.image}
           alt=""
           loading="lazy"
           className="absolute left-1/2 top-1/2 h-14 w-14 rounded-xl border-2 border-white/20 object-cover shadow-lg"

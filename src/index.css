@@ -20,7 +20,8 @@
       BottomTabBar.tsx:79-80. Wer sich daran ausrichtet (z. B. der FAB),
       rechnet mit dieser Variable.
     */
-    --tabbar-space: calc(76px + env(safe-area-inset-bottom));
+    --tabbar-inset: env(safe-area-inset-bottom);
+    --tabbar-space: calc(76px + var(--tabbar-inset));
 
     /*
       Abstand fuer Seiteninhalt (spacing.tabbar -> pb-tabbar). Bewusst 12px
@@ -113,6 +114,11 @@
     /* Typography */
     --font-display: "Space Grotesk", system-ui, sans-serif;
     --font-body: "Inter", system-ui, sans-serif;
+  }
+
+  /* Some Android WebViews report a zero inset even with gesture navigation. */
+  :root.capacitor-android {
+    --tabbar-inset: max(12px, env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
   }
 
   .dark {

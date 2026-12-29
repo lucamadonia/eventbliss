@@ -193,7 +193,9 @@ export async function driveGame(devices, host, { game, budgetMs = 90000, stallMs
       if (await d.page.evaluate(({ game, verbs }) => {
         const visible = b => b && !b.disabled && b.getBoundingClientRect().height > 0;
         let button = null;
-        if (game === 'this-or-that') {
+        if (game === 'taboo') {
+          button = [...document.querySelectorAll('button')].find(b => visible(b) && /^(correct|richtig)$/i.test(b.innerText.trim()));
+        } else if (game === 'this-or-that') {
           button = [...document.querySelectorAll('[data-testid="duel-choice-A"], [data-testid="duel-next"]')].find(visible);
         } else if (game === 'wo-ist-was') {
           button = [...document.querySelectorAll('button.findit-answer-option')].find(visible);
@@ -230,7 +232,8 @@ export async function driveGame(devices, host, { game, budgetMs = 90000, stallMs
         } else if (game === 'wo-ist-was') {
           button = [...document.querySelectorAll('.findit-answer-option')].find(visible);
         } else if (game === 'closeenough') {
-          button = visible(document.querySelector('[data-testid="ce-submit"]'))
+          button = [...document.querySelectorAll('button')].find(b => visible(b) && /^(i am ready|ich bin bereit)/i.test(b.innerText.trim()));
+          button ??= visible(document.querySelector('[data-testid="ce-submit"]'))
             ? document.querySelector('[data-testid="ce-submit"]')
             : [...document.querySelectorAll('[data-testid="ce-key-1"]')].find(visible);
         } else if (game === 'ohrwurm') {

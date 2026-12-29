@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "Afficher sur la TV",
+    "optional": "Connexion facultative",
+    "phones": "Vos téléphones",
+    "activate": "Activer maintenant",
+    "onTv": "QR code sur la TV",
+    "onDevice": "Scannez le QR code ci-dessous",
+    "local": "Un appareil pour tous",
+    "localHint": "Utilisez l’appareil de l’hôte à tour de rôle. Regardez ici à qui de jouer.",
+    "tvJoin": "Entrez votre prénom pour jouer",
+    "joinHint": "Scannez le QR code et entrez votre prénom.",
+    "waitTitle": "C’est bientôt à toi, {{name}}",
+    "waitHint": "Montre ce code à l’hôte. Après confirmation, tu gardes ta place et tes points.",
+    "transfer": "Transférer la place de {{name}} sur son téléphone ?",
+    "compare": "Confirme uniquement si le code correspond à celui du téléphone.",
+    "decline": "Refuser",
+    "allow": "Transférer la place",
+    "nameTaken": "Ce nom est déjà pris. Reprends ta place ou choisis un autre nom.",
+    "closed": "Demande refusée ou expirée. Tu gardes ta place sur l’appareil partagé.",
+    "failed": "Connexion impossible. Réessaie."
+  },
   "partyShow": {
     "savedGame": "Une partie est en cours. Une nouvelle partie remplacera ta sauvegarde.",
     "freshGame": "Nouvelle partie",

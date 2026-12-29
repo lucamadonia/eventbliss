@@ -1,4 +1,25 @@
 {
+  "partyHub": {
+    "tv": "TV’de göster",
+    "optional": "İsteğe bağlı bağlantı",
+    "phones": "Kendi telefonlarınız",
+    "activate": "Şimdi etkinleştir",
+    "onTv": "QR kodu TV’de",
+    "onDevice": "Aşağıdaki kodu tara",
+    "local": "Herkes için tek cihaz",
+    "localHint": "Ev sahibinin cihazında sırayla oynayın. Sıranın kimde olduğunu burada görebilirsiniz.",
+    "tvJoin": "Adını yaz ve katıl",
+    "joinHint": "QR kodunu tara ve adını yaz.",
+    "waitTitle": "Az kaldı, {{name}}",
+    "waitHint": "Bu kodu ev sahibine göster. Onaydan sonra yerini ve puanlarını koruyacaksın.",
+    "transfer": "{{name}} kendi telefonuna geçsin mi?",
+    "compare": "Yalnızca kod telefondakiyle aynıysa onayla.",
+    "decline": "Reddet",
+    "allow": "Yeri aktar",
+    "nameTaken": "Bu ad kullanımda. Kendi yerine dön veya başka bir ad seç.",
+    "closed": "İstek reddedildi veya süresi doldu. Ortak cihazdaki yerin duruyor.",
+    "failed": "Telefonlar bağlanamadı. Tekrar dene."
+  },
   "partyShow": {
     "savedGame": "Yarım kalan bir oyun var. Yeni oyun, kayıtlı oyunun yerini alır.",
     "freshGame": "Yeni oyun",
