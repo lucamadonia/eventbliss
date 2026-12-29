@@ -503,6 +503,7 @@ const GamesHubInner = () => {
     <>
       {!roomCode && <GameTitleBar
         gameId={gameId}
+        name={gameNameById(gameId)}
         onHelpClick={openRules}
         onReportClick={() => setShowReport(true)}
       />}

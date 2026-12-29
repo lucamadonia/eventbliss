@@ -13,6 +13,16 @@ beforeEach(() => {
   native.addListener.mockResolvedValue({ remove: native.remove });
 });
 describe('native invitation delivery', () => {
+  it('keeps the guest pass on a cold launch so the guest screen can take over from the native splash', async () => {
+    const path = '/party/join/ABCDEF#guest=bea42eca-45a9-422a-9c0f-1530b8d5f021';
+    native.getLaunchUrl.mockResolvedValue({ url: 'https://event-bliss.com' + path });
+    const navigate = vi.fn();
+    const dispose = initDeepLinks(navigate);
+    await Promise.resolve();
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith(path);
+    dispose();
+  });
   it('delivers cold launch and subsequent warm invitations', async () => {
     native.getLaunchUrl.mockResolvedValue({ url: 'eventbliss://party/join/COLD01' });
     const navigate = vi.fn(); const dispose = initDeepLinks(navigate);

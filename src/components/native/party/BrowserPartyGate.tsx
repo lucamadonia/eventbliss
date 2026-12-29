@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { SplashScreen } from "@capacitor/splash-screen";
+import { isNative } from "@/lib/platform";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
@@ -39,8 +41,15 @@ export function BrowserPartyGate({
       : undefined;
   // A signed-in host scanning their own QR must keep the host controls.
   const controller = useControllerParty();
-  if (controller.data && !currentWebPlayer()) return <>{children}</>;
-  if (!target) return <>{children}</>;
+  const guestCode = controller.data && !currentWebPlayer() ? undefined : target;
+  // This route replaces NativeApp, including SplashExperience. Release the OS
+  // splash as soon as the guest screen or its loading fallback is mounted.
+  useEffect(() => {
+    if (guestCode && isNative()) {
+      void SplashScreen.hide({ fadeOutDuration: 180 }).catch(() => undefined);
+    }
+  }, [guestCode]);
+  if (!guestCode) return <>{children}</>;
   return (
     <Suspense
       fallback={
@@ -54,8 +63,8 @@ export function BrowserPartyGate({
       }
     >
       <BrowserParty
-        key={target}
-        code={target}
+        key={guestCode}
+        code={guestCode}
         invite={invite}
         setActive={setActive}
       >
