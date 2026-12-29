@@ -1,4 +1,5 @@
 import { GameStage } from '../ui/GameStage';
+import { duelModes, type DuelMode } from './duel-modes';
 import { useTranslation } from "react-i18next";
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -18,7 +19,7 @@ const DEFAULT_PLAYER_SENTINEL = '__DEFAULT__';
 // Mode cards for the bento setup grid. `size` controls the grid span,
 // `tone` selects the accent color family used for border/chip/icon.
 type ModeCard = {
-  id: string;
+  id: DuelMode;
   labelKey: string;
   tagKey?: string;
   descKey: string;
@@ -53,7 +54,7 @@ interface ThisOrThatSetupProps {
 const TONE_STYLE: Record<'primary' | 'secondary' | 'tertiary', {
   border: string; chip: string; icon: string; text: string; glow: string;
 }> = {
-  primary:   { border: 'border-[#df8eff]', chip: 'bg-[#df8eff]/20 text-[#edb095]',  icon: 'text-[#edb095]',  text: 'text-[#edb095]',  glow: 'shadow-[0_0_22px_rgba(223,142,255,0.22)]' },
+  primary:   { border: 'border-[#df8eff]', chip: 'bg-[#df8eff]/20 text-[#ff85af]',  icon: 'text-[#ff85af]',  text: 'text-[#ff85af]',  glow: 'shadow-[0_0_22px_rgba(223,142,255,0.22)]' },
   secondary: { border: 'border-[#ff6b98]', chip: 'bg-[#ff6b98]/20 text-[#ff6b98]',  icon: 'text-[#ff6b98]',  text: 'text-[#ff6b98]',  glow: 'shadow-[0_0_22px_rgba(255,107,152,0.22)]' },
   tertiary:  { border: 'border-[#8ff5ff]', chip: 'bg-[#8ff5ff]/20 text-[#8ff5ff]',  icon: 'text-[#8ff5ff]',  text: 'text-[#8ff5ff]',  glow: 'shadow-[0_0_22px_rgba(143,245,255,0.22)]' },
 };
@@ -70,8 +71,9 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
    */
   const partyRoster = useInitialRoster({ onlinePlayers, min: 2 });
 
-  const [modeId, setModeId] = useState<string>('classic');
-  const [rounds, setRounds] = useState<number>(15);
+  const [modeId, setModeId] = useState<DuelMode>('classic');
+  const [roundsByMode, setRounds] = useState<Partial<Record<DuelMode, number>>>({});
+  const rounds = roundsByMode[modeId] ?? duelModes[modeId].rounds;
   const [players, setPlayers] = useState<{ id: string; name: string; color: string; avatar: string }[]>(() => {
     if (isOnline && onlinePlayers) {
       return onlinePlayers.map((p, i) => ({
@@ -168,8 +170,8 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
     }));
     onStart(
       resolved,
-      modeId === 'chaos' ? 'speed' : modeId, // chaos routes to speed with tighter rounds
-      { timer: modeId === 'chaos' ? 3 : 5, rounds },
+      modeId,
+      { timer: duelModes[modeId].seconds, rounds },
     );
   };
 
@@ -206,7 +208,7 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
             {t('games.thisorthat.socialChallenge')}
           </p>
           <h2 className="text-5xl font-black tracking-tighter leading-[0.95] mb-3">
-            This <span className="text-[#edb095] italic drop-shadow-[0_0_10px_rgba(223,142,255,0.5)]">{t('games.thisorthat.orWord')}</span> That
+            This <span className="text-[#ff85af] italic drop-shadow-[0_0_10px_rgba(223,142,255,0.5)]">{t('games.thisorthat.orWord')}</span> That
           </h2>
           <p className="text-[#a8abb3] text-sm max-w-[300px]">
             {t('games.thisorthat.setupSubtitle')}
@@ -316,7 +318,7 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
             max={30}
             step={1}
             value={rounds}
-            onChange={(e) => setRounds(Number(e.target.value))}
+            onChange={(e) => setRounds({ ...roundsByMode, [modeId]: Number(e.target.value) })}
             aria-label={t('games.setup.rounds')}
             className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#df8eff]"
             style={{

@@ -1,3 +1,4 @@
+import '@/games/ui/game-show.css';
 import { partyChampions } from '@/games/party/standings';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -131,6 +132,7 @@ export default function TVPartyFinale({ party, startsAt = null }: { party: Party
         animate={{ background: revealed ? `${champion.color}38` : '#df8eff1c', opacity: revealed ? 1 : 0.7 }}
         transition={{ duration: 0.8, ease: partyEase.out }}
       />
+      {revealed && <div className="tv-show-lights" aria-hidden />}
       <ConfettiBurst active={confetti && !reduce} count={confettiBurst.particles.tv} spread={1.9} />
 
       {/* ── Links: der Abend in Zahlen + Endstand — erst mit seinem Beat, nie als leerer Kasten ── */}

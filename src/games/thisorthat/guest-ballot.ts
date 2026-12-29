@@ -24,12 +24,9 @@ export function dropVoters<P extends { id: string }>(players: readonly P[], vote
     votes: Object.fromEntries(Object.entries(votes).filter(([id]) => !gone.has(id))) };
 }
 
-/**
- * While seats share a phone, who chose which side must not show before the
- * reveal (the next guest would see it on the TV). Counts stay visible.
- */
-export function hideSidesWhileVoting(phase: string, players: readonly { controlledBy?: string }[]): boolean {
-  return phase === 'voting' && players.some(player => !!player.controlledBy);
+/** The TV shows participation only until the result is public. */
+export function hideSidesWhileVoting(phase: string): boolean {
+  return phase !== 'reveal' && phase !== 'gameOver';
 }
 
 /**

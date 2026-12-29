@@ -7,18 +7,19 @@ import { useHaptics } from '@/hooks/useHaptics';
 import { getBaseUrl } from '@/lib/platform';
 import { pressable } from '@/lib/party-motion';
 import { cn } from '@/lib/utils';
+import { invitePath } from '@/games/party/web-invitation';
 import { PartySheet } from './PartySheet';
 
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ff5ff]';
 
 /** Invitations are the core of a party: mini QR + code + share; tap for the big QR. */
-export function PartyInviteCard({ code, compact = false }: { code: string; compact?: boolean }) {
+export function PartyInviteCard({ code, token, compact = false }: { code: string; token?: string; compact?: boolean }) {
   const { t } = useTranslation();
   const haptics = useHaptics();
   const reduced = !!useReducedMotion();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = `${getBaseUrl()}/party/join/${code}`;
+  const url = getBaseUrl() + invitePath(code, token);
   const share = async () => {
     haptics.light();
     const text = t('partyPlay.invite.shareText', 'Komm zu meiner Party! Code {{code}}', { code });

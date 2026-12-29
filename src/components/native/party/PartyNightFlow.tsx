@@ -18,10 +18,9 @@ import { usePartySession } from "@/hooks/usePartySession";
 
 import { PartyInterstitial } from "./PartyInterstitial";
 import { useTVContext } from "@/contexts/TVBroadcastContext";
-import { setTvView, getRulesIntro } from "@/games/tv/tv-view";
+import { resetTvView, setTvView, getRulesIntro } from "@/games/tv/tv-view";
 import { buildPartyNightState } from "@/games/party/standings";
-import { localGameAvailability } from "./setlist";
-import { playableGames } from "@/lib/playable-games";
+import { nextFittingIndex } from "./setlist";
 import { partyGameName } from "@/hooks/useTVGameBridge";
 import { useTranslation } from "react-i18next";
 
@@ -74,6 +73,8 @@ export function PartyNightFlow() {
   const finishedPlaylistGame =
     !!session &&
     session.playlistActive &&
+    session.currentGameId === null &&
+    session.playlistMatchIndex === session.playlistIndex &&
     !!lastEntry &&
     !!currentPlaylistGame &&
     lastEntry.gameId === currentPlaylistGame;
@@ -101,7 +102,8 @@ export function PartyNightFlow() {
 
   const goToGame = useCallback(
     (gameId: string) => {
-      party.startGame(gameId);
+      resetTvView();
+      party.startGame(gameId, true);
       // `?party=true` ist das Signal fuer GameBackTarget: Der Zurueck-Weg
       // fuehrt in die Party-Lobby, nicht in den Spiele-Hub.
       navigate(`/games/${gameId}?party=true`);
@@ -109,77 +111,43 @@ export function PartyNightFlow() {
     [party, navigate]
   );
 
-  /**
-   * Ueberspringt Eintraege, die zur aktuellen Runde nicht mehr passen.
-   *
-   * Die Set-Liste wird zu Beginn geplant, aber Leute kommen und gehen. Ohne
-   * das hier liefe der Abend in ein Spiel, das mit der jetzigen Gruppengroesse
-   * gar nicht startet. Bewusst UEBERSPRINGEN statt loeschen: Kommt die Person
-   * zurueck, ist das Spiel wieder da.
-   */
-  const fits = useCallback(
-    (gameId: string) => {
-      const count = session?.players.length ?? 0;
-      const game = playableGames.find((g) => g.id === gameId);
-      // Die eine Party-Regel: nur was JETZT starten kann, kommt dran.
-      return !!game && localGameAvailability(game.id, count).startable;
-    },
-    [session?.players.length]
-  );
+  // Advancing changes the session synchronously. Keep the completed index for
+  // the TV rules step, even once the store points at the upcoming game.
+  const [ready, setReady] = useState<{ gameId: string; finishedIndex: number } | null>(null);
+  const nextIndex = session
+    ? nextFittingIndex(session.playlist, session.playlistIndex + 1, session.players.length)
+    : -1;
 
-  /**
-   * Das Spiel, dessen Anleitung gerade auf dem Fernseher steht und auf
-   * "Los geht's" wartet. `null` = kein Bereit-Schritt aktiv.
-   *
-   * WARUM ZWEISTUFIG: Frueher sprang "Weiter" sofort ins Spiel. Wer die Regeln
-   * nicht kannte, hatte keine Gelegenheit, sie zu lesen — die Anleitung war
-   * nur ueber das Menue erreichbar, und dort sucht sie niemand mitten im
-   * Abend. Jetzt bleibt der Fernseher auf der Anleitung stehen, bis die Runde
-   * bereit ist.
-   */
-  const [readyGameId, setReadyGameId] = useState<string | null>(null);
+  const advanceTo = useCallback((index: number) => {
+    if (!session) return;
+    const target = index < 0 ? session.playlist.length : index;
+    for (let i = session.playlistIndex; i < target; i++) party.advancePlaylist();
+  }, [party, session]);
 
-  const handleContinue = useCallback(
-    (nextGameId: string) => {
-      markSeen();
-      // Der Rueckgabewert von `advancePlaylist` ist massgeblich — er kennt den
-      // frisch geschriebenen Zustand, die uebergebene Kennung nur den alten.
-      let next = party.advancePlaylist() ?? nextGameId;
-      // Hoechstens so viele Schritte wie Eintraege — nie eine Endlosschleife,
-      // auch wenn gar kein Spiel mehr passt.
-      let guard = party.session?.playlist.length ?? 0;
-      while (next && !fits(next) && guard-- > 0) {
-        const after = party.advancePlaylist();
-        if (!after) { navigate("/party?finale=1"); return; }
-        next = after;
-      }
-      if (!next || !fits(next)) { navigate("/party?finale=1"); return; }
-      // Erst die Anleitung, dann das Spiel — es sei denn, die Runde hat den
-      // Schalter umgelegt.
-      if (getRulesIntro()) {
-        setTvView("rules");
-        setReadyGameId(next);
-        return;
-      }
-      goToGame(next);
-    },
-    [markSeen, party, goToGame, fits, navigate]
-  );
-
-  /** "Los geht's" im Bereit-Schritt. */
-  const handleReadyStart = useCallback(() => {
-    if (!readyGameId) return;
-    const id = readyGameId;
-    setReadyGameId(null);
+  const handleContinue = useCallback(() => {
+    if (!session || nextIndex < 0) return;
+    const id = session.playlist[nextIndex];
+    markSeen();
+    advanceTo(nextIndex);
+    if (getRulesIntro() && tv?.hasViewer) {
+      setTvView("rules");
+      setReady({ gameId: id, finishedIndex: session.playlistIndex });
+      return;
+    }
     goToGame(id);
-  }, [readyGameId, goToGame]);
+  }, [session, nextIndex, markSeen, advanceTo, tv, goToGame]);
 
-  /** Letztes Spiel gespielt: Playlist schliessen und die Zeremonie oeffnen. */
+  const handleReadyStart = useCallback(() => {
+    if (!ready) return;
+    setReady(null);
+    goToGame(ready.gameId);
+  }, [ready, goToGame]);
+
   const handleFinish = useCallback(() => {
     markSeen();
-    party.advancePlaylist();
+    advanceTo(-1);
     navigate("/party?finale=1");
-  }, [markSeen, party, navigate]);
+  }, [markSeen, advanceTo, navigate]);
 
   /**
    * Den Zwischenstand bewusst auf den Fernseher holen.
@@ -210,19 +178,22 @@ export function PartyNightFlow() {
 
   const handlePause = useCallback(() => {
     markSeen();
+    // A resumed evening starts with the unplayed game, never the one just scored.
+    if (!ready) advanceTo(nextIndex);
     navigate("/party");
-  }, [markSeen, navigate]);
+  }, [markSeen, navigate, ready, advanceTo, nextIndex]);
 
-  /** Das naechste Spiel ist inzwischen gesperrt — ueberspringen. */
   const handleSkipNext = useCallback(() => {
+    if (!session) return;
+    const skipped = ready ? session.playlistIndex : nextIndex;
+    const after = nextFittingIndex(session.playlist, skipped + 1, session.players.length);
     markSeen();
-    party.advancePlaylist();
-    const after = party.advancePlaylist();
-    if (after) goToGame(after);
-    else navigate("/party?finale=1");
-  }, [markSeen, party, goToGame, navigate]);
+    advanceTo(after);
+    // Let the lobby check access again before starting a replacement game.
+    navigate(after < 0 ? "/party?finale=1" : "/party");
+  }, [session, ready, nextIndex, markSeen, advanceTo, navigate]);
 
-  if (!session || session.playMode === 'controllers' || !open) return null;
+  if (!session || session.playMode === 'controllers' || (!open && !ready)) return null;
 
   return (
     <PartyInterstitial
@@ -233,7 +204,9 @@ export function PartyNightFlow() {
       onFinish={handleFinish}
       onSkipNext={handleSkipNext}
       onShowOnTv={handleShowOnTv}
-      readyGameId={readyGameId}
+      finishedIndex={ready?.finishedIndex}
+      nextIndex={nextIndex}
+      readyGameId={ready?.gameId}
       onReadyStart={handleReadyStart}
     />
   );

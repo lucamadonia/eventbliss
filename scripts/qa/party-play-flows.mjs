@@ -155,7 +155,7 @@ export const fingerprint = c => c.page.evaluate(() => (document.body.innerText.s
  */
 /** isDone(): optional completion check → 'finished' | 'lobby' | null (online rooms, local party). */
 export async function driveGame(devices, host, { game, budgetMs = 90000, stallMs = 10000, before = 0, tick, isDone } = {}) {
-  const verbs = '^(start game|start|los|play|let.?s go|begin|ready|bereit|weiter|continue|next|n.chste|n.chster spieler|runde \\d+ starten|start round|accept|done|erledigt|fertig|submit|senden|abschicken|gesagt|ok|reveal|aufdecken|antwort anzeigen|view|ansehen|show|zeigen|spin|drehen|truth|dare|true|wahr|a\\b|yes|ja|confirm|skip|überspringen|richtig|correct|game over|spiel vorbei|results?|ergebnis|endstand|ich bin|i.m |got it|verstanden|close|gel.st|solved)';
+  const verbs = '^(start game|start|los|play|let.?s go|begin|ready|bereit|weiter|continue|next|n.chste|n.chster spieler|runde \\d+ starten|start round|accept|done|erledigt|fertig|submit|senden|abschicken|gesagt|ok|reveal|aufdecken|antwort anzeigen|view|ansehen|show|zeigen|spin|drehen|truth|dare|true|wahr|a\\b|yes|ja|confirm|skip|überspringen|richtig|correct|game over|spiel vorbei|results?|see final scores|nailed it|ergebnis|endstand|ich bin|i.m |got it|verstanden|close|gel.st|solved)';
   const end = Date.now() + budgetMs; let last = '', lastChange = Date.now(), stalls = 0, clicks = 0;
   while (Date.now() < end) {
     if (isDone) { const d = await isDone().catch(() => null); if (d === 'finished') return { finished: true, clicks, stalls }; if (d === 'lobby') return { finished: false, returnedToLobby: true, clicks, stalls }; }
@@ -193,7 +193,18 @@ export async function driveGame(devices, host, { game, budgetMs = 90000, stallMs
       if (await d.page.evaluate(({ game, verbs }) => {
         const visible = b => b && !b.disabled && b.getBoundingClientRect().height > 0;
         let button = null;
-        if (game === 'geteilt-gequizzt') {
+        if (game === 'this-or-that') {
+          button = [...document.querySelectorAll('[data-testid="duel-choice-A"], [data-testid="duel-next"]')].find(visible);
+        } else if (game === 'wo-ist-was') {
+          button = [...document.querySelectorAll('button.findit-answer-option')].find(visible);
+        } else if (game === 'drueck-das-wort') {
+          button = [...document.querySelectorAll('button[aria-describedby="reaction-rule-title"]')].find(visible);
+        } else if (game === 'hitbuzzer') {
+          button = [...document.querySelectorAll('button')].find(b => visible(b) &&
+            (b.classList.contains('hit-buzzer-button') || /^(start now|answer spoken|correct|next song|show result|jetzt starten|antwort gesagt|richtig|n.chster song)/i.test(b.innerText.trim())));
+        } else if (game === 'pixeljagd') {
+          button = [...document.querySelectorAll('[data-testid="pixel-seat-key"]')].find(visible);
+        } else if (game === 'geteilt-gequizzt') {
           button = [...document.querySelectorAll('[data-testid^="sharedquiz-answer-"]')].find(visible)
             ?? (visible(document.querySelector('[data-testid="sharedquiz-cover"]')) ? document.querySelector('[data-testid="sharedquiz-cover"]') : null)
             ?? [...document.querySelectorAll('[data-testid^="sharedquiz-view-"]')].find(b => visible(b) && !b.querySelector('[aria-label="angesehen"], [aria-label="seen"]'));
@@ -225,7 +236,12 @@ export async function driveGame(devices, host, { game, budgetMs = 90000, stallMs
         } else if (game === 'ohrwurm') {
           button = ['ohrwurm-start-silent', 'ohrwurm-to-place', 'ohrwurm-play-preview', 'ohrwurm-no-counter', 'ohrwurm-continue']
             .map(id => document.querySelector(`[data-testid="${id}"]`)).find(visible)
-            ?? [...document.querySelectorAll('[data-testid^="ohrwurm-slot-"]')].find(visible);
+            ?? (() => {
+              // Always picking "earlier" makes a win increasingly unlikely as
+              // the first year moves back. Vary guesses using only public slots.
+              const slots = [...document.querySelectorAll('[data-testid^="ohrwurm-slot-"]')].filter(visible);
+              return slots[Math.floor(Math.random() * slots.length)];
+            })();
           if (!button) return false;
         } else if (game === 'pantomime') {
           button = [...document.querySelectorAll('.theater-actions button')].find(visible)

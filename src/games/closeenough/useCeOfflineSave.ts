@@ -3,16 +3,16 @@
  * App wiederherstellen (nur lokal; online besitzt der Host die Wahrheit).
  */
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
+import { type SnapshotSlot, saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
 import { type CeResult } from './closeenough-scoring';
 import type { CeCategory, CeQuestion } from './closeenough-content';
 import type { ModeId, Phase, Player } from './ce-theme';
 
 type SetS<T> = Dispatch<SetStateAction<T>>;
 
-export function useCeOfflineSave({ isOnline, phase, players, round, totalRounds, question, mode, categories, deck, guesses, results,
+export function useCeOfflineSave({ slot, isOnline, phase, players, round, totalRounds, question, mode, categories, deck, guesses, results,
   setPhase, setPlayers, setRound, setTotalRounds, setQuestion, setMode, setCategories, setDeck, setGuesses, setResults, setEntryIndex }: {
-  isOnline: boolean; phase: Phase; players: Player[]; round: number; totalRounds: number; question: CeQuestion | null; mode: ModeId;
+  slot: SnapshotSlot; isOnline: boolean; phase: Phase; players: Player[]; round: number; totalRounds: number; question: CeQuestion | null; mode: ModeId;
   categories: CeCategory[]; deck: CeQuestion[]; guesses: Record<string, number | null>; results: CeResult[] | null;
   setPhase: SetS<Phase>; setPlayers: SetS<Player[]>; setRound: SetS<number>; setTotalRounds: SetS<number>; setQuestion: SetS<CeQuestion | null>;
   setMode: SetS<ModeId>; setCategories: SetS<CeCategory[]>; setDeck: SetS<CeQuestion[]>; setGuesses: SetS<Record<string, number | null>>;
@@ -22,7 +22,7 @@ export function useCeOfflineSave({ isOnline, phase, players, round, totalRounds,
   useEffect(() => {
     if (isOnline || restoredRef.current) return;
     restoredRef.current = true;
-    const s = loadSnapshot<Record<string, unknown>>('closeenough');
+    const s = loadSnapshot<Record<string, unknown>>(slot);
     if (s && s.phase && s.phase !== 'setup' && s.phase !== 'gameOver') {
       setPlayers(s.players as Player[]);
       setRound(s.round as number);
@@ -53,16 +53,16 @@ export function useCeOfflineSave({ isOnline, phase, players, round, totalRounds,
         setPhase('guessing');
       }
     }
-  }, [isOnline]);
+  }, [slot, isOnline]);
 
   useEffect(() => {
     if (isOnline) return;
     if (phase === 'setup' || phase === 'gameOver') {
-      clearSnapshot('closeenough');
+      clearSnapshot(slot);
       return;
     }
     if (!restoredRef.current) return;
-    saveSnapshot('closeenough', {
+    saveSnapshot(slot, {
       phase,
       players,
       round,
@@ -79,6 +79,7 @@ export function useCeOfflineSave({ isOnline, phase, players, round, totalRounds,
       results,
     });
   }, [
+    slot,
     isOnline,
     phase,
     players,

@@ -61,11 +61,13 @@ export default function GamesScreen() {
   const handleResumeParty = useCallback(
     (gameId: string) => {
       haptics.medium();
-      party.startGame(gameId);
+      const index = party.session?.playlistIndex ?? 0;
+      for (let i = index; i < partyResume.index; i++) party.advancePlaylist();
+      party.startGame(gameId, true);
       // `?party=true` schickt den Zurueck-Weg in die Party-Lobby.
       navigate(`/games/${gameId}?party=true`);
     },
-    [party, haptics, navigate]
+    [party, haptics, navigate, partyResume.index]
   );
 
   const filtered = useMemo(() => {

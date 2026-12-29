@@ -7,8 +7,8 @@ import i18next from 'i18next';
 import { generateCategoryPrompt } from '../content/categories';
 import { getRandomQuestion, type QuizQuestion } from '../content/questions';
 import { useLocalGamePaused } from '../engine/local-pause';
+import { runFuse } from './fuse-clock';
 import type { GameMode } from './BombGame';
-import { speedFuseMs } from './rules';
 
 // ---------------------------------------------------------------------------
 // Hook: useBombTimer
@@ -25,16 +25,13 @@ export function useBombTimer(
   const clockEnabled = enabled && !locallyPaused;
   const [progress, setProgress] = useState(0);
   const durationRef = useRef(0);
-  const startRef = useRef(0);
   const elapsedRef = useRef(0);
-  const rafRef = useRef<number>(0);
   const explodedRef = useRef(false);
   const onExplodeRef = useRef(onExplode);
   onExplodeRef.current = onExplode;
 
   const start = useCallback(() => {
     durationRef.current = minMs + Math.random() * (maxMs - minMs);
-    startRef.current = performance.now();
     elapsedRef.current = 0;
     explodedRef.current = false;
     setProgress(0);
@@ -44,23 +41,12 @@ export function useBombTimer(
   useEffect(() => { if (active) start(); }, [active, start]);
   useEffect(() => {
     if (!active || !clockEnabled) return;
-    startRef.current = performance.now();
-    const tick = () => {
-      const elapsed = elapsedRef.current + performance.now() - startRef.current;
-      const p = Math.min(elapsed / durationRef.current, 1);
-      setProgress(p);
-      if (p >= 1 && !explodedRef.current) {
-        explodedRef.current = true;
-        onExplodeRef.current();
-        return;
-      }
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      elapsedRef.current += performance.now() - startRef.current;
-    };
+    const stop = runFuse(durationRef.current, elapsedRef.current, setProgress, () => {
+      if (explodedRef.current) return;
+      explodedRef.current = true;
+      onExplodeRef.current();
+    });
+    return () => { elapsedRef.current = stop(); };
   }, [active, start, clockEnabled]);
 
   return { progress, durationMs: durationRef.current };
@@ -132,11 +118,4 @@ export function generateTask(mode: GameMode): { task: string; quiz: QuizQuestion
   }
   const { category, letter } = generateCategoryPrompt();
   return { task: i18next.t('games.bomb.taskKategoriePrompt', { category, letter }), quiz: null };
-}
-
-/** Fuse window in ms for the current settings (random, speed with per-round reduction, or fixed). */
-export function speedFuseRange(state: { randomTimer: boolean; mode: GameMode; timerMin: number; timerMax: number }, reductionMs: number): { min: number; max: number } {
-  if (state.randomTimer) return { min: 15000, max: 90000 };
-  if (state.mode === 'speed') return speedFuseMs(state.timerMin, state.timerMax, reductionMs);
-  return { min: state.timerMin * 1000, max: state.timerMax * 1000 };
 }

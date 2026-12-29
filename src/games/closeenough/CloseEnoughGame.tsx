@@ -32,7 +32,7 @@ import { useGameTimer } from '../engine/TimerSystem';
 import { getPlayerColor } from '../ui/PlayerAvatars';
 import { ResultScreen } from '../ui/ResultScreen';
 import { useBackGuard } from '@/lib/back-guard';
-import { clearSnapshot } from '../ui/useGameSnapshot';
+import { useSnapshotSlot, clearSnapshot } from '../ui/useGameSnapshot';
 import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useSeatHandover } from '../multiplayer/useGuestHandover';
 import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
@@ -54,6 +54,7 @@ import { ceExpiry, ceSenderMayGuess, nextLocalGuesser, queuedLocalGuessers } fro
 import { TeamRosterDisclosure } from '../ui/TeamRosterDisclosure';
 
 export default function CloseEnoughGame({ online }: { online?: OnlineGameProps } = {}) {
+  const slot = useSnapshotSlot('closeenough', !!online);
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
@@ -344,7 +345,7 @@ export default function CloseEnoughGame({ online }: { online?: OnlineGameProps }
   });
 
   const restoredRef = useCeOfflineSave({
-    isOnline, phase, players, round, totalRounds, question, mode, categories, deck, guesses, results,
+    slot, isOnline, phase, players, round, totalRounds, question, mode, categories, deck, guesses, results,
     setPhase, setPlayers, setRound, setTotalRounds, setQuestion, setMode, setCategories, setDeck, setGuesses, setResults, setEntryIndex,
   });
 
@@ -420,7 +421,7 @@ export default function CloseEnoughGame({ online }: { online?: OnlineGameProps }
         gameTitle={t('games.closeenough.title')}
         onPlayAgain={() => act('again', {}, () => rematchRef.current())}
         onBackToHub={() => {
-          clearSnapshot('closeenough');
+          clearSnapshot(slot);
           navigate('/games');
         }}
         totalRounds={totalRounds}
@@ -501,7 +502,7 @@ export default function CloseEnoughGame({ online }: { online?: OnlineGameProps }
       </AnimatePresence>
 
       <CeIntro show={showIntro && view === 'guessing'} round={round} />
-      <CeExitConfirm open={confirmExit} onStay={() => setConfirmExit(false)} onLeave={() => { clearSnapshot('closeenough'); navigate('/games'); }} />
+      <CeExitConfirm open={confirmExit} onStay={() => setConfirmExit(false)} onLeave={() => { clearSnapshot(slot); navigate('/games'); }} />
 
       {toast && (
         <p className="fixed bottom-6 left-0 right-0 text-center text-sm" style={{ color: CE.bad }}>

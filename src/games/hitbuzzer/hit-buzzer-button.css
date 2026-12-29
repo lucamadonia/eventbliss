@@ -90,3 +90,29 @@
 @media (prefers-reduced-motion: reduce) {
   .hit-buzzer-button, .hit-buzzer-button__plunger { transition: none; }
 }
+
+/* The ring changes when the request is sent and when the host confirms it. */
+.hit-buzzer-button { position:relative; isolation:isolate; overflow:hidden; }
+.hit-buzzer-button--large::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:repeating-linear-gradient(90deg, #eab9ff3a 0 4px,transparent 4px 10px);
+  mask-image:radial-gradient(ellipse at 50% 40%,transparent 23%,black 55%,transparent 65%);
+}
+.hit-buzzer-button__hardware { position:relative; }
+.hit-buzzer-button__hardware::before {
+  content:""; position:absolute; inset:-6%; border-radius:50%;
+  background:repeating-conic-gradient(#fba6ef 0deg 5deg,transparent 5deg 10deg);
+  mask-image:radial-gradient(closest-side, transparent 96%, black 97%);
+}
+.hit-buzzer-button[data-state=pending] .hit-buzzer-button__hardware::before { background:conic-gradient(transparent,#99f5ff); }
+.hit-buzzer-button[data-state=claimed] { border-color:#64ffdd; background:radial-gradient(ellipse at top,#16575d,#12132a); }
+.hit-buzzer-button[data-state=claimed] .hit-buzzer-button__plunger { background:radial-gradient(circle at 30% 25%,#aefff5,#0eccae 50%,#03696e); }
+.hit-buzzer-button[data-state=claimed] .hit-buzzer-button__hardware::before { background:#80ffe4; }
+.hit-buzzer-button--locked { opacity:1; }
+.hit-buzzer-button--locked .hit-buzzer-button__hardware { filter:grayscale(.95) brightness(.66); }
+.hit-buzzer-button__status { color:#e7e2ff; font-size:.875rem; }
+.hit-buzzer-button--large .hit-buzzer-button__status { font-size:1rem;font-weight:800; }
+@media (prefers-reduced-motion:no-preference) {
+  .hit-buzzer-button[data-state=pending] .hit-buzzer-button__hardware::before { animation:buzz-turn .9s linear infinite; }
+}
+@keyframes buzz-turn { to { transform:rotate(360deg); } }

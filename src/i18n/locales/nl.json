@@ -1,4 +1,22 @@
 {
+  "partyShow": {
+    "savedGame": "Je hebt nog een spel openstaan. Een nieuw spel vervangt je opgeslagen spel.",
+    "freshGame": "Nieuw spel",
+    "guestTitle": "Speel mee!",
+    "guestHint": "Kies een naam. Je plek is geldig voor dit feest.",
+    "removed": "De host heeft je plek verwijderd.",
+    "scanAgain": "Scan de huidige uitnodiging opnieuw.",
+    "mood": "Waar hebben jullie zin in?",
+    "chill": "Relaxen",
+    "action": "Actie",
+    "think": "Puzzelen",
+    "forYou": "Voor jullie groep",
+    "rematch": "Revanche",
+    "groupSize": "Voor {{count}} spelers",
+    "add": "Toevoegen",
+    "shuffle": "Schudden",
+    "getReady": "Maak je klaar"
+  },
   "ideaBoard": {
     "aiTitle": "AI-ideeën",
     "aiSubtitle": "Ontvang ideeën op maat voor je evenement.",
@@ -6713,7 +6731,7 @@
       "theChallenge": "De Uitdaging",
       "random": "Willekeurig",
       "seconds": "Seconden",
-      "wrongAnswerHint": "Fout antwoord = bom tikt sneller",
+      "wrongAnswerHint": "Fout? Je houdt de bom en krijgt een nieuwe vraag.",
       "noRepeat": "Geen herhalingen toegestaan!",
       "btnDone": "GELUKT!",
       "btnDontKnow": "WEET NIET",
@@ -7009,7 +7027,8 @@
         "umbrella": "Paraplu"
       },
       "watchTurn": "Kijk mee – zo ben jij aan de beurt.",
-      "guessSeat": "{{name}} zet de pin"
+      "guessSeat": "{{name}} zet de pin",
+      "mapLoadError": "De kaart kon niet laden. Controleer je verbinding."
     },
     "impostor": {
       "title": "Bedrieger",
@@ -7474,14 +7493,14 @@
       "title": "Snelcategorie",
       "gameMode": "Spelmodus",
       "categoryLabel": "Categorie",
-      "onlyWithLetter": "Alleen met �{{letter}}�",
+      "onlyWithLetter": "Alleen met “{{letter}}”",
       "go": "Ga!",
       "letterPrefix": "Letter: {{letter}}",
       "wordPlaceholder": "Woord invoeren...",
       "submitWord": "Woord bevestigen",
       "saidVerbal": "Gezegd! (mondeling)",
       "duplicate": "Duplicaat! Al gezegd.",
-      "wrongLetter": "Moet beginnen met �{{letter}}�!",
+      "wrongLetter": "Moet beginnen met “{{letter}}”!",
       "wordsHeard": "Gezegd woorden ({{count}})",
       "roundOf": "Ronde {{round}} / {{maxRounds}}",
       "drink": "🍺 Drinken!",
@@ -7648,7 +7667,7 @@
     "thisorthat": {
       "modeTagPopular": "Populair",
       "modeChaosLabel": "Chaos",
-      "modeChaosDesc": "Snellere rondes + meer kaarten.",
+      "modeChaosDesc": "3 seconden per keuze en standaard 25 rondes.",
       "roundIndicator": "Ronde {{current}}/{{total}}",
       "yourChoice": "Jouw keuze",
       "waitingForOthers": "Wachten op anderen · {{voted}}/{{total}}",
@@ -8946,11 +8965,11 @@
       },
       "speed": {
         "name": "Speed",
-        "desc": "Snelste antwoord wint — geen tijd om na te denken!"
+        "desc": "De lont wordt elke ronde tot drie seconden korter."
       },
       "alle": {
-        "name": "Alle modi",
-        "desc": "Willekeurige mix van alle categorieën en quiz"
+        "name": "Om de beurt",
+        "desc": "Passen kost één strafpunt, een ontploffing twee."
       }
     },
     "category": {
@@ -9395,10 +9414,10 @@
     "bomb": {
       "title": "Ticking Bomb",
       "tagline": "Answer questions before the bomb explodes — pure adrenaline!",
-      "step1": "The bomb ticks and gets passed to a player",
-      "step2": "Answer the question correctly before time runs out",
-      "step3": "Wrong answer or too slow? BOOM — you're out!",
-      "step4": "Last player standing wins the round",
+      "step1": "Los de opdracht op en geef de bom door.",
+      "step2": "Een ontploffing kost één strafpunt.",
+      "step3": "Om de beurt · Passen kost één strafpunt, een ontploffing twee.",
+      "step4": "Wie de minste strafpunten heeft, wint.",
       "tip": "Don't overthink it — the bomb waits for no one!"
     },
     "taboo": {
@@ -9490,10 +9509,10 @@
     "sharedquiz": {
       "title": "Shared Quiz",
       "tagline": "Team quiz battle — who knows more? Show what you've got!",
-      "step1": "A question is shown to all players at once",
-      "step2": "Everyone picks their answer — no conferring!",
-      "step3": "The correct answer is revealed",
-      "step4": "Most correct answers wins",
+      "step1": "Drie spelers werken samen en wisselen elke ronde van rol.",
+      "step2": "In het trio leest één de vraag en één de keuzes. De derde antwoordt met de hint.",
+      "step3": "Kettingquiz · Antwoord om de beurt. Elk goed antwoord levert jullie trio één punt op. Antwoorden blijven verborgen tot alle drie hebben geantwoord.",
+      "step4": "Alles of niets · Alle drie moeten goed antwoorden. Jullie trio krijgt drie punten, anders nul.",
       "tip": "Sometimes the most unlikely answer is the right one!"
     },
     "quickdraw": {
@@ -11584,5 +11603,67 @@
       "truth": "💬 Waarheid",
       "dare": "🎯 Durven"
     }
+  },
+  "smartHost": {
+    "fullLink": "Heb je alleen de code? Vraag de gastheer om de hele uitnodigingslink of scan de QR-code van het feest om zonder account mee te spelen.",
+    "connecting": "Verbinden…",
+    "switchParty": "Ander feest kiezen en spelen",
+    "joinNow": "Meespelen",
+    "prepare": "Spelavond plannen",
+    "prepareHint": "Kies de tijd en de sfeer. Wij zoeken de spellen.",
+    "team": "Team {{n}}",
+    "player": "Speler {{n}}",
+    "checking": "Spellen zoeken…",
+    "noMatch": "Nog geen passend plan",
+    "apply": "Plan kiezen · ca. {{minutes}} min",
+    "howMany": "Met hoeveel zijn jullie?",
+    "liveCount": "Uit jullie lobby",
+    "fewer": "Eén persoon minder",
+    "more": "Eén persoon meer",
+    "teams": "Met meer dan 12? Maak {{n}} teams en geef één telefoon door. Elk team beslist samen. Online zijn er maximaal 12 plekken.",
+    "howFeel": "Waar hebben jullie zin in?",
+    "laugh": "Samen lachen",
+    "quiz": "Kennis testen",
+    "social": "Kennismaken",
+    "compete": "Wedstrijd",
+    "family": "Met het gezin",
+    "surprise": "Verrassing",
+    "howLong": "Hoeveel minuten hebben jullie?",
+    "minutes": "Duur in minuten",
+    "yourPlan": "Jullie spelavond",
+    "remix": "Opnieuw mixen",
+    "waiting": "Zodra jullie met twee zijn, stellen we spellen voor.",
+    "tryAgain": "Geen spel past voor iedereen binnen deze tijd. Kies meer tijd of een andere sfeer.",
+    "limit": "Gratis kun je tot drie spellen plannen.",
+    "liveHint": "Iedereen kan meedoen, ook wie een telefoon deelt.",
+    "nextStep": "Hierna kun je namen en spellen aanpassen en eventueel een tv verbinden.",
+    "gap": "Nog {{n}} min tot ‘{{title}}’",
+    "checkCount": "Voor {{n}} personen · Groep controleren",
+    "tour": "Rondleiding",
+    "partyTitle": "Jullie spelavond is bezig",
+    "eventTitle": "Je volgende feest",
+    "question": "Wat ga je",
+    "today": "vandaag doen?",
+    "playing": "{{n}} spelers",
+    "tv": "Tv verbonden",
+    "lobby": "Feestlobby",
+    "next": "Daarna komt {{game}}",
+    "upNext": "Hierna",
+    "resume": "Verder spelen",
+    "now": "Vandaag",
+    "tomorrow": "Morgen",
+    "days": "Nog {{n}} dagen",
+    "rsvp": "{{yes}} van {{n}} hebben toegezegd",
+    "confirmed": "Toezeggingen",
+    "openEvent": "Naar het feest",
+    "play": "Samen spelen",
+    "three": "Drie vragen voor jullie spelavond.",
+    "plan": "Spellen zoeken",
+    "join": "Meedoen aan een feest",
+    "scan": "QR-code scannen of link plakken",
+    "create": "Feest plannen",
+    "ideas": "Ideeën ontdekken",
+    "games": "Alle spellen",
+    "eventsRetry": "Feesten laden mislukt. Opnieuw proberen"
   }
 }

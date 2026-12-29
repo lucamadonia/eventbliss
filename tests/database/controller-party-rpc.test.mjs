@@ -5,7 +5,7 @@ import { createDB } from '../../scripts/qa/controller-db.mjs';
 
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const player = n => `player-${String(n).padStart(64, '0')}`;
-const { db } = await createDB();
+const { db, web } = await createDB();
 for (let n = 1; n <= 20; n++) await db.query('INSERT INTO auth.users VALUES ($1)', [id(n)]);
 await db.query('INSERT INTO public.subscriptions VALUES ($1, $2, NULL)', [id(1), 'premium']);
 async function asUser(n, anonymous = false) {
@@ -64,7 +64,6 @@ await test('host starts only known games with the exact compatible participant s
   firstMatch = party.party.current_match_id;
   assert.equal(party.party.status,'playing');
   await asUser(2); await reject(() => rpc('join',party.party.code,{player_id:player(20),name:'New device'}),/same controller/);
-  await reject(() => rpc('leave',party.party.code),/finish or abort/);
 });
 await test('late joins wait for the next match; results exclude them and reject invalid scores',async () => {
   await asUser(3); party = await rpc('join',party.party.code,{player_id:player(3),name:'Late'});
@@ -413,6 +412,32 @@ await test('a fresh seat from joining is swapped for the claimed guest seat, als
   assert.deepEqual([seat(swap,player(30)).user_id,seat(swap,player(30)).name],[id(30),'Rita']);
   assert.deepEqual(swap.results[0].scores,{[player(28)]:1,[player(29)]:2,[player(30)]:3});
 });
+await test('leaving a running match revokes access and preserves the other players and scores', async () => {
+  await asUser(17);
+  const { party: { code } } = await rpc('create', null, { player_id: player(17), name: 'Host' });
+  for (const n of [18, 19]) {
+    await asUser(n);
+    await rpc('join', code, { player_id: player(n), name: `Phone ${n}` });
+  }
+  await asUser(17);
+  const started = await rpc('start', code, { game_id: 'bomb', participant_ids: [17, 18, 19].map(player) });
+  await reject(() => rpc('leave', code), /host must end/);
+  await asUser(18);
+  await rpc('leave', code);
+  await reject(() => rpc('read', code), /membership/);
+  await asUser(17);
+  const current = await rpc('read', code);
+  assert.equal(current.party.status, 'playing');
+  assert.equal(current.party.current_match_id, started.party.current_match_id);
+  assert.deepEqual(current.party.participant_ids, [player(17), player(19)]);
+  const scores = { [player(17)]: 3, [player(19)]: 5 };
+  const finished = await rpc('finish', code, {
+    match_id: current.party.current_match_id, game_id: 'bomb', scored: true,
+    scores: { ...scores, [player(18)]: 9 },
+  });
+  assert.deepEqual(finished.results[0].scores, scores);
+  assert.equal(finished.party.status, 'lobby');
+});
 await test('anonymous devices can read the server clock and nothing else',async () => {
   await db.exec('SET ROLE anon');
   const before=Date.now();
@@ -441,5 +466,37 @@ await test('existing members are backfilled with deterministic profiles in join 
   assert.deepEqual([rows[12].color,rows[13].avatar],['#df8eff','🐼']);
   assert.ok(rows.every(r=>r.controlled_by===null && r.banned===false));
   await legacy.close();
+});
+await test('browser seats require an invitation and a seat credential and expose no account identities', async () => {
+  await asUser(17);
+  const { party: room } = await rpc('create', null, { player_id: player(17), name: 'Host' });
+  const guest = { player_id: player(22), secret: 'a'.repeat(64), name: 'Kai', invite: room.web_invite };
+  await reject(() => web('join', room.code, { ...guest, invite: null }), /unavailable/);
+  const joined = await web('join', room.code, guest);
+  assert.equal(joined.members.length, 2);
+  assert.equal(joined.members[1].controlled_by, null);
+  assert.equal(joined.members[1].user_id, 'web:' + player(22));
+  for (const hidden of [guest.secret, guest.invite, id(17)]) assert.ok(!JSON.stringify(joined).includes(hidden));
+  assert.equal((await web('join', room.code, guest)).members.length, 2);
+  await reject(() => web('read', room.code, { ...guest, secret: 'b'.repeat(64) }), /membership/);
+  await reject(() => web('end', room.code, guest), /not_allowed/);
+  await reject(() => rpc('claim', room.code, { player_id: guest.player_id, controller_id: player(17) }), /not_guest/);
+  await rpc('start', room.code, { game_id: 'this-or-that', participant_ids: [player(17), guest.player_id] });
+  await web('leave', room.code, guest);
+  await reject(() => web('read', room.code, guest), /membership/);
+  const playing = await rpc('read', room.code);
+  assert.deepEqual(playing.party.participant_ids, [player(17)]);
+});
+await test('browser bans rotate the invitation and ended parties refuse new seats', async () => {
+  await asUser(18);
+  const { party: room } = await rpc('create', null, { player_id: player(18), name: 'Host' });
+  const guest = { player_id: player(25), secret: 'c'.repeat(64), name: 'Kai', invite: room.web_invite };
+  await web('join', room.code, guest);
+  const { party: after } = await rpc('kick', room.code, { player_id: guest.player_id, mode: 'ban' });
+  assert.notEqual(after.web_invite, room.web_invite);
+  await reject(() => web('read', room.code, guest), /banned/);
+  await reject(() => web('join', room.code, { ...guest, player_id: player(26) }), /unavailable/);
+  await rpc('end', room.code);
+  await reject(() => web('join', room.code, { ...guest, player_id: player(26), invite: after.web_invite }), /unavailable/);
 });
 await db.close();

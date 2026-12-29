@@ -46,7 +46,7 @@ export interface PartySessionAPI {
   removePlayer: (id: string) => void;
   updatePlayer: (id: string, updates: Partial<Pick<PartyPlayer, "name" | "avatar" | "color">>) => void;
   startSession: () => void;
-  startGame: (gameId: string) => void;
+  startGame: (gameId: string, fromPlaylist?: boolean) => void;
   endGame: (result: GameEndResult) => void;
   getOverallLeaderboard: () => PartyPlayer[];
   resetSession: () => void;
@@ -224,14 +224,14 @@ function currentPlaylistGame(session: PartySession | null): string | null {
 
 function withPlaylist(session: PartySession, gameIds: string[]): PartySession {
   const playlist = gameIds.filter((id) => typeof id === "string" && id.length > 0);
-  return { ...session, playlist, playlistIndex: 0, playlistActive: playlist.length > 0 };
+  return { ...session, playlist, playlistMatchIndex: undefined, playlistIndex: 0, playlistActive: playlist.length > 0 };
 }
 
 function withNextPlaylistEntry(session: PartySession): PartySession {
   if (!session.playlistActive) return session;
   const playlistIndex = session.playlistIndex + 1;
   const playlistActive = playlistIndex < session.playlist.length;
-  return { ...session, playlistIndex: Math.min(playlistIndex, session.playlist.length), playlistActive };
+  return { ...session, playlistMatchIndex: undefined, playlistIndex: Math.min(playlistIndex, session.playlist.length), playlistActive };
 }
 
 // ── Hook ───────────────────────────────────────────────────────────
@@ -269,8 +269,12 @@ export function usePartySession(): PartySessionAPI {
     []
   );
 
-  const startGame = useCallback((gameId: string) => {
-    mutate((prev) => ({ ...prev, currentGameId: gameId }));
+  const startGame = useCallback((gameId: string, fromPlaylist = false) => {
+    mutate((prev) => ({
+      ...prev,
+      currentGameId: gameId,
+      playlistMatchIndex: fromPlaylist && currentPlaylistGame(prev) === gameId ? prev.playlistIndex : undefined,
+    }));
   }, []);
 
   const endGame = useCallback((result: GameEndResult) => {
@@ -301,7 +305,7 @@ export function usePartySession(): PartySessionAPI {
   );
 
   const endPlaylist = useCallback(() => {
-    mutate((prev) => ({ ...prev, playlist: [], playlistIndex: 0, playlistActive: false }));
+    mutate((prev) => ({ ...prev, playlist: [], playlistMatchIndex: undefined, playlistIndex: 0, playlistActive: false }));
   }, []);
 
   return useMemo(

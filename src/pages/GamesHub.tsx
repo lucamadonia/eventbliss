@@ -1,7 +1,8 @@
+import { SavedGameChoice } from '@/games/ui/SavedGameChoice';
 import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePremium } from "@/hooks/usePremium";
 import { GAME_TIERS, isGamePremium, getFreePlaysUsed, recordFreePlay } from "@/games/premium/gameConfig";
@@ -17,6 +18,7 @@ import { useHiddenGamesState } from "@/hooks/useHiddenGames";
 import { useGameRoom, gameRoomSession, type RoomPlayer } from '@/games/multiplayer/useGameRoom';
 import { PartyNightFlow } from "@/components/native/party/PartyNightFlow";
 import { ControllerGameControls } from '@/components/native/party/ControllerGameControls';
+import { partyForRoute } from "@/games/ui/useGamePartySession";
 import { getActivePartySession } from "@/hooks/usePartySession";
 import { partyGameName } from "@/hooks/useTVGameBridge";
 import { buildPartyNightState } from "@/games/party/standings";
@@ -285,11 +287,12 @@ const GamesHubInner = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { gameId } = useParams();
-  const roomCode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get("room") : null;
-  const lobbyParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get("lobby") : null;
-  const partyParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get("party") : null;
+  const [query] = useSearchParams();
+  const roomCode = query.get("room");
+  const lobbyParam = query.get("lobby");
+  const partyParam = query.get("party");
   const [onlineGameId, setOnlineGameId] = useState<string | null>(lobbyParam);
-  const { room: activeRoom, leaveRoom } = useGameRoom();
+  const { room: activeRoom, leaveRoom, isHost: isRoomHost } = useGameRoom();
   const previousOnlineRoute = useRef({ roomCode, lobbyParam });
   useEffect(() => {
     if (getActivePartySession()?.playMode === 'controllers') return;
@@ -321,7 +324,11 @@ const GamesHubInner = () => {
   const tv = useTVContext();
 
   // Sync online room code to TV broadcast for online games
-  useEffect(() => { tv?.setOnlineRoom(roomCode || null); }, [roomCode, tv]);
+  const setOnlineRoom = tv?.setOnlineRoom;
+  useEffect(() => {
+    setOnlineRoom?.(roomCode || null);
+    return () => setOnlineRoom?.(null);
+  }, [roomCode, setOnlineRoom]);
 
   /**
    * Der Zustand ZWISCHEN zwei Spielen — die einzige Stelle, die in diesem
@@ -364,7 +371,8 @@ const GamesHubInner = () => {
   // stripped, otherwise shared invite links silently do nothing.
 
   // Auto-show game rules on first play
-  const { showRules, openRules, closeRules } = useAutoShowRules(gameId || '');
+  const joiningMatch = roomCode && activeRoom?.settings.controllerParty && !isRoomHost;
+  const { showRules, openRules, closeRules } = useAutoShowRules(gameId || '', !joiningMatch);
   // Melde-Dialog. Bewusst hier und nicht in den Spielen: Die Titelleiste, an
   // der der Knopf haengt, wird ebenfalls von dieser Ebene gerendert.
   const [showReport, setShowReport] = useState(false);
@@ -493,11 +501,11 @@ const GamesHubInner = () => {
   // Rules overlay + unified title bar for ALL games (must be defined before early returns)
   const rulesOverlay = gameId ? (
     <>
-      <GameTitleBar
+      {!roomCode && <GameTitleBar
         gameId={gameId}
         onHelpClick={openRules}
         onReportClick={() => setShowReport(true)}
-      />
+      />}
       <GameRulesModal gameId={gameId} open={showRules} onClose={closeRules} />
       {/*
         Der Melde-Dialog haengt hier, weil dieses Fragment in JEDEM der rund
@@ -570,7 +578,8 @@ const GamesHubInner = () => {
       <>{rulesOverlay}
         {activeRoom?.settings.controllerParty === true && <ControllerGameControls />}
         <Suspense fallback={GameFallback}>
-          <OnlineGameWrapper key={`${gameId}:${activeRoom?.sessionId}`} gameId={gameId} roomCode={roomCode} playerName={onlinePlayerName}>
+          <OnlineGameWrapper key={`${gameId}:${activeRoom?.sessionId}`} gameId={gameId} roomCode={roomCode} playerName={onlinePlayerName}
+            onHelp={openRules} onReport={() => setShowReport(true)}>
             {(onlineProps) => renderOnlineGame(onlineProps)}
           </OnlineGameWrapper>
         </Suspense>
@@ -657,11 +666,11 @@ const GamesHubInner = () => {
   if (gameId === "fake-or-fact") return <>{rulesOverlay}<Suspense fallback={GameFallback}><FakeOrFactGame /></Suspense></>;
   if (gameId === "story-builder") return <>{rulesOverlay}<Suspense fallback={GameFallback}><StoryBuilderGame /></Suspense></>;
   if (gameId === "flaschendrehen") return <>{rulesOverlay}<Suspense fallback={GameFallback}><BottleSpinGame /></Suspense></>;
-  if (gameId === "ohrwurm") return <>{rulesOverlay}<Suspense fallback={GameFallback}><OhrwurmGame /></Suspense></>;
-  if (gameId === "hitbuzzer") return <>{rulesOverlay}<Suspense fallback={GameFallback}><HitBuzzerGame onOpenRules={openRules} /></Suspense></>;
-  if (gameId === "pixeljagd") return <>{rulesOverlay}<Suspense fallback={GameFallback}><PixeljagdGame /></Suspense></>;
-  if (gameId === "closeenough") return <>{rulesOverlay}<Suspense fallback={GameFallback}><CloseEnoughGame /></Suspense></>;
-  if (gameId === "pantomime") return <>{rulesOverlay}<Suspense fallback={GameFallback}><PantomimeGame /></Suspense></>;
+  if (gameId === "ohrwurm") return <>{rulesOverlay}<SavedGameChoice key={gameId} gameId={gameId}><Suspense fallback={GameFallback}><OhrwurmGame /></Suspense></SavedGameChoice></>;
+  if (gameId === "hitbuzzer") return <>{rulesOverlay}<SavedGameChoice key={gameId} gameId={gameId}><Suspense fallback={GameFallback}><HitBuzzerGame onOpenRules={openRules} /></Suspense></SavedGameChoice></>;
+  if (gameId === "pixeljagd") return <>{rulesOverlay}<SavedGameChoice key={gameId} gameId={gameId}><Suspense fallback={GameFallback}><PixeljagdGame /></Suspense></SavedGameChoice></>;
+  if (gameId === "closeenough") return <>{rulesOverlay}<SavedGameChoice key={gameId} gameId={gameId}><Suspense fallback={GameFallback}><CloseEnoughGame /></Suspense></SavedGameChoice></>;
+  if (gameId === "pantomime") return <>{rulesOverlay}<SavedGameChoice key={gameId} gameId={gameId}><Suspense fallback={GameFallback}><PantomimeGame /></Suspense></SavedGameChoice></>;
   if (gameId === "brew") return <>{rulesOverlay}<Suspense fallback={GameFallback}><BrewGame /></Suspense></>;
 
   // Placeholder for not-yet-implemented games
@@ -882,15 +891,8 @@ function GamesHub() {
     ogImage: "https://event-bliss.com/og-image.png",
     ogType: "website",
   });
-  // Use PartySession TV code if a party is active, otherwise auto-generate
-  const partyTvCode = (() => {
-    try {
-      const raw = localStorage.getItem("eventbliss_party_session");
-      if (!raw) return undefined;
-      const s = JSON.parse(raw);
-      return s?.isActive && s?.tvCode ? s.tvCode : undefined;
-    } catch { return undefined; }
-  })();
+  const location = useLocation();
+  const partyTvCode = partyForRoute(getActivePartySession(), location.pathname, location.search)?.tvCode;
 
   return (
     <TVBroadcastProvider sessionCode={partyTvCode}>

@@ -18,7 +18,7 @@ import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes
 import { usePreviewLoader } from '../ohrwurm/usePreviewLoader';
 import { useTvPresence } from '../ohrwurm/useTvPresence';
 import { ConfirmExitDialog, useConfirmExit } from '../ui/useConfirmExit';
-import { clearSnapshot, loadSnapshot, saveSnapshot } from '../ui/useGameSnapshot';
+import { useSnapshotSlot, clearSnapshot, loadSnapshot, saveSnapshot } from '../ui/useGameSnapshot';
 import type { Song } from '../ohrwurm/ohrwurm-engine';
 import { songMatchesGenre } from '../ohrwurm/ohrwurm-content';
 import { loadHitBuzzerDeck } from './song-pool';
@@ -56,6 +56,7 @@ interface HitSnapshot {
 interface PrivateSolution { matchId: string; roundId: string; playerId: string; artist: string; title: string }
 
 export default function HitBuzzerGame({ online, onOpenRules }: { online?: OnlineGameProps; onOpenRules: () => void }) {
+  const slot = useSnapshotSlot('hitbuzzer', !!online);
   const navigate = useNavigate();
   const location = useLocation();
   const { i18n, t } = useTranslation();
@@ -98,14 +99,14 @@ export default function HitBuzzerGame({ online, onOpenRules }: { online?: Online
   const [now, setNow] = useState(serverClock.now());
   const [restoreDone, setRestoreDone] = useState(false);
   const leaveGame = useCallback(() => {
-    if (!online) clearSnapshot('hitbuzzer');
+    if (!online) clearSnapshot(slot);
     if (controllerParty && stateRef.current?.phase !== 'finished') {
       if (isHost) void abortControllerGame().catch(() => {});
       else void leaveControllerParty(false).then(() => navigate('/party')).catch(() => {});
       return;
     }
     navigate(controllerParty ? '/party/controllers' : inParty ? '/party' : '/games');
-  }, [controllerParty, inParty, isHost, navigate, online]);
+  }, [slot, controllerParty, inParty, isHost, navigate, online]);
   const exit = useConfirmExit(leaveGame);
   useBackGuard(() => {
     if ((!stateRef.current && !controllerParty) || stateRef.current?.phase === 'finished') return false;
@@ -123,13 +124,13 @@ export default function HitBuzzerGame({ online, onOpenRules }: { online?: Online
 
   useEffect(() => {
     if (online) return;
-    const saved = loadSnapshot<HitSnapshot>('hitbuzzer');
+    const saved = loadSnapshot<HitSnapshot>(slot);
     if (saved?.state && saved.song && Array.isArray(saved.deck) && Array.isArray(saved.roster)
       && saved.config && saved.teams && saved.state.phase !== 'finished') {
       let recovered = saved.state;
       if (['listening', 'paused', 'answering', 'reviewing'].includes(recovered.phase)) {
         if (saved.roundStart?.roundId !== recovered.roundId) {
-          clearSnapshot('hitbuzzer');
+          clearSnapshot(slot);
           setRestoreDone(true);
           return;
         }
@@ -149,16 +150,16 @@ export default function HitBuzzerGame({ online, onOpenRules }: { online?: Online
       void loadPreview(saved.song, ++drawIdRef.current);
     }
     setRestoreDone(true);
-  }, [online, commit, loadPreview]);
+  }, [slot, online, commit, loadPreview]);
 
   useEffect(() => {
     if (online || !restoreDone) return;
-    if (!state || state.phase === 'finished' || !song) { clearSnapshot('hitbuzzer'); return; }
-    saveSnapshot<HitSnapshot>('hitbuzzer', {
+    if (!state || state.phase === 'finished' || !song) { clearSnapshot(slot); return; }
+    saveSnapshot<HitSnapshot>(slot, {
       state, song, deck: deckRef.current, roundStart: roundStartRef.current,
       roster, config, teamMode, teams, teamCount, teamNames,
     });
-  }, [online, restoreDone, state, song, roster, config, teamMode, teams, teamCount, teamNames]);
+  }, [slot, online, restoreDone, state, song, roster, config, teamMode, teams, teamCount, teamNames]);
 
   // The room roster is authoritative in online play. A local party roster is
   // copied once while setup is untouched; manual edits then stay intact.

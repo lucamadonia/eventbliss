@@ -68,6 +68,7 @@ import { AdminRoute } from "@/components/auth/AdminRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { languages } from "@/i18n";
 import PageLoader from "@/components/ui/PageLoader";
+import { BrowserPartyGate } from './components/native/party/BrowserPartyGate';
 import { isNative } from "@/lib/platform";
 const NativeApp = lazy(() => import("@/components/native/NativeApp"));
 // Web pages — lazy so they stay OUT of the entry chunk. Important for the
@@ -129,7 +130,13 @@ const AppContent = () => {
           <Toaster />
           <Sonner />
           <Suspense fallback={<div className="fixed inset-0 bg-background" />}>
-            <NativeApp />
+            <BrowserPartyGate game={
+              <Routes>
+                <Route path="/games/:gameId" element={<ErrorBoundary><GamesHub /></ErrorBoundary>} />
+              </Routes>
+            }>
+              <NativeApp />
+            </BrowserPartyGate>
           </Suspense>
         </BrowserRouter>
       </TooltipProvider>
@@ -142,6 +149,7 @@ const AppContent = () => {
         <DeepLinkHandler />
         <Toaster />
         <Sonner />
+        <BrowserPartyGate>
         <Routes>
           <Route path="/party/join/:code" element={<Suspense fallback={<PageLoader />}><ControllerPartyLobby /></Suspense>} />
           <Route path="/party/controllers" element={<Suspense fallback={<PageLoader />}><ControllerPartyLobby /></Suspense>} />
@@ -282,6 +290,7 @@ const AppContent = () => {
           <Route path="/:lang" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Landing /></Suspense></ErrorBoundary>} />
           <Route path="*" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><NotFound /></Suspense></ErrorBoundary>} />
         </Routes>
+        </BrowserPartyGate>
       </BrowserRouter>
     </TooltipProvider>
   );

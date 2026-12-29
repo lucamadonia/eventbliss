@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { playableGames } from '@/lib/playable-games';
+import { partyPicks, replayList } from './party-picks';
+import { planReplay, takeReplay } from './party-replay';
 import type { ControllerMember, ControllerPartyData } from './controller-api';
 import {
   availabilityStatus, availabilityText, controllerAvailabilityContext, controllerGameAvailability, joinNames, nextAvailableIndex, sitOutHint, sittingOutNames,
@@ -83,5 +86,42 @@ describe('helpers', () => {
   it('no sit-out hint without guests', () => {
     const solo = party([seat({ player_id: 'h', is_host: true }), seat({ player_id: 'a' })]);
     expect(sitOutHint(controllerGameAvailability('bomb', solo), t, sittingOutNames('bomb', solo))).toBeNull();
+  });
+});
+
+describe('evening programming', () => {
+  const evening = party(mixed.members, { playlist: ['this-or-that', 'bomb'] });
+  evening.results = [{ game_id: 'this-or-that', match_id: 'm', scores: { h: 2 }, scored: true, created_at: '' }];
+
+  it('respects host entitlement, hidden games, player count and the queue', () => {
+    const visible = playableGames.filter(g => g.id !== 'headup');
+    const small = party(mixed.members.slice(0, 2), { playlist: ['bomb'] });
+    const suggestions = partyPicks(small, visible, 'action').map(p => p.game.id);
+    expect(suggestions).toContain('this-or-that');
+    for (const game of ['bomb', 'hochstapler', 'headup', 'taboo']) expect(suggestions).not.toContain(game);
+  });
+
+  it('uses the selected mood and prefers unplayed games for this group', () => {
+    const premium = party(mixed.members, { premium: true });
+    expect(partyPicks(premium, playableGames, 'think')[0].game.id).toBe('fake-or-fact');
+    expect(partyPicks(premium, playableGames, 'chill')[0].game.id).toBe('this-or-that');
+    premium.results = evening.results;
+    expect(partyPicks(premium, playableGames, 'chill')[0].game.id).not.toBe('this-or-that');
+  });
+
+  it('preserves planned games and cannot replay a hidden game or exceed the playlist limit', () => {
+    expect(replayList(evening, playableGames)).toEqual(['this-or-that', 'this-or-that', 'bomb']);
+    expect(replayList(evening, [])).toBeNull();
+    expect(replayList({ ...evening, party: { ...evening.party, playlist: Array(30).fill('bomb') } }, playableGames)).toBeNull();
+    expect(replayList(mixed, playableGames)).toBeNull();
+    expect(evening.party.playlist).toEqual(['this-or-that', 'bomb']);
+  });
+
+  it('direct start is bound to the room and game, and consumed once', () => {
+    planReplay('ABCDEF', 'this-or-that');
+    expect(takeReplay('GHIJKL', 'this-or-that')).toBe(false);
+    expect(takeReplay('ABCDEF', 'bomb')).toBe(false);
+    expect(takeReplay('ABCDEF', 'this-or-that')).toBe(true);
+    expect(takeReplay('ABCDEF', 'this-or-that')).toBe(false);
   });
 });

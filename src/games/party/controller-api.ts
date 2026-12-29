@@ -24,6 +24,7 @@ export interface ControllerPartyData {
     id: string; code: string; revision: number; host_user_id: string; host_player_id: string;
     /** Existing TV pairing code when a local evening enables phone controllers. */
     tv_code?: string | null;
+    web_invite?: string;
     local_started_at?: string | null;
     host_plays: boolean; premium: boolean; status: 'lobby' | 'playing' | 'finished';
     playlist: string[]; current_match_id: string | null; current_game_id: string | null;
@@ -46,6 +47,17 @@ export type ControllerAction = 'create' | 'join' | 'read' | 'start' | 'finish' |
 export const PARTY_CLIENT_VERSION = 2;
 export const needsClientUpdate = (data: ControllerPartyData | null) => (data?.party.min_client ?? 0) > PARTY_CLIENT_VERSION;
 export type KickMode = 'match_only' | 'party' | 'ban';
+
+export async function webGuestRequest(action: 'join' | 'read' | 'leave', code: string, payload: Record<string, unknown>) {
+  const sentAt = Date.now();
+  const { data, error } = await supabase.rpc('controller_web_guest' as never, { action, code, payload } as never);
+  if (error) throw new Error(error.message);
+  if (action === 'leave') return null;
+  const result = normalizePartyData(data);
+  if (!result || result.party.code !== code) throw new Error('Invalid party response');
+  if (result.server_now) serverClock.sample(result.server_now, sentAt, Date.now());
+  return result;
+}
 
 export async function controllerRequest(action: ControllerAction, code: string | null, payload: Record<string, unknown> = {}): Promise<ControllerPartyData> {
   const sentAt = Date.now();

@@ -2,8 +2,8 @@
  * Registry-Kennung → Kennung in den Anleitungen.
  *
  * Beides laeuft auseinander: In `playable-games.ts` heisst das Spiel
- * `wer-bin-ich`, in `gameRules.*` heisst es `whoami`; `hochstapler` heisst
- * dort `impostor`. Ohne Uebersetzung findet ein Aufrufer die Anleitung nicht
+ * `wer-bin-ich`, in `gameRules.*` heisst es `whoami`; `impostor` heisst
+ * dort `hochstapler`. Ohne Uebersetzung findet ein Aufrufer die Anleitung nicht
  * und zeigt eine leere Seite.
  *
  * Die Tabelle lag bis hierher PRIVAT in `GameRulesModal.tsx`. Weil der
@@ -21,7 +21,9 @@ const RULES_ID: Record<string, string> = {
   "geteilt-gequizzt": "sharedquiz",
   "schnellzeichner": "quickdraw",
   "split-quiz": "splitquiz",
-  hochstapler: "impostor",
+  impostor: "hochstapler",
+  findit: "wo-ist-was",
+  wordpress: "drueck-das-wort",
   "wo-ist-was": "wo-ist-was",
   "drueck-das-wort": "drueck-das-wort",
 };

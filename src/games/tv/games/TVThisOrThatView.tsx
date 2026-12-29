@@ -6,6 +6,7 @@ import { partyEase } from '@/lib/party-motion';
 import { tvType } from '../tv-tokens';
 import TVPlayerAvatar from '../cinema/TVPlayerAvatar';
 import { lu } from '../components/tv-lobby-scale';
+import { DuelArt } from '../../thisorthat/DuelArt';
 import TVBurst from '../cinema/TVBurst';
 
 interface Voter { id?: string; name: string; color?: string; avatar?: string }
@@ -29,7 +30,7 @@ interface ViewState {
   votedIds?: string[];
 }
 
-const SIDE = { A: '#df8eff', B: '#8ff5ff' } as const;
+const SIDE = { A: '#ff799d', B: '#62e7ff' } as const;
 const DIM = '#a8abb3';
 
 /**
@@ -61,6 +62,9 @@ function Half({ side, option, percent, votes, voters, showResults, winner, loser
     >
       <div className="absolute inset-y-0 w-[2px]" style={{ [side === 'A' ? 'right' : 'left']: 0, background: `linear-gradient(to bottom, transparent, ${color}55, transparent)` }} />
 
+      {winner && <motion.div aria-hidden className="tv-show-lights"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : .55, delay: reduced ? 0 : .8 }} />}
+
       {/* Ergebnis: Fuellung von unten — nur Flaeche, kein Text darin. */}
       <AnimatePresence>
         {showResults && (
@@ -69,7 +73,7 @@ function Half({ side, option, percent, votes, voters, showResults, winner, loser
             style={{ height: '100%', background: `linear-gradient(to top, ${color}${winner ? '55' : '22'}, ${color}00 ${Math.max(percent, 8)}%)` }}
             initial={{ scaleY: 0, opacity: 0 }}
             animate={{ scaleY: 1, opacity: 1 }}
-            transition={{ duration: 1.1, ease: partyEase.out }}
+            transition={{ duration: reduced ? 0 : 1.1, ease: partyEase.out }}
           />
         )}
       </AnimatePresence>
@@ -83,18 +87,19 @@ function Half({ side, option, percent, votes, voters, showResults, winner, loser
               style={{ fontSize: tvType.label, color: '#060810', background: color }}
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.8 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: 'spring', duration: 0.5, bounce: 0.4, delay: 1.1 }}
+              transition={{ type: 'spring', duration: 0.5, bounce: 0.4, delay: reduced ? 0 : 1.1 }}
             >
               <Crown aria-hidden strokeWidth={2.6} style={{ width: '1.1em', height: '1.1em' }} />
               {t('tvCinema.thisOrThat.majority', 'Mehrheit')}
             </motion.span>
           )}
         </AnimatePresence>
+        {!showResults && <div className="duel-tv-art"><DuelArt option={option} side={side} /></div>}
         <motion.h2
           className="max-w-[38vw] text-center font-black italic leading-[1.05]"
-          style={{ fontSize: tvType.hero, color, textShadow: `0 0 ${winner ? 60 : 24}px ${color}${winner ? '99' : '44'}` }}
+          style={{ fontSize: option.length > 23 ? lu(4.6) : option.length > 12 ? lu(6) : lu(8), overflowWrap: 'anywhere', color, textShadow: `0 0 ${winner ? 60 : 24}px ${color}${winner ? '99' : '44'}` }}
           animate={winner && !reduced ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-          transition={{ duration: 0.8, ease: partyEase.out, delay: 1.1 }}
+          transition={{ duration: 0.8, ease: partyEase.out, delay: reduced ? 0 : 1.1 }}
         >
           {option}
         </motion.h2>
@@ -149,7 +154,7 @@ export default function TVThisOrThatView({ gameState }: { gameState: ViewState }
   const votesB = gameState?.votesB ?? 0;
   const votersA = gameState?.votersA || [];
   const votersB = gameState?.votersB || [];
-  const showResults = phase === 'results' || phase === 'reveal';
+  const showResults = phase === 'results' || phase === 'reveal' || phase === 'debate';
   const winnerSide = percentA > percentB ? 'A' : percentB > percentA ? 'B' : 'tie';
   const players = gameState?.players || [];
   const votedIds = Array.isArray(gameState?.votedIds) ? new Set(gameState.votedIds.filter((id): id is string => typeof id === 'string')) : null;

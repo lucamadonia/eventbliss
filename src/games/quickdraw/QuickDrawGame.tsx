@@ -493,7 +493,7 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
         <StageFooter><StageAction data-testid="quickdraw-start-drawing" disabled={!act.can('draw')} onClick={() => act('draw')}><Pencil className="h-5 w-5" />{t('games.quickdraw.startDrawing')}</StageAction></StageFooter>
       </div>}
 
-      {view === 'drawerReveal' && !isDrawer && drawer && <WaitingStage name={drawer.name} color={drawer.color} line={t('games.quickdraw.draws')} tvHint={!!tv?.isActive} />}
+      {view === 'drawerReveal' && !isDrawer && drawer && <WaitingStage name={drawer.name} color={drawer.color} line={t('games.quickdraw.draws')} tvHint={!!tv?.hasViewer} />}
       {/* ---- DRAWING ---- */}
       {view === 'drawing' && <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4">
         <StageHeader title={drawer.name} eyebrow={t('games.quickdraw.draws')} trailing={<span className="text-3xl font-semibold tabular-nums">{timeLeft}s</span>} progress={{ value: timeLeft, total: MODE_TIMERS[mode] }} />

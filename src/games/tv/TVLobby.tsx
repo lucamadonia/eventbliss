@@ -182,7 +182,7 @@ export default function TVLobby({ lobby, notice = null, isConnected, error, onSo
         </main>
       ) : (
       <main className="relative z-10 grid min-h-0" style={{ gridTemplateColumns: setlist?.length ? `auto minmax(0,1fr) ${lu(48)}` : 'auto minmax(0,1fr)', columnGap: setlist?.length ? lu(4) : lu(6) }}>
-        <TVLobbyJoinPanel joinUrl={lobby.joinUrl} code={lobby.code} />
+        <TVLobbyJoinPanel joinUrl={lobby.joinUrl} code={lobby.code} local={lobby.mode === 'local-party'} />
 
         <section className="flex min-h-0 flex-col" style={{ gap: lu(1.6) }}>
           <div className="flex items-center" style={{ gap: lu(1.4) }}>

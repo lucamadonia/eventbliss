@@ -3,7 +3,7 @@
  *
  * Mount order:
  *   1. SplashExperience plays (animated handoff from native Capacitor splash)
- *   2. If first launch → OnboardingSlides
+ *   2. Home or deep link, with the tour available on demand
  *   3. NativeShell with routing + tab bar
  *
  * This component is only rendered when isNative() === true.
@@ -87,6 +87,7 @@ const NativeServiceDetailScreen = lazy(() => import("@/pages/native/NativeServic
 // Existing desktop pages — wrapped in NativeStackPage at route level
 import Auth from "@/pages/Auth";
 import EventSurvey from "@/pages/EventSurvey";
+import { partyForRoute } from "@/games/ui/useGamePartySession";
 import { TVBroadcastProvider } from "@/contexts/TVBroadcastContext";
 import { getActivePartySession, subscribePartySession } from "@/hooks/usePartySession";
 const EventDashboard = lazy(() => import("@/pages/EventDashboard"));
@@ -196,8 +197,9 @@ function RouteFallback() {
 }
 
 export function NativeApp() {
-  const { stage, completeSplash, completeOnboarding } = useLaunchFlow();
-  const { pathname: shellPath } = useLocation();
+  const { stage, completeSplash } = useLaunchFlow();
+  const navigate = useNavigate();
+  const { pathname: shellPath, search: shellSearch } = useLocation();
   /**
    * EIN Fernseh-Kanal fuer die ganze App.
    *
@@ -211,12 +213,13 @@ export function NativeApp() {
    * No-Op (Durchreiche-Schutz) — im Web wirkt er unveraendert.
    */
   const partySession = useSyncExternalStore(subscribePartySession, getActivePartySession, () => null);
-  const partyTvCode = partySession?.isActive ? partySession.tvCode : undefined;
+  const routedParty = partyForRoute(partySession, shellPath, shellSearch);
+  const partyTvCode = routedParty?.tvCode;
   // Die schwebende Pille nur dort, wo sie hingehoert. Die Party-Lobby hat ihre
   // eigene TV-Karte; zwei Bedienelemente fuer dieselbe Sache verwirren.
   // Joystick-Party: kein Pill im Spiel — es verdeckte Spielstatus, die TV-Kachel
   // lebt in der Lobby und der Code steht schon in der Verbindungsleiste.
-  const showTvPill = shellPath.startsWith("/games") && partySession?.playMode !== "controllers";
+  const showTvPill = shellPath.startsWith("/games") && routedParty?.playMode !== "controllers";
 
   // Warm all tab chunks while the splash plays (see preloadTabScreens).
   useEffect(() => {
@@ -238,6 +241,7 @@ export function NativeApp() {
             <Routes>
               {/* Tab root pages (/, /my-events, /games, /ideas, /profile)
                   are handled by TabsLayer above. */}
+              <Route path="/tour" element={<OnboardingSlides onComplete={() => navigate("/", { replace: true })} />} />
               <Route
                 path="/marketplace"
                 element={<MarketplaceGate><Suspense fallback={<PageLoader />}><NativeMarketplaceScreen /></Suspense></MarketplaceGate>}
@@ -401,13 +405,10 @@ export function NativeApp() {
         </TVBroadcastProvider>
       )}
 
-      {/* Overlay layers (splash + onboarding) — on top of shell */}
+      {/* The tour is optional, including on the first launch. */}
       <AnimatePresence mode="wait">
         {stage === "splash" && (
           <SplashExperience key="splash" onComplete={completeSplash} />
-        )}
-        {stage === "onboarding" && (
-          <OnboardingSlides key="onboarding" onComplete={completeOnboarding} />
         )}
       </AnimatePresence>
     </>

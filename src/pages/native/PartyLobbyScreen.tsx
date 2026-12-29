@@ -18,7 +18,9 @@ import {
   X, ChevronRight, RotateCcw, CalendarPlus, ListPlus, Play, Pencil,
 } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePartySession } from "@/hooks/usePartySession";
+import { SmartPartyButton, SmartPartyPlanner } from "@/components/native/party/SmartPartyPlanner";
+import { MAX_PARTY_PLAYERS as MAX_PLAYERS } from "@/games/party/session-schema";
+import { getActivePartySession, usePartySession } from "@/hooks/usePartySession";
 import { useBackGuard } from "@/lib/back-guard";
 import { PartyGamePicker, type PartyPickerMode } from "@/components/native/PartyGamePicker";
 import { PartyFinaleOverlay } from "@/components/native/party/PartyFinaleOverlay";
@@ -42,7 +44,6 @@ import { spring, stagger, staggerItem, blissBloom } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { getBaseUrl } from "@/lib/platform";
 
-const MAX_PLAYERS = 12;
 
 export default function PartyLobbyScreen() {
   const { t, i18n } = useTranslation();
@@ -60,6 +61,19 @@ export default function PartyLobbyScreen() {
   const rulesIntro = useSyncExternalStore(subscribeTvView, getRulesIntro, rulesIntroServerSnapshot);
   const tvView = useSyncExternalStore(subscribeTvView, getTvView, tvViewServerSnapshot);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [prefill] = useState(() => ({
+    initialMinutes: Number(searchParams.get("minutes")),
+    initialSize: Number(searchParams.get("size")),
+  }));
+  const [smartOpen, setSmartOpen] = useState(searchParams.get("smart") === "1");
+  useEffect(() => {
+    if (!searchParams.has("smart")) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("smart");
+    next.delete("size");
+    next.delete("minutes");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [newName, setNewName] = useState("");
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
@@ -92,7 +106,7 @@ export default function PartyLobbyScreen() {
    * "Party beenden". Wer nur kurz wegschaut, findet sie im Fortsetzen-Banner.
    */
   useBackGuard(
-    useCallback(() => { navigate("/games"); return true; }, [navigate]),
+    useCallback(() => { if (smartOpen) setSmartOpen(false); else navigate("/games"); return true; }, [navigate, smartOpen]),
     true,
     "route",
   );
@@ -211,13 +225,13 @@ export default function PartyLobbyScreen() {
     setShowPicker(true);
   }, [haptics]);
 
-  const launchGame = useCallback((gameId: string) => {
+  const launchGame = useCallback((gameId: string, fromPlaylist = false) => {
     // Riegel gegen den haengenden Fernseher: Die Lobby setzt beim Erscheinen
     // die Nacht-Route. Ohne diesen Ruecksprung liefe ein einzeln gestartetes
     // Spiel die ganze Runde ueber mit der Karte auf dem Schirm.
     resetTvView();
     setReadyGameId(null);
-    party.startGame(gameId);
+    party.startGame(gameId, fromPlaylist);
     setShowPicker(false);
     navigate(`/games/${gameId}?party=true`);
   }, [party, navigate]);
@@ -232,7 +246,7 @@ export default function PartyLobbyScreen() {
   const launchPlaylistEntry = useCallback((gameId: string) => {
     const target = playlist.indexOf(gameId, playlistIndex);
     for (let i = playlistIndex; i >= 0 && i < target; i++) party.advancePlaylist();
-    launchGame(gameId);
+    launchGame(gameId, true);
   }, [playlist, playlistIndex, party, launchGame]);
 
   const handleSelectGame = useCallback((gameId: string) => {
@@ -249,10 +263,11 @@ export default function PartyLobbyScreen() {
   const handleStartSetlist = useCallback((gameIds: string[]) => {
     if (gameIds.length === 0) return;
     haptics.celebrate();
+    setSinglePick(false);
     party.setPlaylist(gameIds);
     setShowPicker(false);
     // Geplant werden darf, was noch auf Leute wartet — gestartet wird nur, was jetzt laeuft.
-    const first = nextFittingIndex(gameIds, 0, party.session?.players.length ?? 0);
+    const first = nextFittingIndex(gameIds, 0, getActivePartySession()?.players.length ?? 0);
     if (first < 0) return;
     setReadyGameId(gameIds[first]);
     setTvView("intro");
@@ -380,6 +395,9 @@ export default function PartyLobbyScreen() {
           </div>
         </div>
 
+        {!playlistActive && !session?.currentGameId && <div className="mx-5 mb-3">
+          <SmartPartyButton open={() => setSmartOpen(true)} />
+        </div>}
         <button data-testid="party-switch-joystick" className="mx-5 mb-5 flex min-h-16 w-[calc(100%-40px)] items-center gap-3 rounded-2xl border border-[#df8eff]/30 bg-[#df8eff]/10 p-4 text-start" onClick={() => navigate('/party/controllers?source=local')}>
           <Gamepad2 className="h-7 w-7 shrink-0 text-[#df8eff]" /><span><strong className="block">{t('partyControllers.title')}</strong><span className="text-sm text-muted-foreground">{t('partyControllers.subtitle')}</span></span><ChevronRight className="ms-auto shrink-0" />
         </button>
@@ -488,6 +506,7 @@ export default function PartyLobbyScreen() {
               type="button"
               whileTap={{ scale: 0.97 }}
               transition={spring.snappy}
+              data-testid="party-resume"
               onClick={() => { haptics.medium(); launchPlaylistEntry(currentPlaylistGame); }}
               disabled={!canStartGame}
               className={cn(
@@ -507,6 +526,7 @@ export default function PartyLobbyScreen() {
               type="button"
               whileTap={{ scale: 0.97 }}
               transition={spring.snappy}
+              data-testid="party-plan"
               onClick={() => openPicker("setlist")}
               disabled={!canStartGame}
               className={cn(
@@ -722,6 +742,15 @@ export default function PartyLobbyScreen() {
           onSubmit={profile => { party.updatePlayer(editingPlayer.id, profile); setEditingPlayerId(null); }} />}
       </PartySheet>
 
+      {smartOpen && session?.playMode === 'local' && !playlistActive && !session.currentGameId &&
+        <SmartPartyPlanner {...prefill} roster={players.length} onClose={() => setSmartOpen(false)}
+          onApply={(games, names) => {
+            // The synchronous external store may have changed since this sheet rendered.
+            if (getActivePartySession() !== session) return;
+            names.forEach(name => party.addPlayer(name));
+            setSmartOpen(false);
+            handleStartSetlist(games);
+          }} />}
       <PartyGamePicker
         open={showPicker}
         onClose={() => setShowPicker(false)}
@@ -737,10 +766,9 @@ export default function PartyLobbyScreen() {
         open={!!readyGameId}
         players={players}
         gameIds={eveningGames}
-        tvActive={!!tv?.isActive}
-        tvConnected={!!tv?.lastTvReadyAt && Date.now() - tv.lastTvReadyAt < 30_000}
+        tvConnected={!!tv?.hasViewer}
         tvCode={tvLinkCode}
-        onConnectTv={() => tv?.activate()}
+        onConnectTv={() => tv?.openConnection()}
         onShowTvLobby={() => { tv?.activate(); setTvView('intro'); broadcastLobby('intro'); }}
         onStartJoysticks={() => navigate('/party/controllers?source=local', { state: { plannedGames: eveningGames } })}
         onAddPlayer={profile => { haptics.success(); party.addPlayer(profile.name, { avatar: profile.avatar, color: profile.color }); }}

@@ -111,8 +111,13 @@ function GameView({ gameState, drawing }: { gameState: any; drawing: unknown[] }
 
 export default function TVScreen() {
   const { roomCode } = useParams<{ roomCode: string }>();
+  // A different room must not inherit the previous roster, pending render
+  // frame, drawing, redirect, or closing ceremony.
+  return <TVRoom key={roomCode} code={roomCode ?? ''} />;
+}
+
+function TVRoom({ code }: { code: string }) {
   const navigate = useNavigate();
-  const code = roomCode || '';
   /**
    * Sprache aus dem Link, noch bevor das Telefon zum ersten Mal sendet —
    * sonst steht die TV-Lobby in der Browsersprache des Fernsehers da.

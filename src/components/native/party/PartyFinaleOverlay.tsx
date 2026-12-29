@@ -29,6 +29,7 @@ export interface PartyFinaleOverlayProps {
   gamesPlayed: number;
   playerCount: number;
   onDone: () => void;
+  onRematch?: () => void;
 }
 
 const AWARD_META: Record<PartyAwardKey, { icon: LucideIcon; color: string }> = {
@@ -94,6 +95,7 @@ export function PartyFinaleOverlay({
   gamesPlayed,
   playerCount,
   onDone,
+  onRematch,
 }: PartyFinaleOverlayProps) {
   const { t, i18n } = useTranslation();
   const reduce = !!useReducedMotion();
@@ -194,6 +196,10 @@ export function PartyFinaleOverlay({
                     </p>
                   </motion.div>
                 )}
+
+                {onRematch && beat >= 3 && <button type="button" className="show-cta" data-testid="finale-rematch" onClick={onRematch}>
+                  {t('partyShow.rematch')}
+                </button>}
 
                 {awards.length > 0 && (
                   <section className="mt-6">

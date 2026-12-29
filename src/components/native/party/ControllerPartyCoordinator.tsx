@@ -11,8 +11,9 @@ import { KickUndoSnackbar } from './KickUndoSnackbar';
 import { PartySceneLayer } from './PartySceneLayer';
 
 /** One mounted coordinator owns routing across lobby, games and intermission. */
-export function ControllerPartyCoordinator() {
+export function ControllerPartyCoordinator({ webPlayer }: { webPlayer?: string } = {}) {
   const auth = useAuthContext();
+  const actor = webPlayer ?? auth.user?.id;
   const controller = useControllerParty();
   const room = useGameRoom();
   const scene = usePartyScene();
@@ -34,7 +35,7 @@ export function ControllerPartyCoordinator() {
     replaceControllerPartySession(local);
   }, [controller.data, controller.busy, location.pathname]);
   useEffect(() => {
-    if (auth.isLoading) return;
+    if (webPlayer || auth.isLoading) return;
     if (!auth.user) { if (controller.data) stopControllerParty(); return; }
     // Another account signed in on this device. Kicks are handled by the session itself.
     if (controller.data && !controller.seatless && !ownMember(controller.data, auth.user.id) && !controller.data.members.some(m => m.pending_claim_mine)) { stopControllerParty(); return; }
@@ -51,7 +52,7 @@ export function ControllerPartyCoordinator() {
     let code: string | null = null;
     try { code = localStorage.getItem(`controller_party:${auth.user.id}`); } catch { /* optional */ }
     if (code) void openControllerParty(auth.user.id, String(auth.user.user_metadata?.display_name ?? 'Player'), code, true, { resume: true }).catch(() => { /* lobby displays retry */ });
-  }, [auth.isLoading, auth.user, controller.data, controller.seatless, controller.removed, location.pathname, navigate]);
+  }, [webPlayer, auth.isLoading, auth.user, controller.data, controller.seatless, controller.removed, location.pathname, navigate]);
   // A removed device leaves the game screen once and shows the notice in the lobby route.
   useEffect(() => {
     const removal = controller.removed;
@@ -80,14 +81,14 @@ export function ControllerPartyCoordinator() {
     const data = controller.data;
     if (!data) { routedPhase.current = null; return; }
     if (getActivePartySession()?.playMode === 'local') return;
-    if (auth.isLoading || !auth.user || room.room?.roomCode !== data.party.code) return;
+    if ((!webPlayer && auth.isLoading) || !actor || room.room?.roomCode !== data.party.code) return;
     const invitation = controllerInvitationCode(location.pathname);
     if (invitation && invitation !== data.party.code.toUpperCase()) return;
     // "Wer bist du?" first; a joiner never gets pulled into a running game before it.
     if (controller.onboarding) return;
     // A planned scene decides the moment; routing waits for its "Los!".
     if (scene && scene.scene !== 'finale') return;
-    const isHost = data.party.host_user_id === auth.user?.id;
+    const isHost = data.party.host_user_id === actor;
     const active = room.room.participantIds.includes(room.myPlayerId);
     // The signed room state from the Host is immediate; the party poll is only the fallback.
     // The signed room state is fast, but only a match the SERVER started counts: a stale or
@@ -115,8 +116,8 @@ export function ControllerPartyCoordinator() {
     routedPhase.current = phase;
     retriedLobbyPhase.current = null;
     if (location.pathname + location.search !== path) navigate(path, { replace: true });
-  }, [controller.data, controller.onboarding, scene, goTick, room.room, room.myPlayerId, auth.isLoading, auth.user, navigate, location.pathname, location.search]);
-  const isHost = !!controller.data && controller.data.party.host_user_id === auth.user?.id;
+  }, [controller.data, controller.onboarding, scene, goTick, room.room, room.myPlayerId, auth.isLoading, actor, webPlayer, navigate, location.pathname, location.search]);
+  const isHost = !!controller.data && controller.data.party.host_user_id === actor;
   return <>
     {controller.data && <PartySceneLayer isHost={isHost} onGo={onSceneGo} />}
     <KickUndoSnackbar />

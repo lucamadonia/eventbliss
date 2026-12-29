@@ -25,7 +25,6 @@ interface Props {
   players: PartyPlayer[];
   /** The planned games from the first one on. */
   gameIds: string[];
-  tvActive: boolean;
   tvConnected: boolean;
   tvCode: string | null;
   onConnectTv: () => void;
@@ -53,7 +52,7 @@ const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
  * and only „Erstes Spiel starten“ runs the 3-2-1 into the first game.
  */
 export function PartyEveningScreen(props: Props) {
-  const { open, players, gameIds, tvActive, tvConnected, tvCode, onConnectTv, onBack } = props;
+  const { open, players, gameIds, tvConnected, tvCode, onConnectTv, onBack } = props;
   const { t } = useTranslation();
   const haptics = useHaptics();
   const reduced = !!useReducedMotion();
@@ -132,7 +131,7 @@ export function PartyEveningScreen(props: Props) {
                   <code data-testid="evening-tv-code" dir="ltr" className="font-game text-xl font-black tracking-[.15em] text-[#8ff5ff]">{tvCode}</code>
                 </div>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {!tvActive && <button type="button" onClick={onConnectTv} className={cn('min-h-11 rounded-xl border border-[#8ff5ff]/30 px-4 text-sm font-semibold text-[#8ff5ff]', focus)}>
+                  {!tvConnected && <button type="button" data-testid="evening-connect-tv" onClick={onConnectTv} className={cn('min-h-11 rounded-xl border border-[#8ff5ff]/30 px-4 text-sm font-semibold text-[#8ff5ff]', focus)}>
                     {t('nativeExtra.connectTV', 'Fernseher verbinden')}
                   </button>}
                   <button type="button" data-testid="evening-show-tv-lobby" onClick={props.onShowTvLobby}

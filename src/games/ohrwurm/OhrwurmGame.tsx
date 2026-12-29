@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useBackGuard } from '@/lib/back-guard';
-import { loadSnapshot, saveSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
+import { useSnapshotSlot, loadSnapshot, saveSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
 import { setReportContext } from '../ui/useReportContext';
 import { useTvPresence } from './useTvPresence';
 import { useInitialRoster } from '@/games/ui/useInitialRoster';
@@ -41,6 +41,7 @@ import { advanceOhrwurmTeamTurn, ohrwurmSeat } from './teams';
 // Haupt-Komponente
 // ===========================================================================
 export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {}) {
+  const slot = useSnapshotSlot('ohrwurm', !!online);
   const navigate = useNavigate();
   const haptics = useHaptics();
   const { i18n, t } = useTranslation();
@@ -733,19 +734,19 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
   useEffect(() => {
     if (isOnline || restoredRef.current) return;
     restoredRef.current = true;
-    const snap = loadSnapshot<Record<string, unknown>>('ohrwurm');
+    const snap = loadSnapshot<Record<string, unknown>>(slot);
     // Nur eine wirklich laufende Partie zurückholen — ein gespeichertes 'setup'
     // oder 'gameOver' hat keinen Wert.
     if (snap && snap.phase && snap.phase !== 'setup' && snap.phase !== 'gameOver') {
       applySnapshot(snap);
     }
-  }, [isOnline, applySnapshot]);
+  }, [slot, isOnline, applySnapshot]);
 
   useEffect(() => {
     if (isOnline) return;
-    if (phase === 'setup' || phase === 'gameOver') { clearSnapshot('ohrwurm'); return; }
+    if (phase === 'setup' || phase === 'gameOver') { clearSnapshot(slot); return; }
     if (!restoredRef.current) return; // vor der Wiederherstellung nichts überschreiben
-    saveSnapshot('ohrwurm', {
+    saveSnapshot(slot, {
       phase, participants, turn, song, placement, counter, counteringId, resolution,
       flipped, swapUsed, bonusClaimed, bonusDecided, winTarget, genre, winner,
       previewUrl, spotifyUri, listening, placeElapsedMs, tvConnected,
@@ -753,7 +754,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
       timeLeft: roundTimer.timeLeft,
       timerRunning: roundTimer.isRunning,
     });
-  }, [isOnline, phase, participants, turn, song, placement, counter, counteringId,
+  }, [slot, isOnline, phase, participants, turn, song, placement, counter, counteringId,
       resolution, flipped, swapUsed, bonusClaimed, bonusDecided, winTarget, genre,
       winner, previewUrl, spotifyUri, listening, placeElapsedMs, tvConnected, deck, roundTimer.timeLeft, roundTimer.isRunning]);
 
@@ -834,7 +835,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
       </div>
 
       {confirmExit && (
-        <LeaveDialog onStay={() => setConfirmExit(false)} onLeave={() => { clearSnapshot('ohrwurm'); setConfirmExit(false); navigate('/games'); }} />
+        <LeaveDialog onStay={() => setConfirmExit(false)} onLeave={() => { clearSnapshot(slot); setConfirmExit(false); navigate('/games'); }} />
       )}
       {spotifyStatus && <SpotifyStatusBar spotifyStatus={spotifyStatus} />}
 

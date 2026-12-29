@@ -38,6 +38,7 @@ try {
     assert.equal(view.inputs, 0, 'Web fallback must not offer browser controller joining');
     assert.equal(view.buttons, 0);
     assert.ok(view.text.includes('ABCDEF'));
+    assert.ok(view.links.some(link => link.href === '/scan-qr'), 'legacy code should offer a guest QR route');
     assert.ok(view.links.some(link => link.href === 'eventbliss://party/join/ABCDEF'));
     assert.ok(view.links.some(link => link.href.includes('apps.apple.com')));
     assert.ok(view.links.some(link => link.href.includes('play.google.com')));

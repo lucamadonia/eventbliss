@@ -1,4 +1,22 @@
 {
+  "partyShow": {
+    "savedGame": "Yarım kalan bir oyun var. Yeni oyun, kayıtlı oyunun yerini alır.",
+    "freshGame": "Yeni oyun",
+    "guestTitle": "Oyuna katıl!",
+    "guestHint": "Bir ad seç. Yerin bu parti boyunca geçerli.",
+    "removed": "Sunucu yerini kaldırdı.",
+    "scanAgain": "Güncel daveti tekrar tara.",
+    "mood": "Hangi havadasınız?",
+    "chill": "Rahat",
+    "action": "Aksiyon",
+    "think": "Bulmaca",
+    "forYou": "Grubunuz için",
+    "rematch": "Rövanş",
+    "groupSize": "{{count}} oyuncu için",
+    "add": "Listeye ekle",
+    "shuffle": "Karıştır",
+    "getReady": "Hazır olun"
+  },
   "ideaBoard": {
     "aiTitle": "Yapay Zeka Fikirleri",
     "aiSubtitle": "Etkinliğine uygun fikirler al.",
@@ -6713,7 +6731,7 @@
       "theChallenge": "Görev",
       "random": "Rastgele",
       "seconds": "Saniye",
-      "wrongAnswerHint": "Yanlış cevap = bomba daha hızlı tıklar",
+      "wrongAnswerHint": "Yanlış mı? Bomba sende kalır ve yeni bir soru gelir.",
       "noRepeat": "Tekrar yok!",
       "btnDone": "BAŞARDIM!",
       "btnDontKnow": "BİLMİYORUM",
@@ -7009,7 +7027,8 @@
         "umbrella": "Şemsiye"
       },
       "watchTurn": "İzle – birazdan sıra sende.",
-      "guessSeat": "{{name}} iğneyi yerleştiriyor"
+      "guessSeat": "{{name}} iğneyi yerleştiriyor",
+      "mapLoadError": "Harita yüklenemedi. Bağlantını kontrol et."
     },
     "impostor": {
       "title": "Sahtekar",
@@ -7474,14 +7493,14 @@
       "title": "Hızlı Kategori",
       "gameMode": "Oyun Modu",
       "categoryLabel": "Kategori",
-      "onlyWithLetter": "Yalnızca �{{letter}}� ile",
+      "onlyWithLetter": "Yalnızca “{{letter}}” ile",
       "go": "Başla!",
       "letterPrefix": "Harf: {{letter}}",
       "wordPlaceholder": "Kelime gir...",
       "submitWord": "Kelimeyi onayla",
       "saidVerbal": "Söylendi! (sözlü)",
       "duplicate": "Tekrar! Zaten söylendi.",
-      "wrongLetter": "�{{letter}}� ile başlamalı!",
+      "wrongLetter": "“{{letter}}” ile başlamalı!",
       "wordsHeard": "Söylenen kelimeler ({{count}})",
       "roundOf": "Tur {{round}} / {{maxRounds}}",
       "drink": "🍺 İç!",
@@ -7648,7 +7667,7 @@
     "thisorthat": {
       "modeTagPopular": "Popüler",
       "modeChaosLabel": "Kaos",
-      "modeChaosDesc": "Daha hızlı turlar + daha fazla kart.",
+      "modeChaosDesc": "Seçim başına 3 saniye, varsayılan 25 tur.",
       "roundIndicator": "Tur {{current}}/{{total}}",
       "yourChoice": "Senin seçimin",
       "waitingForOthers": "Diğerleri bekleniyor · {{voted}}/{{total}}",
@@ -8946,11 +8965,11 @@
       },
       "speed": {
         "name": "Hız",
-        "desc": "En hızlı yanıt kazanır — düşünmeye vakit yok!"
+        "desc": "Fitil her turda en fazla üç saniye kısalır."
       },
       "alle": {
-        "name": "Tüm modlar",
-        "desc": "Tüm kategorilerden ve quizden rastgele karışım"
+        "name": "Herkes sırayla",
+        "desc": "Pas geçmek bir, patlama iki ceza puanı getirir."
       }
     },
     "category": {
@@ -9395,10 +9414,10 @@
     "bomb": {
       "title": "Ticking Bomb",
       "tagline": "Answer questions before the bomb explodes — pure adrenaline!",
-      "step1": "The bomb ticks and gets passed to a player",
-      "step2": "Answer the question correctly before time runs out",
-      "step3": "Wrong answer or too slow? BOOM — you're out!",
-      "step4": "Last player standing wins the round",
+      "step1": "Görevi tamamla ve bombayı devret.",
+      "step2": "Patlama bir ceza puanı getirir.",
+      "step3": "Herkes sırayla · Pas geçmek bir, patlama iki ceza puanı getirir.",
+      "step4": "En az ceza puanı alan kazanır.",
       "tip": "Don't overthink it — the bomb waits for no one!"
     },
     "taboo": {
@@ -9490,10 +9509,10 @@
     "sharedquiz": {
       "title": "Shared Quiz",
       "tagline": "Team quiz battle — who knows more? Show what you've got!",
-      "step1": "A question is shown to all players at once",
-      "step2": "Everyone picks their answer — no conferring!",
-      "step3": "The correct answer is revealed",
-      "step4": "Most correct answers wins",
+      "step1": "Üç oyuncu birlikte oynar ve her turda rol değiştirir.",
+      "step2": "Üçlü modda biri soruyu, biri seçenekleri okur. Üçüncü oyuncu ipucuyla yanıtlar.",
+      "step3": "Zincir quiz · Sırayla yanıtlayın. Her doğru yanıt üçlünüze bir puan kazandırır. Üç kişi de yanıtlayana kadar yanıtlar gizli kalır.",
+      "step4": "Ya hep ya hiç · Üç kişi de doğru yanıtlamalı. Üçlünüz üç puan kazanır; aksi hâlde sıfır.",
       "tip": "Sometimes the most unlikely answer is the right one!"
     },
     "quickdraw": {
@@ -11584,5 +11603,67 @@
       "truth": "💬 Doğruluk",
       "dare": "🎯 Cesaret"
     }
+  },
+  "smartHost": {
+    "fullLink": "Yalnızca kod mu var? Hesap açmadan oynamak için davetin tam bağlantısını iste veya partinin QR kodunu tara.",
+    "connecting": "Bağlanıyor…",
+    "switchParty": "Parti değiştir ve oyna",
+    "joinNow": "Oyuna katıl",
+    "prepare": "Oyun gecesi planla",
+    "prepareHint": "Süreyi ve ortamı seç. Oyunları biz bulalım.",
+    "team": "Takım {{n}}",
+    "player": "Oyuncu {{n}}",
+    "checking": "Oyunlara bakılıyor…",
+    "noMatch": "Uygun bir plan yok",
+    "apply": "Planı seç · yaklaşık {{minutes}} dk",
+    "howMany": "Kaç kişisiniz?",
+    "liveCount": "Lobideki oyunculara göre",
+    "fewer": "Bir kişi azalt",
+    "more": "Bir kişi ekle",
+    "teams": "12 kişiden fazla mısınız? {{n}} takım kurup bir telefonu sırayla kullanın. Her takım birlikte karar verir. Çevrim içi odada en fazla 12 kişi oynayabilir.",
+    "howFeel": "Ne yapmak istersiniz?",
+    "laugh": "Bol kahkaha",
+    "quiz": "Bilgi yarışması",
+    "social": "Tanışma",
+    "compete": "Rekabet",
+    "family": "Ailece oyun",
+    "surprise": "Sürpriz",
+    "howLong": "Kaç dakikanız var?",
+    "minutes": "Dakika cinsinden süre",
+    "yourPlan": "Oyun geceniz",
+    "remix": "Karıştır",
+    "waiting": "İki kişi olduğunuzda oyun önereceğiz.",
+    "tryAgain": "Bu süreye herkese uygun bir oyun sığmıyor. Daha uzun bir süre veya başka bir ortam seçin.",
+    "limit": "Ücretsiz olarak üç oyun planlayabilirsiniz.",
+    "liveHint": "Telefon paylaşanlar dahil herkes katılabilir.",
+    "nextStep": "Sonraki adımda isimleri ve oyunları değiştirip isterseniz TV bağlayabilirsiniz.",
+    "gap": "“{{title}}” için {{n}} dk kaldı",
+    "checkCount": "{{n}} kişilik · Grubu kontrol et",
+    "tour": "Uygulama turu",
+    "partyTitle": "Oyun geceniz başladı",
+    "eventTitle": "Sıradaki kutlaman",
+    "question": "Bugün ne yapmak",
+    "today": "istiyorsun?",
+    "playing": "{{n}} kişi oynuyor",
+    "tv": "TV bağlı",
+    "lobby": "Parti lobisi",
+    "next": "Ardından {{game}}",
+    "upNext": "Sıradaki oyun",
+    "resume": "Devam et",
+    "now": "Bugün",
+    "tomorrow": "Yarın",
+    "days": "{{n}} gün kaldı",
+    "rsvp": "{{n}} kişiden {{yes}} kişi onayladı",
+    "confirmed": "Onaylar",
+    "openEvent": "Kutlamayı aç",
+    "play": "Birlikte oynayın",
+    "three": "Oyun geceniz için üç soru.",
+    "plan": "Oyun bul",
+    "join": "Partiye katıl",
+    "scan": "QR kodunu tara veya bağlantıyı yapıştır",
+    "create": "Kutlama planla",
+    "ideas": "Fikirleri keşfet",
+    "games": "Tüm oyunlar",
+    "eventsRetry": "Kutlamalar yüklenemedi. Tekrar dene"
   }
 }

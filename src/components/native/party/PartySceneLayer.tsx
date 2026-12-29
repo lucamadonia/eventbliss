@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfettiBurst } from '@/components/vfx/ConfettiBurst';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useTranslation } from 'react-i18next';
 import { NativeOverlayPortal } from '@/components/native/NativeOverlayPortal';
 import { useTVContext } from '@/contexts/TVBroadcastContext';
 import { gameRoomSession } from '@/games/multiplayer/useGameRoom';
@@ -9,9 +8,8 @@ import { serverClock } from '@/games/party/scene-clock';
 import { sceneLocalTime } from '@/games/party/scene-schedule';
 import { useScene } from '@/games/party/useScene';
 import { applyPartySceneMessage, getPartyScene, parsePartySceneMessage, sceneGoAt, subscribePartyScene, usePartyScene, type PartyScene } from '@/games/party/party-scene';
-import { SceneCountdown } from '@/games/ui/SceneCountdown';
+import { GameShowCountdown } from '@/games/ui/GameShowCountdown';
 import { confettiBurst, partyMotion } from '@/lib/party-motion';
-import { playableGames } from '@/lib/playable-games';
 
 interface Props {
   isHost: boolean;
@@ -75,21 +73,12 @@ export function PartySceneLayer({ isHost, onGo }: Props) {
 }
 
 function GameStartOverlay({ scene, onGo }: { scene: PartyScene; onGo: () => void }) {
-  const { t } = useTranslation();
   const reduced = !!useReducedMotion();
-  const game = playableGames.find(entry => entry.id === scene.data?.gameId);
   return (
     <motion.div data-testid="party-scene-overlay" data-scene-id={scene.sceneId}
       variants={partyMotion('scrimFade', reduced)} initial="initial" animate="animate" exit="exit"
       className="fixed inset-0 z-[150] bg-[#060810]/90 text-center text-white backdrop-blur-xl">
-      {/* The digit sits dead centre, exactly as on the TV (T05); the game sits above it. */}
-      <div className="absolute inset-x-0 top-[max(12%,env(safe-area-inset-top))] flex flex-col items-center gap-3 px-6">
-        {game && <img src={game.image} alt="" className="h-20 w-20 rounded-3xl object-cover shadow-[0_20px_60px_rgba(223,142,255,.35)]" />}
-        <p className="text-sm font-semibold uppercase tracking-[.25em] text-[#8ff5ff]">
-          {game ? t(game.nameKey) : t('partyPlay.scene.getReady', 'Gleich geht’s los')}
-        </p>
-      </div>
-      <SceneCountdown scene={scene} onGo={onGo} className="absolute inset-0" />
+      <GameShowCountdown scene={scene} onGo={onGo} />
     </motion.div>
   );
 }

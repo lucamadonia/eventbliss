@@ -3,7 +3,7 @@
  * Inactive: small 📺 icon button. Active: persistent mini-pill with code.
  * Expanded: full panel with code + instructions + copy link.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Tv, Copy, Check, X } from "lucide-react";
@@ -11,25 +11,24 @@ import { haptics } from "@/hooks/useHaptics";
 import { spring } from "@/lib/motion";
 import { getBaseUrl } from "@/lib/platform";
 import { TVRemote } from "@/components/native/party/TVRemote";
-import { getActivePartySession, subscribePartySession } from "@/hooks/usePartySession";
 
 interface Props {
   tvCode: string;
   isActive: boolean;
+  connected: boolean;
+  showPartyRemote: boolean;
   onActivate: () => void;
   showTrigger?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
 }
 
-export function TVConnectButton({ tvCode, isActive, onActivate, showTrigger = true, expanded: controlledExpanded, onExpandedChange }: Props) {
+export function TVConnectButton({ tvCode, isActive, connected, showPartyRemote, onActivate, showTrigger = true, expanded: controlledExpanded, onExpandedChange }: Props) {
   const { t, i18n } = useTranslation();
   const [localExpanded, setLocalExpanded] = useState(false);
   const expanded = controlledExpanded ?? localExpanded;
   const setExpanded = onExpandedChange ?? setLocalExpanded;
   const [copied, setCopied] = useState(false);
-  // Nur waehrend einer Party gibt es Erlebnis-Ansichten zu schalten.
-  const party = useSyncExternalStore(subscribePartySession, getActivePartySession, () => null);
 
   /**
    * Fokus-Fuehrung wie bei jedem Dialog: Beim Oeffnen springt der Fokus auf
@@ -86,7 +85,7 @@ export function TVConnectButton({ tvCode, isActive, onActivate, showTrigger = tr
   if (!showTrigger && !expanded) return null;
 
   return (
-    <div className="fixed bottom-24 left-4 z-30" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div className={expanded ? "fixed bottom-24 left-4 z-[180]" : "fixed bottom-24 left-4 z-30"} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <AnimatePresence mode="wait">
         {expanded ? (
           <motion.div
@@ -151,7 +150,7 @@ export function TVConnectButton({ tvCode, isActive, onActivate, showTrigger = tr
               wo man mitten im Abend den Zwischenstand zeigen will. Vorher gab
               es dafuer ueberhaupt keinen Weg vom Telefon aus.
             */}
-            {party?.isActive && (
+            {showPartyRemote && (
               <div className="mt-3 pt-3 border-t border-[#df8eff]/15">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">
                   {t("tv.remote.title")}
@@ -162,7 +161,7 @@ export function TVConnectButton({ tvCode, isActive, onActivate, showTrigger = tr
               </div>
             )}
           </motion.div>
-        ) : isActive ? (
+        ) : connected ? (
           /* Active: persistent mini-pill showing TV code */
           <motion.button
             key="active-pill"

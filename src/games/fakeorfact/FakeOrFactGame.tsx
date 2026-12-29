@@ -195,7 +195,13 @@ function FakeOrFactGameContent({ online }: { online?: OnlineGameProps } = {}) {
     playAgain: { allow: (sender) => phase === "gameOver" && sender === hostId, run: () => playAgain() },
   });
 
+  const answeredTurn = useRef<string | null>(null);
+  useEffect(() => { if (phase !== 'statement') answeredTurn.current = null; }, [phase]);
+
   function scoreAndAdvance(correct: boolean, answer: boolean | number | null = null) {
+    const key = turnToken + ':' + currentPlayer?.id;
+    if (phase !== 'statement' || !currentPlayer || answeredTurn.current === key) return;
+    answeredTurn.current = key;
     timer.pause();
     // Credit the seat whose turn it is (validated by the authority: own seat, a 🔁 guest after handover, or the sender).
     const seat = currentPlayer?.id ?? route.actingSeat() ?? '';

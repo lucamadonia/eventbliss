@@ -1,4 +1,5 @@
 import './expedition.css';
+import { MapLoading } from './MapLoading';
 import { usePausableTimeout } from '../engine/TimerSystem';
 import { appendOnlineGuess, publicGuessRound, settleGuessesAfterRemoval } from './online-guesses';
 import { fillMissingGuesses } from './guest-turns';
@@ -60,6 +61,7 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
   const [guesses, setGuesses] = useState<PlayerGuess[]>([]);
   const [pinPos, setPinPos] = useState<{ lat: number; lng: number } | null>(null);
   const [countdown, setCountdown] = useState(timerSeconds);
+  const [mapAttempt, setMapAttempt] = useState(0);
   const [guessMapReady, setGuessMapReady] = useState(false);
   const [allDoneGuesses, setAllDoneGuesses] = useState<PlayerGuess[]>([]);
   const [myGuessPlaced, setMyGuessPlaced] = useState(false);
@@ -271,7 +273,7 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
         {/* GUESSING */}
         {view === 'guessing' && (
           <div className="absolute inset-0">
-            <Map defaultCenter={{ lat: 20, lng: 10 }} defaultZoom={2} style={{ width: '100%', height: '100%' }} gestureHandling="greedy"
+            <Map key={mapAttempt} defaultCenter={{ lat: 20, lng: 10 }} defaultZoom={2} style={{ width: '100%', height: '100%' }} gestureHandling="greedy"
               renderingType={'RASTER' as google.maps.RenderingType} styles={GUESS_MAP_STYLE}
               onTilesLoaded={() => setGuessMapReady(true)}
               disableDefaultUI fullscreenControl={false} mapTypeControl={false} streetViewControl={false}>
@@ -280,7 +282,7 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
                 <Marker position={pinPos} label={{ text: currentPlayer.name.charAt(0), color: 'white', fontWeight: 'bold' }} />
               )}
             </Map>
-            {!guessMapReady && <div className="absolute inset-0 z-[5] flex items-center justify-center bg-[#14281f] text-white">{t('common.loading')}</div>}
+            {!guessMapReady && <MapLoading key={mapAttempt} retry={() => setMapAttempt(n => n + 1)} exit={onExit} />}
 
             {/* Overlays */}
             <div className="absolute top-4 left-4 z-[10]">

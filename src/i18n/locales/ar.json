@@ -1,4 +1,22 @@
 {
+  "partyShow": {
+    "savedGame": "لديك لعبة لم تنته بعد. بدء لعبة جديدة سيحل محل اللعبة المحفوظة.",
+    "freshGame": "لعبة جديدة",
+    "guestTitle": "انضم للعب!",
+    "guestHint": "اختر اسمًا فقط. مقعدك صالح لهذه الحفلة.",
+    "removed": "أزال المضيف مقعدك.",
+    "scanAgain": "امسح الدعوة الحالية مجددًا.",
+    "mood": "ما مزاجكم؟",
+    "chill": "استرخاء",
+    "action": "حماس",
+    "think": "تفكير",
+    "forYou": "لمجموعتكم",
+    "rematch": "جولة ثأر",
+    "groupSize": "لعدد {{count}} من اللاعبين",
+    "add": "أضف إلى القائمة",
+    "shuffle": "خلط",
+    "getReady": "استعدوا"
+  },
   "ideaBoard": {
     "aiTitle": "أفكار بالذكاء الاصطناعي",
     "aiSubtitle": "احصل على أفكار مناسبة لمناسبتك.",
@@ -6505,7 +6523,7 @@
       "theChallenge": "التحدي",
       "random": "عشوائي",
       "seconds": "ثوانٍ",
-      "wrongAnswerHint": "إجابة خاطئة = القنبلة تدق أسرع",
+      "wrongAnswerHint": "إجابة خاطئة؟ تبقى القنبلة معك وتحصل على سؤال جديد.",
       "noRepeat": "لا تكرار مسموح!",
       "btnDone": "أنجزت!",
       "btnDontKnow": "لا أعرف",
@@ -6801,7 +6819,8 @@
         "umbrella": "مظلة"
       },
       "watchTurn": "تابع – دورك بعد قليل.",
-      "guessSeat": "{{name}} يضع الدبوس"
+      "guessSeat": "{{name}} يضع الدبوس",
+      "mapLoadError": "تعذّر تحميل الخريطة. تحقّق من الاتصال."
     },
     "impostor": {
       "title": "المخادع",
@@ -7440,7 +7459,7 @@
     "thisorthat": {
       "modeTagPopular": "شائع",
       "modeChaosLabel": "فوضى",
-      "modeChaosDesc": "جولات أسرع + المزيد من البطاقات.",
+      "modeChaosDesc": "٣ ثوانٍ لكل اختيار و٢٥ جولة افتراضيًا.",
       "roundIndicator": "الجولة {{current}}/{{total}}",
       "yourChoice": "اختيارك",
       "waitingForOthers": "انتظار الآخرين · {{voted}}/{{total}}",
@@ -9073,10 +9092,10 @@
     "bomb": {
       "title": "Ticking Bomb",
       "tagline": "Answer questions before the bomb explodes — pure adrenaline!",
-      "step1": "The bomb ticks and gets passed to a player",
-      "step2": "Answer the question correctly before time runs out",
-      "step3": "Wrong answer or too slow? BOOM — you're out!",
-      "step4": "Last player standing wins the round",
+      "step1": "أنجز التحدي ومرّر القنبلة.",
+      "step2": "الانفجار يكلّف نقطة جزاء واحدة.",
+      "step3": "الجميع بالدور · التخطي يكلّف نقطة جزاء والانفجار نقطتين.",
+      "step4": "يفوز من لديه أقل عدد من نقاط الجزاء.",
       "tip": "Don't overthink it — the bomb waits for no one!"
     },
     "taboo": {
@@ -9168,10 +9187,10 @@
     "sharedquiz": {
       "title": "Shared Quiz",
       "tagline": "Team quiz battle — who knows more? Show what you've got!",
-      "step1": "A question is shown to all players at once",
-      "step2": "Everyone picks their answer — no conferring!",
-      "step3": "The correct answer is revealed",
-      "step4": "Most correct answers wins",
+      "step1": "يتعاون ثلاثة لاعبين ويتبادلون الأدوار في كل جولة.",
+      "step2": "في النمط الثلاثي يقرأ الأول السؤال والثاني الخيارات ويجيب الثالث بمساعدة التلميح.",
+      "step3": "أسئلة متسلسلة · أجيبوا بالتتابع. كل إجابة صحيحة تمنح فريقكم الثلاثي نقطة. تبقى الإجابات مخفية حتى يجيب الثلاثة.",
+      "step4": "الكل أو لا شيء · يجب أن يجيب الثلاثة بشكل صحيح. يحصل فريقكم على ثلاث نقاط، وإلا فصفر.",
       "tip": "Sometimes the most unlikely answer is the right one!"
     },
     "quickdraw": {
@@ -9313,11 +9332,11 @@
       },
       "speed": {
         "name": "سرعة",
-        "desc": "أسرع إجابة تفوز — لا وقت للتفكير!"
+        "desc": "يقصر زمن الفتيل حتى ثلاث ثوانٍ في كل جولة."
       },
       "alle": {
-        "name": "كل الأوضاع",
-        "desc": "مزيج عشوائي من كل الفئات والأسئلة"
+        "name": "الجميع بالدور",
+        "desc": "التخطي يكلّف نقطة جزاء والانفجار نقطتين."
       }
     },
     "category": {
@@ -11712,5 +11731,67 @@
       "truth": "💬 صراحة",
       "dare": "🎯 جرأة"
     }
+  },
+  "smartHost": {
+    "fullLink": "لديك الرمز فقط؟ اطلب رابط الدعوة الكامل من المضيف أو امسح رمز الحفلة للعب دون حساب.",
+    "connecting": "جارٍ الاتصال…",
+    "switchParty": "غيّر الحفلة والعب",
+    "joinNow": "انضم للعب",
+    "prepare": "خطّط لأمسية ألعاب",
+    "prepareHint": "اختروا الوقت والأجواء وسنجد الألعاب المناسبة.",
+    "team": "الفريق {{n}}",
+    "player": "اللاعب {{n}}",
+    "checking": "جارٍ البحث عن ألعاب…",
+    "noMatch": "لا توجد خطة مناسبة بعد",
+    "apply": "اعتماد الخطة · نحو {{minutes}} دقيقة",
+    "howMany": "كم عددكم؟",
+    "liveCount": "حسب الموجودين في الغرفة",
+    "fewer": "إنقاص شخص واحد",
+    "more": "إضافة شخص واحد",
+    "teams": "أكثر من 12 شخصًا؟ انقسموا إلى {{n}} فرق وتناوبوا على هاتف واحد. يتخذ كل فريق قراره معًا. الحد الأقصى عبر الإنترنت 12 مقعدًا.",
+    "howFeel": "ما الأجواء التي تحبونها؟",
+    "laugh": "ضحك ومرح",
+    "quiz": "اختبار معلومات",
+    "social": "تعارف",
+    "compete": "منافسة",
+    "family": "مع العائلة",
+    "surprise": "مفاجأة",
+    "howLong": "كم دقيقة لديكم؟",
+    "minutes": "المدة بالدقائق",
+    "yourPlan": "أمسية الألعاب",
+    "remix": "تبديل الألعاب",
+    "waiting": "سنقترح ألعابًا عندما ينضم شخصان على الأقل.",
+    "tryAgain": "لا توجد لعبة تناسب الجميع في هذا الوقت. اختاروا وقتًا أطول أو أجواء أخرى.",
+    "limit": "يمكنكم اختيار ثلاث ألعاب مجانًا كحد أقصى.",
+    "liveHint": "يمكن للجميع اللعب حتى عند مشاركة الهاتف.",
+    "nextStep": "يمكنكم في الخطوة التالية تعديل الأسماء والألعاب وربط التلفاز إن أردتم.",
+    "gap": "بقيت {{n}} دقيقة حتى «{{title}}»",
+    "checkCount": "العدد {{n}} · راجع المجموعة",
+    "tour": "جولة في التطبيق",
+    "partyTitle": "أمسية الألعاب مستمرة",
+    "eventTitle": "حفلتك القادمة",
+    "question": "ما خطتك",
+    "today": "اليوم؟",
+    "playing": "عدد المشاركين {{n}}",
+    "tv": "التلفاز متصل",
+    "lobby": "غرفة الحفلة",
+    "next": "ثم {{game}}",
+    "upNext": "اللعبة التالية",
+    "resume": "متابعة اللعب",
+    "now": "اليوم",
+    "tomorrow": "غدًا",
+    "days": "بقي {{n}} يومًا",
+    "rsvp": "أكّد {{yes}} من أصل {{n}} الحضور",
+    "confirmed": "تأكيدات الحضور",
+    "openEvent": "عرض الحفلة",
+    "play": "العبوا معًا",
+    "three": "ثلاثة أسئلة لأمسية الألعاب.",
+    "plan": "اقتراح ألعاب",
+    "join": "انضم إلى حفلة",
+    "scan": "امسح رمز QR أو الصق الرابط",
+    "create": "خطّط لحفلة",
+    "ideas": "اكتشف أفكارًا",
+    "games": "كل الألعاب",
+    "eventsRetry": "تعذّر تحميل الحفلات. أعد المحاولة"
   }
 }

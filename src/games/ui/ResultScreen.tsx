@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, Crown, Flame, PartyPopper, Play, Sparkles } fr
 
 import { ConfettiBurst } from "@/components/vfx/ConfettiBurst";
 import { haptics } from "@/hooks/useHaptics";
-import { isPartySessionActive } from "@/hooks/usePartySession";
+import { useGamePartySession } from "./useGamePartySession";
 import TVPartyPodium from "@/games/tv/components/TVPartyPodium";
 import type { PartyStanding } from "@/games/tv/party-types";
 import { getPlayerColor } from "./PlayerAvatars";
@@ -69,7 +69,7 @@ export function ResultScreen({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const reduce = !!useReducedMotion();
-  const partyActive = isPartySessionActive();
+  const partyActive = !!useGamePartySession();
   const theme = RESULT_THEMES[gameId ?? ""] ?? (gameId ? { ...getGameTheme(gameId), warm: '#efd298' } : DEFAULT_THEME);
 
   const sorted = useMemo(() => rankPlayers(players), [players]);

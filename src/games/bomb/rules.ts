@@ -14,3 +14,10 @@ export function publicBombState<T extends { phase: string; currentQuiz: { correc
 export function bombRanks(penalties: readonly number[]): number[] {
   return penalties.map(p => penalties.filter(other => other < p).length + 1);
 }
+
+/** A hidden fuse still shortens in Speed. Other modes ignore past speed rounds. */
+export function speedFuseRange(state: { randomTimer: boolean; mode: string; timerMin: number; timerMax: number }, reductionMs: number) {
+  const min = state.randomTimer ? 15 : state.timerMin;
+  const max = state.randomTimer ? 90 : state.timerMax;
+  return state.mode === 'speed' ? speedFuseMs(min, max, reductionMs) : { min: min * 1000, max: max * 1000 };
+}

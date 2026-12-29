@@ -10,6 +10,10 @@ import {
 } from '@/games/party/controller-session';
 import { needsClientUpdate } from '@/games/party/controller-api';
 import { controllerErrorCode, describeControllerError } from '@/games/party/controller-errors';
+import { replayList } from '@/games/party/party-picks';
+import { setControllerPlaylist, startControllerGame, getControllerState } from '@/games/party/controller-session';
+import { useHiddenGames } from '@/hooks/useHiddenGames';
+import { visibleGames } from '@/lib/app-switches';
 import { playableGames } from '@/lib/playable-games';
 import { isNative } from '@/lib/platform';
 import { usePartySession } from '@/hooks/usePartySession';
@@ -56,6 +60,14 @@ export default function ControllerPartyLobby() {
   const [switchDevice, setSwitchDevice] = useState<string | null>(null);
   const [importingLocal, setImportingLocal] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const picker = useRef<HTMLDetailsElement>(null);
+  const openGamePicker = () => {
+    const panel = picker.current;
+    if (!panel) return;
+    panel.open = true;
+    panel.querySelector('summary')?.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start' });
+  };
   const attempted = useRef('');
   const attemptedUpgrade = useRef('');
   const switching = useRef(false);
@@ -92,6 +104,22 @@ export default function ControllerPartyLobby() {
     && data.party.current_game_id === room.room.gameId && (inMatch || isHost)
     ? `/games/${room.room.gameId}?room=${data.party.code}&party=true` : null;
   const myReady = !!room.players.find(p => p.id === room.myPlayerId)?.isReady;
+  const hidden = useHiddenGames();
+  const replay = data && isHost && !notReady.length && room.connection === 'connected' && !controller.busy
+    ? replayList(data, visibleGames(playableGames, hidden)) : null;
+  const rematch = replay && data ? () => {
+    const run = async () => {
+      if (getControllerState().busy) return;
+      const title = replay[nextIndex];
+      setFinaleSeen(nextIndex);
+      if (replay !== playlist) await setControllerPlaylist(replay);
+      const live = getControllerState().data;
+      if (live?.party.id !== data.party.id || live.party.status !== 'lobby'
+        || live.results.length !== nextIndex || live.party.playlist[nextIndex] !== title) return;
+      await startControllerGame(title, { rematch: true });
+    };
+    void run().catch(() => { /* the lobby displays any server error */ });
+  } : undefined;
   const next = useNextGame(data, notReady, room.connection === 'connected');
   const minPlayers = Math.max(2, next.game?.minPlayers ?? 2);
   // A ready player is told who the room still waits for (with faces), not just a count.
@@ -205,7 +233,7 @@ export default function ControllerPartyLobby() {
 
   return shell(<>
     {data ? <PartyLobbyHeader members={roster} readyIds={readyIds} gamesPlanned={playlist.length}
-      firstGameReady={data.party.status === 'lobby' && playlist.length > 0 && nextIndex === 0} plannedMinutes={estimateSetlistMinutes(playlist, roster.length)} tvConnected={!!tv?.isActive}
+      firstGameReady={data.party.status === 'lobby' && playlist.length > 0 && nextIndex === 0} plannedMinutes={estimateSetlistMinutes(playlist, roster.length)} tvConnected={!!tv?.hasViewer}
       hostColor={data.members.find(m => m.is_host)?.color ?? '#df8eff'} onBack={() => setConfirmLeave(true)}
       runningGame={playing ? t(playableGames.find(game => game.id === data.party.current_game_id)?.nameKey ?? data.party.current_game_id ?? '') : null}
       now={waitingFor.length > 0 && <WaitingFor members={waitingFor} />} />
@@ -243,20 +271,23 @@ export default function ControllerPartyLobby() {
       </section>}
       {data.party.status === 'lobby' && <NextGameCard next={next} role={isHost ? 'host' : 'player'}
         sitOutIds={data.members.filter(m => !m.banned && m.controlled_by != null).map(m => m.player_id)} />}
+      {rematch && <button type="button" className="show-rematch" data-testid="lobby-rematch" onClick={rematch}>
+        {t('partyShow.rematch')} · {t(playableGames.find(g => g.id === replay?.[nextIndex])?.nameKey ?? '')}
+      </button>}
       {/* Progressive disclosure: big invitation while people still join, a chip once everyone is in or a game runs. */}
-      {!ended && <PartyInviteCard code={data.party.code} compact={playing || (nextIndex > 0 && notReady.length === 0 && roster.length >= minPlayers)} />}
-      {isHost && !tv?.isActive && <PartyTvTile connected={false} onPair={() => tv?.openConnection()} />}
+      {!ended && <PartyInviteCard code={data.party.code} token={data.party.web_invite} compact={playing || (nextIndex > 0 && notReady.length === 0 && roster.length >= minPlayers)} />}
+      {isHost && !tv?.hasViewer && <PartyTvTile connected={false} onPair={() => tv?.openConnection()} />}
       <PartyRoster data={data} myUserId={auth.user.id} presence={room.players} participantIds={room.room?.participantIds ?? []} busy={controller.busy} />
 
-      {isHost && data.party.status === 'lobby' && <ControllerPlaylistPanel data={data} busy={controller.busy} />}
+      {isHost && data.party.status === 'lobby' && <ControllerPlaylistPanel pickerRef={picker} data={data} busy={controller.busy} />}
       {party.session && data.results.length > 0 && <details className="rounded-2xl border border-white/10 p-4"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('nativeExtra.partyLobby.overallScore')}</summary><PartyStandingsList standings={derivePartyStandings(party.session.players, party.session.gameHistory)} /></details>}
-      {party.session && nextIndex > finaleSeen && playlist.length > 0 && nextIndex >= playlist.length && <PartyFinaleOverlay open standings={derivePartyStandings(party.session.players, party.session.gameHistory)} history={party.session.gameHistory.map(entry => ({ ...entry, gameName: t(playableGames.find(game => game.id === entry.gameId)?.nameKey ?? entry.gameName) }))} gamesPlayed={nextIndex} playerCount={roster.length} onDone={() => setFinaleSeen(nextIndex)} />}
+      {party.session && nextIndex > finaleSeen && playlist.length > 0 && nextIndex >= playlist.length && <PartyFinaleOverlay open standings={derivePartyStandings(party.session.players, party.session.gameHistory)} history={party.session.gameHistory.map(entry => ({ ...entry, gameName: t(playableGames.find(game => game.id === entry.gameId)?.nameKey ?? entry.gameName) }))} gamesPlayed={nextIndex} playerCount={roster.length} onRematch={rematch} onDone={() => setFinaleSeen(nextIndex)} />}
       <button data-testid={isHost ? 'end-party' : 'leave-party'} disabled={controller.busy}
         className="mx-auto block min-h-11 rounded-full px-4 text-sm font-semibold text-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ff5ff] active:bg-white/5 disabled:opacity-40"
         onClick={() => setConfirmLeave(true)}>{t(isHost ? 'partyControllers.end' : 'partyControllers.leave')}</button>
       {data.party.status === 'lobby' && (isHost || me) && <PartyBottomBarSpacer />}
       {/* NOW-first: the one action for this person, always in the thumb zone. */}
-      {data.party.status === 'lobby' && isHost && <HostStartBar next={next} busy={controller.busy} firstGame={playlist.length > 0 && nextIndex === 0} />}
+      {data.party.status === 'lobby' && isHost && <HostStartBar onPick={!playlist[nextIndex] && playlist.length < 30 ? openGamePicker : undefined} next={next} busy={controller.busy} firstGame={playlist.length > 0 && nextIndex === 0} />}
       {data.party.status === 'lobby' && !isHost && me && <PartyReadyBar ready={myReady} color={me.color} onToggle={ready => room.setReady(ready)} />}
     </>}
     <PartyConfirmSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} danger={isHost} busy={controller.busy}

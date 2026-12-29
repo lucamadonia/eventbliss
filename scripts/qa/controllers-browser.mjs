@@ -120,8 +120,8 @@ try{
      }else if(game==='this-or-that'){
        if(s.phase==='voting'){
          for(const c of clients.slice(moderator?1:0)){
-           const enabled=await c.page.evaluate(()=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&/^A\b/.test(b.innerText.trim())));
-           if(enabled){await click(c.page,'^A\\b');actions++;}
+           const choice = await c.page.$('[data-testid="duel-choice-A"]:enabled');
+           if (choice) { await choice.click(); actions++; }
          }
        }else if(s.phase==='reveal'){await click(host.page,'^(next|game over)');}else await pause(150);
      }else{

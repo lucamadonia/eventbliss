@@ -29,9 +29,26 @@ export async function advanceHandover(host, before) {
 
 /** Host-side setup screen: minimum rounds, then "Start game". Returns false if no setup screen appeared. */
 export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', mode } = {}) {
+  if (game === 'brew') {
+    // The lobby and the setup can briefly contain a start button at the same time.
+    await host.page.waitForSelector('[data-testid="brew-start"]:enabled', {visible:true,timeout});
+    await host.click('brew-start');
+    await host.page.waitForSelector('[data-testid="brew-playing"]', { timeout });
+    return true;
+  }
+  if (['emoji-raten', 'category', 'taboo', 'fake-or-fact', 'this-or-that', 'wo-ist-was', 'drueck-das-wort'].includes(game)) {
+    await host.page.waitForSelector('input[type=range]', { visible:true, timeout });
+  }
+  if (game === 'bomb' && rounds === 'min') {
+    await host.page.waitForSelector('input[type=range]', { visible:true, timeout });
+    for (const range of await host.page.$$('input[type=range]')) {
+      await range.focus(); await host.page.keyboard.press('Home');
+    }
+    await host.clickText('^(start game|spiel starten)', 8000);
+    return true;
+  }
   if (game === 'headup') {
-    await host.page.waitForFunction(() => !!document.querySelector('button[aria-pressed]'), { timeout: 8000 });
-    await host.page.evaluate(() => document.querySelector('button[aria-pressed]')?.click());
+    await host.clickText('^(animals|tiere)', 12000);
   }
   if (game === 'flaschendrehen') {
     await host.clickText('^(questions only|nur fragen)', 8000);
@@ -39,7 +56,7 @@ export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', m
   }
   // Generic labels plus the game's own translated start label (e.g. closeenough "Losraten").
   const own = await host.page.evaluate(id => { const k = `games.${id.replace(/-/g, '')}.start`; const v = window.qaT?.(k); return v && v !== k ? v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : null; }, game).catch(() => null);
-  const startRe = `^(start game|start|los geht|spiel starten${own ? `|${own}` : ''})`;
+  const startRe = `^(start game|start|los geht|curtain up|spiel starten${own ? `|${own}` : ''})`;
   const ok = await host.page.waitForFunction(re => [...document.querySelectorAll('button')].some(b => new RegExp(re, 'i').test(b.innerText.trim()) && !b.disabled) || document.querySelector('input[type=range]'), { timeout, polling: 200 }, startRe).then(() => true, () => false);
   if (!ok) return false;
   if (game === 'ohrwurm') {
@@ -49,7 +66,11 @@ export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', m
   if (mode) await host.clickText(`^${mode}`, 5000); // game mode tile, e.g. this-or-that "Speed" (F12)
   // Who Am I defaults to twenty questions per seat; five keeps the complete
   // four-player result inside the guest-run budget while exercising every turn.
-  if (game === 'wer-bin-ich') await host.page.select('select', '5');
+  if (game === 'wer-bin-ich') {
+    await host.page.waitForSelector('select', { visible: true, timeout });
+    await host.page.select('select', '5');
+  }
+  if (game === 'hitbuzzer') await host.clickText('^10$', 1500);
   const ranges = await host.page.$$('input[type=range]');
   // Rounds slider is the last range: Home = shortest match, End = longest (kick tests need time).
   if (ranges.length) { await ranges.at(-1).focus(); await host.page.keyboard.press(rounds === 'max' ? 'End' : 'Home'); }
@@ -59,10 +80,6 @@ export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', m
   if (game === 'category' && ranges.length > 1) { await ranges[0].focus(); await host.page.keyboard.press('Home'); }
   if (game === 'fake-or-fact' && ranges.length > 1) { await ranges[0].focus(); await host.page.keyboard.press('End'); }
   await host.clickText(startRe, 8000);
-  if (game === 'brew') {
-    // Repeated setup clicks re-deal the deck before the first phase paints.
-    await host.page.waitForSelector('[data-testid="brew-playing"]', { timeout: 15000 });
-  }
   return true;
 }
 
@@ -72,7 +89,7 @@ const SPECIFIC = ['this-or-that', 'fake-or-fact', 'flaschendrehen', 'hochstapler
 /** Wer bin ich: finish the covered assignment chain, then make one guess per seat. */
 async function whoamiStep(host, all) {
   let acted = 0;
-  if (await clickId(host.page, 'whoami-assign-seen')) acted++;
+  for (const d of all) if (await clickId(d.page, 'whoami-assign-seen')) acted++;
   if (await clickId(host.page, 'whoami-assign-start')) acted++;
   for (const d of all) {
     if (await clickId(d.page, 'whoami-guess-now')) acted++;
@@ -138,8 +155,8 @@ export async function playMatch(h, host, game, devices, { before, budgetMs = 120
       if (s.phase === 'statement') { const c = current(s.currentPlayerIdx); if (c && await clickRe(c.page, '^(true|wahr)$')) actions++; }
       else if (s.phase === 'reveal') await clickRe(host.page, '^(continue|weiter)');
     } else if (game === 'this-or-that') {
-      if (s.phase === 'voting') { for (const c of all()) if (await clickRe(c.page, '^A\\b')) actions++; }
-      else if (s.phase === 'reveal') await clickRe(host.page, '^(next|weiter|game over|spiel beenden|spiel vorbei)');
+      if (s.phase === 'voting') { for (const c of all()) if (await clickId(c.page, 'duel-choice-A')) actions++; }
+      else if (s.phase === 'reveal') await clickId(host.page, 'duel-next');
     } else {
       if (s.phase === 'spinning' && !s.isSpinning) await clickRe(host.page, '^(spin|drehen)');
       else if (s.phase === 'card') { const c = current(s.selectedIdx) ?? host; if (await clickRe(c.page, '^(accept|annehmen|done|erledigt)')) actions++; }

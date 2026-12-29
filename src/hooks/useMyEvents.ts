@@ -15,6 +15,7 @@ export interface EventWithParticipants {
   archived_at: string | null;
   deleted_at: string | null;
   participant_count: number;
+  confirmed_count?: number;
   is_organizer: boolean;
 }
 
@@ -57,7 +58,7 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
     const eventMap = new Map<string, EventWithParticipants>();
 
     participantEvents?.forEach((p) => {
-      const event = p.events as any;
+      const event = p.events;
       if (event) {
         eventMap.set(event.id, {
           ...event,
@@ -89,15 +90,18 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
     if (eventIds.length > 0) {
       const { data: counts } = await supabase
         .from("participants")
-        .select("event_id")
+        .select("event_id, status")
         .in("event_id", eventIds);
 
       const countMap = new Map<string, number>();
+      const confirmed = new Map<string, number>();
       counts?.forEach((c) => {
+        if (c.status === "confirmed") confirmed.set(c.event_id, (confirmed.get(c.event_id) || 0) + 1);
         countMap.set(c.event_id, (countMap.get(c.event_id) || 0) + 1);
       });
 
       eventMap.forEach((event, id) => {
+        if (counts) event.confirmed_count = confirmed.get(id) || 0;
         event.participant_count = countMap.get(id) || 0;
       });
     }

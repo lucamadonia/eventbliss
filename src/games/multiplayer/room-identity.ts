@@ -101,7 +101,9 @@ export async function claimTabIdentity(storage?: Storage): Promise<RoomIdentity>
 export function identityStorage(accountId: string | null): Storage | undefined {
   try {
     if (!accountId) return sessionStorage;
+    // Invite-only seats expire with their tab, including the matching room identity.
+    const storage = accountId.startsWith('browser:') ? sessionStorage : localStorage;
     const prefix = `eventbliss_account_${accountId}:`;
-    return { getItem: key => localStorage.getItem(prefix + key), setItem: (key, value) => localStorage.setItem(prefix + key, value), removeItem: key => localStorage.removeItem(prefix + key) } as Storage;
+    return { getItem: key => storage.getItem(prefix + key), setItem: (key, value) => storage.setItem(prefix + key, value), removeItem: key => storage.removeItem(prefix + key) } as Storage;
   } catch { return undefined; /* SSR/private browsing */ }
 }

@@ -21,7 +21,7 @@ import { getPlayerColor } from '../ui/PlayerAvatars';
 import { ResultScreen } from '../ui/ResultScreen';
 import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useBackGuard } from '@/lib/back-guard';
-import { saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
+import { useSnapshotSlot, saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
 import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
 import { PixelCanvas } from './PixelCanvas';
@@ -48,6 +48,7 @@ function shuffle<T>(a: T[]): T[] {
 }
 
 export default function PixeljagdGame({ online }: { online?: OnlineGameProps } = {}) {
+  const slot = useSnapshotSlot('pixeljagd', !!online);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
@@ -335,7 +336,7 @@ export default function PixeljagdGame({ online }: { online?: OnlineGameProps } =
   useEffect(() => {
     if (isOnline || restoredRef.current) return;
     restoredRef.current = true;
-    const s = loadSnapshot<Record<string, unknown>>('pixeljagd');
+    const s = loadSnapshot<Record<string, unknown>>(slot);
     if (s && s.phase && s.phase !== 'setup' && s.phase !== 'gameOver') {
       setPhase(s.phase as Phase);
       setPlayers(s.players as Player[]);
@@ -353,15 +354,15 @@ export default function PixeljagdGame({ online }: { online?: OnlineGameProps } =
       setWinnerId(checkpoint.winnerId);
       setSolutionShown(checkpoint.solutionShown);
     }
-  }, [isOnline]);
+  }, [slot, isOnline]);
 
   useEffect(() => {
     if (isOnline) return;
-    if (phase === 'setup' || phase === 'gameOver') { clearSnapshot('pixeljagd'); return; }
+    if (phase === 'setup' || phase === 'gameOver') { clearSnapshot(slot); return; }
     if (!restoredRef.current) return;
-    saveSnapshot('pixeljagd', { phase, players, round, totalRounds, puzzle, mode, answerMode, categories, deck,
+    saveSnapshot(slot, { phase, players, round, totalRounds, puzzle, mode, answerMode, categories, deck,
       timeLeft: roundTimer.timeLeft, buzzedBy, frozenPoints, winnerId, solutionShown });
-  }, [isOnline, phase, players, round, totalRounds, puzzle, mode, answerMode, categories, deck,
+  }, [slot, isOnline, phase, players, round, totalRounds, puzzle, mode, answerMode, categories, deck,
     roundTimer.timeLeft, buzzedBy, frozenPoints, winnerId, solutionShown]);
 
   // Zurück abfangen (der native Button liegt über allem).
@@ -417,7 +418,7 @@ export default function PixeljagdGame({ online }: { online?: OnlineGameProps } =
         players={sorted.map((p) => ({ name: p.name, score: p.score, streak: 0 }))}
         gameTitle={t('games.pixeljagd.title')}
         onPlayAgain={() => act('again', {}, () => rematchRef.current())}
-        onBackToHub={() => { clearSnapshot('pixeljagd'); navigate('/games'); }}
+        onBackToHub={() => { clearSnapshot(slot); navigate('/games'); }}
         totalRounds={totalRounds}
         gameId="pixeljagd"
       />
@@ -511,7 +512,7 @@ export default function PixeljagdGame({ online }: { online?: OnlineGameProps } =
 
       {confirmExit && (
         <ExitDialog onStay={() => setConfirmExit(false)}
-          onLeave={() => { clearSnapshot('pixeljagd'); setConfirmExit(false); navigate('/games'); }} />
+          onLeave={() => { clearSnapshot(slot); setConfirmExit(false); navigate('/games'); }} />
       )}
     </div>
   );

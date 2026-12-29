@@ -1,4 +1,22 @@
 {
+  "partyShow": {
+    "savedGame": "You have an unfinished game. Starting a new game replaces your save.",
+    "freshGame": "New game",
+    "guestTitle": "Join the fun",
+    "guestHint": "Just pick a name. Your seat lasts for this party.",
+    "removed": "The host removed your seat.",
+    "scanAgain": "Scan the current invitation again.",
+    "mood": "What’s your mood?",
+    "chill": "Chill",
+    "action": "Action",
+    "think": "Think",
+    "forYou": "For your group",
+    "rematch": "Rematch",
+    "groupSize": "For {{count}} players",
+    "add": "Add to playlist",
+    "shuffle": "Shuffle",
+    "getReady": "Get ready"
+  },
   "ideaBoard": {
     "aiTitle": "AI Ideas",
     "aiSubtitle": "Get ideas tailored to your event.",
@@ -6703,7 +6721,7 @@
       "theChallenge": "The Challenge",
       "random": "Random",
       "seconds": "Seconds",
-      "wrongAnswerHint": "Wrong answer = bomb ticks faster",
+      "wrongAnswerHint": "Wrong? Keep the bomb and try a new question.",
       "noRepeat": "No repeats allowed!",
       "btnDone": "DONE!",
       "btnDontKnow": "DON'T KNOW",
@@ -6999,7 +7017,8 @@
         "umbrella": "Umbrella"
       },
       "watchTurn": "Watch along – you're up next.",
-      "guessSeat": "{{name}} is dropping the pin"
+      "guessSeat": "{{name}} is dropping the pin",
+      "mapLoadError": "The map could not load. Check your connection."
     },
     "impostor": {
       "title": "Impostor",
@@ -7464,14 +7483,14 @@
       "title": "Speed Category",
       "gameMode": "Game Mode",
       "categoryLabel": "Category",
-      "onlyWithLetter": "Only with �{{letter}}�",
+      "onlyWithLetter": "Only with “{{letter}}”",
       "go": "Go!",
       "letterPrefix": "Letter: {{letter}}",
       "wordPlaceholder": "Enter word...",
       "submitWord": "Submit word",
       "saidVerbal": "Said! (verbal)",
       "duplicate": "Duplicate! Already said.",
-      "wrongLetter": "Must start with �{{letter}}�!",
+      "wrongLetter": "Must start with “{{letter}}”!",
       "wordsHeard": "Words said ({{count}})",
       "roundOf": "Round {{round}} / {{maxRounds}}",
       "drink": "🍺 Drink!",
@@ -7638,7 +7657,7 @@
     "thisorthat": {
       "modeTagPopular": "Popular",
       "modeChaosLabel": "Chaos",
-      "modeChaosDesc": "Faster rounds + more cards.",
+      "modeChaosDesc": "3 seconds per choice, 25 rounds by default.",
       "roundIndicator": "Round {{current}}/{{total}}",
       "yourChoice": "Your choice",
       "waitingForOthers": "Waiting for others · {{voted}}/{{total}}",
@@ -8872,11 +8891,11 @@
       },
       "speed": {
         "name": "Speed",
-        "desc": "Fastest answer wins — no time to think!"
+        "desc": "The fuse shortens by up to three seconds each round."
       },
       "alle": {
-        "name": "All Modes",
-        "desc": "Random mix of all categories and quiz"
+        "name": "Everyone in turn",
+        "desc": "Passing costs one penalty point. An explosion costs two."
       }
     },
     "category": {
@@ -9321,10 +9340,10 @@
     "bomb": {
       "title": "Ticking Bomb",
       "tagline": "Answer questions before the bomb explodes — pure adrenaline!",
-      "step1": "The bomb ticks and gets passed to a player",
-      "step2": "Answer the question correctly before time runs out",
-      "step3": "Wrong answer or too slow? BOOM — you're out!",
-      "step4": "Last player standing wins the round",
+      "step1": "Solve the challenge and pass the bomb.",
+      "step2": "An explosion costs one penalty point.",
+      "step3": "Everyone in turn · Passing costs one penalty point. An explosion costs two.",
+      "step4": "The fewest penalty points wins.",
       "tip": "Don't overthink it — the bomb waits for no one!"
     },
     "taboo": {
@@ -9416,10 +9435,10 @@
     "sharedquiz": {
       "title": "Shared Quiz",
       "tagline": "Team quiz battle — who knows more? Show what you've got!",
-      "step1": "A question is shown to all players at once",
-      "step2": "Everyone picks their answer — no conferring!",
-      "step3": "The correct answer is revealed",
-      "step4": "Most correct answers wins",
+      "step1": "Three players work together and rotate roles each round.",
+      "step2": "In Trio, one reads the question and another reads the choices. The third uses the hint to answer.",
+      "step3": "Chain Quiz · Answer in sequence. Each correct answer earns one point for your trio. Answers stay hidden until all three submit.",
+      "step4": "All or Nothing · All three must answer correctly. Your trio earns three points, otherwise zero.",
       "tip": "Sometimes the most unlikely answer is the right one!"
     },
     "quickdraw": {
@@ -11512,5 +11531,67 @@
       "truth": "💬 Truth",
       "dare": "🎯 Dare"
     }
+  },
+  "smartHost": {
+    "fullLink": "Only have a code? Ask the host for the full invitation link or scan the party QR code to join without an account.",
+    "connecting": "Connecting…",
+    "switchParty": "Switch parties and play",
+    "joinNow": "Join the game",
+    "prepare": "Plan a game night",
+    "prepareHint": "Choose the time and mood. We’ll find the games.",
+    "team": "Team {{n}}",
+    "player": "Player {{n}}",
+    "checking": "Checking games…",
+    "noMatch": "No matching plan yet",
+    "apply": "Use this plan · about {{minutes}} min",
+    "howMany": "How many of you?",
+    "liveCount": "Live from your lobby",
+    "fewer": "One fewer player",
+    "more": "One more player",
+    "teams": "More than 12? Form {{n}} teams and pass one phone around. Decide together as a team. Online rooms still have 12 seats.",
+    "howFeel": "What’s the mood?",
+    "laugh": "Big laughs",
+    "quiz": "Quiz time",
+    "social": "Get closer",
+    "compete": "Competition",
+    "family": "Family fun",
+    "surprise": "Surprise us",
+    "howLong": "How many minutes do you have?",
+    "minutes": "Custom time in minutes",
+    "yourPlan": "Your game night",
+    "remix": "Remix",
+    "waiting": "Suggestions appear once two people are playing.",
+    "tryAgain": "No game fits everyone in that time. Try more minutes or another mood.",
+    "limit": "Your free plan includes up to three games.",
+    "liveHint": "Everyone can play, including guests sharing a phone.",
+    "nextStep": "Next, edit names and games or connect an optional TV.",
+    "gap": "{{n}} min until “{{title}}”",
+    "checkCount": "For {{n}} players · Check group size",
+    "tour": "Take a tour",
+    "partyTitle": "Your game night is on",
+    "eventTitle": "Your next celebration",
+    "question": "What’s the plan",
+    "today": "today?",
+    "playing": "{{n}} playing",
+    "tv": "TV connected",
+    "lobby": "Party lobby",
+    "next": "Then it’s {{game}}",
+    "upNext": "Up next",
+    "resume": "Continue",
+    "now": "Today",
+    "tomorrow": "Tomorrow",
+    "days": "{{n}} days left",
+    "rsvp": "{{yes}} of {{n}} confirmed",
+    "confirmed": "Confirmed guests",
+    "openEvent": "View event",
+    "play": "Play together",
+    "three": "Three questions to plan your game night.",
+    "plan": "Find games",
+    "join": "Join a party",
+    "scan": "Scan a QR code or paste a link",
+    "create": "Plan an event",
+    "ideas": "Explore ideas",
+    "games": "All games",
+    "eventsRetry": "Couldn’t load your events. Try again"
   }
 }

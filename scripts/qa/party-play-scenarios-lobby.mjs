@@ -10,8 +10,12 @@ async function openEditor(c, pid) {
   await rowAction(c, pid, `lobby-edit-${pid}`); await c.wait('profile-editor');
 }
 async function pickOther(c, kind) {
-  const value = await c.page.$$eval(`[data-testid="profile-${kind}"]`, ns => (ns.find(n => n.getAttribute('aria-pressed') !== 'true' && !n.disabled) ?? ns[0])?.getAttribute('data-value'));
-  await c.page.click(`[data-testid="profile-${kind}"][data-value="${value}"]`); return value;
+  const option = await c.page.$(`[data-testid="profile-${kind}"][aria-checked="false"]`);
+  assert(option, 'no alternate profile option');
+  const value = await option.evaluate(n => { n.scrollIntoView({ block: 'center', behavior: 'instant' }); return n.getAttribute('data-value'); });
+  await option.click();
+  assert(await option.evaluate(n => n.getAttribute('aria-checked') === 'true'), 'profile option not selected');
+  return value;
 }
 /** Kick through the sheet: opener test id, then mode, then confirm. */
 export async function kickVia(host, pid, mode) {
@@ -118,20 +122,24 @@ export const lobbyScenarios = [
     const next = await host.attr('setlist-suggestion', 'data-game-id'); ctx.evidence.suggestion = next;
     assert(next === 'this-or-that', `suggested ${next}, expected the next fitting game this-or-that`); await h.shotAll('too-few');
   } },
-  { id: 'E03', title: 'sitout game with guests → "Max & Gerda setzen aus" before start', async run(ctx) {
-    need('lobby-sitout-hint');
-    const { h } = ctx; const { host, code } = await createParty(h); await addGuest(ctx, host, code, 'Max'); await addGuest(ctx, host, code, 'Gerda'); await joinPhone(h, ctx, host, code, 'Lena');
-    await host.page.evaluate(() => controllerQA.playlist(['brew'])); await host.wait('lobby-sitout-hint');
-    // The pre-start hint names exactly the guests who sit out; the setlist chip is evidence only.
-    const text = await host.textOf('lobby-sitout-hint'); ctx.evidence = { hint: text, chip: await host.textOf('setlist-hint-brew'), status: await host.attr('setlist-hint-brew', 'data-status') };
-    assert(/Max/.test(text) && /Gerda/.test(text) && !/Lena/.test(text), `sitout hint wrong: ${text}`); await h.shotAll('sitout-hint');
+  { id: 'E03', title: 'Brew includes both guests on the host phone alongside a remote player', async run(ctx) {
+    const { h } = ctx; const { host, code } = await createParty(h);
+    for (const guest of ['Max', 'Gerda']) await addGuest(ctx, host, code, guest);
+    const lena = await joinPhone(h, ctx, host, code, 'Lena');
+    await ready(lena);
+    await host.page.evaluate(() => controllerQA.playlist(['brew']));
+    await host.wait('lobby-start');
+    assert(!(await host.exists('lobby-sitout-hint')), 'Brew unexpectedly excludes guests');
+    await host.click('lobby-start');
+    await host.until(async p => (await p.snapshot()).room?.participantIds?.length === 4, 'expected all four seats');
+    await h.shotAll('brew-mixed');
   } },
-  { id: 'E04', title: 'Too few active players after sitout → start blocked with reason', async run(ctx) {
-    need('lobby-start');
-    const { h } = ctx; const { host, code } = await createParty(h); await addGuest(ctx, host, code, 'Max'); await addGuest(ctx, host, code, 'Gerda');
-    await host.page.evaluate(() => controllerQA.playlist(['brew'])); await pause(1500);
-    await host.wait('lobby-start'); const disabled = await host.page.$eval('[data-testid="lobby-start"]', b => b.disabled || b.getAttribute('aria-disabled') === 'true');
-    ctx.evidence.reason = await host.attr('lobby-start', 'data-disabled-reason'); await h.shotAll('too-few');
-    assert(disabled && ctx.evidence.reason, 'brew startable with only the host active (guests sit out)');
+  { id: 'E04', title: 'Brew starts with host and two guests sharing one phone', async run(ctx) {
+    const { h } = ctx; const { host, code } = await createParty(h);
+    for (const guest of ['Max', 'Gerda']) await addGuest(ctx, host, code, guest);
+    await startGame(host, ['brew']);
+    assert((await host.snapshot()).room.participantIds.length === 3, 'host phone should play all three seats');
+    await h.shotAll('brew-guests');
   } },
+
 ];

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getOnlineRoomPlayers, subscribeOnlineRoom } from "@/games/multiplayer/useGameRoom";
-import { getActivePartySession, subscribePartySession } from "@/hooks/usePartySession";
+import { useGamePartySession } from "./useGamePartySession";
 
 /**
  * useInitialRoster — woher ein Spiel seine Startbesetzung nimmt.
@@ -42,11 +42,6 @@ export interface InitialRosterOptions {
 
 const FALLBACK_COLOR = "#df8eff";
 
-/** Im Prerender gibt es nie eine Party — stabile Funktion fuer den Store. */
-function noSession() {
-  return null;
-}
-
 function normalise(
   list: { id: string; name: string; color?: string; avatar?: string }[]
 ): RosterPlayer[] {
@@ -65,7 +60,7 @@ function normalise(
 export function useInitialRoster(options: InitialRosterOptions = {}): RosterPlayer[] | undefined {
   const { onlinePlayers, min = 2 } = options;
 
-  const session = useSyncExternalStore(subscribePartySession, getActivePartySession, noSession);
+  const session = useGamePartySession();
   const room = useSyncExternalStore(subscribeOnlineRoom, getOnlineRoomPlayers, getOnlineRoomPlayers);
 
   if (onlinePlayers && onlinePlayers.length >= min) return normalise(onlinePlayers);

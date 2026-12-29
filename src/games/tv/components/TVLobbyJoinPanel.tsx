@@ -13,10 +13,18 @@ import { LOBBY_ACCENTS, lu } from './tv-lobby-scale';
  * Der QR selbst bewegt sich nie — Scanner moegen keine Bewegung. Nur der
  * Schein dahinter atmet (reine Deckkraft, kein Weichzeichner: TV-GPUs).
  */
-export default function TVLobbyJoinPanel({ joinUrl, code }: { joinUrl: string | null; code: string }) {
+export default function TVLobbyJoinPanel({ joinUrl, code, local }: { joinUrl: string | null; code: string; local: boolean }) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
 
+  if (!joinUrl && !local) {
+    return (
+      <section className="flex flex-col items-center justify-center gap-6 text-center text-white" style={{ width: lu(60) }}>
+        <span style={{ fontSize: lu(3) }}>{t('tvLobby.orCode')}</span>
+        <bdi dir="ltr" className="font-black tracking-widest" style={{ fontSize: lu(7) }}>{code}</bdi>
+      </section>
+    );
+  }
   if (!joinUrl) {
     const switchUrl = `${getBaseUrl()}/party/controllers?source=tv&tv=${encodeURIComponent(code)}`;
     return (

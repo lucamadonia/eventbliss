@@ -32,11 +32,11 @@ export function BottleVote({ players, selectedIdx, voterIdx, selectedName, canVo
       </motion.div>
       <p className="text-white/50 font-semibold">{t('games.bottlespin.voting', { name: voter.name })}</p>
       <div className="flex gap-5">
-        <motion.button whileTap={{ scale: 0.9 }} whileHover={{ scale: 1.05 }} disabled={!canVote} onClick={() => onVote(true)}
+        <motion.button whileTap={{ scale: 0.9 }} whileHover={{ scale: 1.05 }} disabled={!canVote} onClick={() => onVote(true)} aria-label={t('common.yes')} data-testid="bottle-vote-yes"
           className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center border-emerald-500/20 hover:border-emerald-500/40 transition-all hover:shadow-[0_0_20px_rgba(16,185,129,0.2)]">
           <ThumbsUp className="w-8 h-8 text-emerald-400" />
         </motion.button>
-        <motion.button whileTap={{ scale: 0.9 }} whileHover={{ scale: 1.05 }} disabled={!canVote} onClick={() => onVote(false)}
+        <motion.button whileTap={{ scale: 0.9 }} whileHover={{ scale: 1.05 }} disabled={!canVote} onClick={() => onVote(false)} aria-label={t('common.no')} data-testid="bottle-vote-no"
           className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center border-[#ff6e84]/20 hover:border-[#ff6e84]/40 transition-all hover:shadow-[0_0_20px_rgba(255,110,132,0.2)]">
           <ThumbsDown className="w-8 h-8 text-[#ff6e84]" />
         </motion.button>

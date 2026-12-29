@@ -1,3 +1,4 @@
+import { takeReplay } from '../party/party-replay';
 import { personalResult } from '../social/result';
 import { validBallot } from './vote-rules';
 import { GameStage } from '../ui/GameStage';
@@ -8,6 +9,7 @@ import { AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useGameEnd } from '../social/useGameEnd';
+import { discussionSeconds, duelResult, timedDuel } from './duel-modes';
 import { useGameTimer } from '../engine/TimerSystem';
 import { getTHISORTHAT_PAIRS, type ThisOrThatPair } from './thisorthat-content';
 import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes';
@@ -52,11 +54,7 @@ function shuffle<T>(arr: T[]): T[] {
 // Component
 // ---------------------------------------------------------------------------
 
-const EP_STYLE = `
-.neon-glow { text-shadow: 0 0 20px rgba(223,142,255,0.6), 0 0 40px rgba(223,142,255,0.4); }
-.neon-glow-cyan { text-shadow: 0 0 20px rgba(143,245,255,0.6), 0 0 40px rgba(143,245,255,0.4); }
-.glass-card { background: rgba(32,38,47,0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-`;
+let previousDeck: { room: string; mode: string; settings: { timer: number; rounds: number }; seen: Set<ThisOrThatPair> } | undefined;
 
 export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } = {}) {
   const { t } = useTranslation();
@@ -87,27 +85,39 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   const [matchId, setMatchId] = useState<string>(() => crypto.randomUUID());
   const voteTurn = `${matchId}:${currentRound}`;
 
-  const [deck, setDeck] = useState(() => shuffle(getTHISORTHAT_PAIRS()));
+  const [deck, setDeck] = useState(() => {
+    const shuffled = shuffle(getTHISORTHAT_PAIRS());
+    const last = previousDeck;
+    if (!online?.isHost || !last || last.room !== online.roomCode) return shuffled;
+    return shuffled.sort((a,b) => Number(last.seen.has(a)) - Number(last.seen.has(b)));
+  });
   const [deckPos, setDeckPos] = useState(0);
   const [currentPair, setCurrentPair] = useState<ThisOrThatPair | null>(null);
   const [voterIdx, setVoterIdx] = useState(0);
   const [roundVotes, setRoundVotes] = useState<Record<string, 'A' | 'B'>>({});
+  const [sending, setSending] = useState<{ turn: string; choice: 'A' | 'B' } | null>(null);
+  const pending = sending?.turn === voteTurn && phase === 'voting' && online && !roundVotes[online.myPlayerId]
+    ? sending.choice : undefined;
+  useEffect(() => {
+    if (!pending) return;
+    // Allow a retry if the host never acknowledges the ballot. The host deduplicates by seat.
+    const retry = setTimeout(() => setSending(null), 2400);
+    return () => clearTimeout(retry);
+  }, [pending, voteTurn]);
   const [history, setHistory] = useState<RoundVote[]>([]);
 
-  // TV payload — the cast view reads FLAT fields + live vote tallies (ThisOrThat
-  // has no secrets, everything is shareable). Previously only {currentPair} was
-  // sent nested, so the TV showed "Option A/B" placeholders and 50/50 with 0
-  // votes. Compute and broadcast exactly what TVThisOrThatView consumes.
+  // TV only needs participation until the votes are revealed.
   // 🔁 guests on this phone vote after the own seat, each on a fresh ballot after a handover.
   const localVoter = online ? nextLocalVoter(localSeats(online), players, roundVotes) : null;
   const handover = useSeatHandover(online, phase === 'voting' ? localVoter : null);
   // Seats sharing the host phone vote one after another: sides stay hidden until the reveal.
-  const hideSides = hideSidesWhileVoting(phase, online?.players ?? []);
+  const hideSides = hideSidesWhileVoting(phase);
+  const showTotals = !hideSides || phase === 'debate';
   const tvVotersA = hideSides ? [] : players.filter((p) => roundVotes[p.id] === 'A');
   const tvVotersB = hideSides ? [] : players.filter((p) => roundVotes[p.id] === 'B');
-  const tvTotalVotes = tvVotersA.length + tvVotersB.length;
+  const voteStats = useMemo(() => duelResult(roundVotes), [roundVotes]);
   const mapVoter = (p: typeof players[number]) => ({ id: p.id, name: p.name, color: p.color, avatar: (p as { avatar?: string }).avatar ?? '' });
-  const { phaseStartsAt, view, blocker, receive: receivePhaseStart } = useSyncedPhase(online, phase, [phase, currentRound]); // all devices + TV switch together
+  const { phaseStartsAt, view, blocker, receive: receivePhaseStart } = useSyncedPhase(online, phase, [phase, currentRound], 160);
   useTVGameBridge('thisorthat', {
     phase,
     round: currentRound,
@@ -115,10 +125,10 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     category: currentPair?.category ?? '',
     optionA: currentPair?.optionA ?? '',
     optionB: currentPair?.optionB ?? '',
-    votesA: tvVotersA.length,
-    votesB: tvVotersB.length,
-    percentA: tvTotalVotes ? (tvVotersA.length / tvTotalVotes) * 100 : 50,
-    percentB: tvTotalVotes ? (tvVotersB.length / tvTotalVotes) * 100 : 50,
+    votesA: showTotals ? voteStats.aCount : 0,
+    votesB: showTotals ? voteStats.bCount : 0,
+    percentA: showTotals ? voteStats.aPct : 50,
+    percentB: showTotals ? voteStats.bPct : 50,
     votersA: tvVotersA.map(mapVoter),
     votersB: tvVotersB.map(mapVoter),
     players,
@@ -126,8 +136,10 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   }, [phase, currentRound, roundVotes, players, currentPair, JSON.stringify(handover.tv), phaseStartsAt], !online || online.isHost);
 
   const clocksRun = online?.isConnected !== false && !handover.isPaused;
-  const handleDebateExpire = useCallback(() => { if (!online || online.isHost) setPhase('reveal'); }, [online]);
-  const debateTimer = useGameTimer(30, handleDebateExpire, clocksRun);
+  const handleDebateExpire = useCallback(() => {
+    if (phase === 'debate' && (!online || online.isHost)) setPhase('reveal');
+  }, [online, phase]);
+  const debateTimer = useGameTimer(discussionSeconds, handleDebateExpire, clocksRun);
   const debateTimerRef = useRef(debateTimer);
   debateTimerRef.current = debateTimer;
 
@@ -170,6 +182,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     selectedMode: string,
     settings: { timer: number; rounds: number },
   ) => {
+    if (online?.isHost) previousDeck = { room: online.roomCode, mode: selectedMode, settings, seen: new Set(deck.slice(0, settings.rounds)) };
     setMatchId(crypto.randomUUID());
     const p = mapped.map((m, i) => ({ ...m, color: PLAYER_COLORS[i % PLAYER_COLORS.length], score: 0 }));
     setPlayers(p);
@@ -188,7 +201,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     setRoundVotes({});
     setVoterIdx(0);
     setPhase('voting');
-    if (roundMode === 'speed') {
+    if (timedDuel(roundMode)) {
       speedTimerHook.reset(roundSeconds);
       speedTimerHook.start();
     }
@@ -199,7 +212,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   // ---------------------------------------------------------------------------
 
   const castVote = (choice: 'A' | 'B') => {
-    if (phase !== 'voting' || online?.isConnected === false) return;
+    if (blocker || phase !== 'voting' || pending || online?.isConnected === false) return;
     // Online mode: everyone votes simultaneously on their own device
     if (online) {
       const myId = localVoter ?? online.myPlayerId;
@@ -207,9 +220,9 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
       if (online.isHost) {
         applyVoteLocally(myId, choice);
       } else {
-        // Non-host broadcasts to host and optimistically shows own vote
+        // A spinner covers transit. Only a host snapshot earns the check mark.
+        setSending({ turn: voteTurn, choice });
         online.broadcast('player-action', { type: 'vote', playerId: myId, choice, turn: voteTurn });
-        setRoundVotes(prev => prev[myId] ? prev : { ...prev, [myId]: choice });
       }
       return;
     }
@@ -221,9 +234,9 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     setRoundVotes(newVotes);
 
     if (voterIdx + 1 >= players.length) {
-      if (mode === 'speed') speedTimerHook.pause();
+      if (timedDuel(mode)) speedTimerHook.pause();
       if (mode === 'debatte') {
-        debateTimer.reset(30);
+        debateTimer.reset(discussionSeconds);
         debateTimer.start();
         setPhase('debate');
       } else {
@@ -231,23 +244,12 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
       }
     } else {
       setVoterIdx((v) => v + 1);
-      if (mode === 'speed') {
+      if (timedDuel(mode)) {
         speedTimerHook.reset(speedTimer);
         speedTimerHook.start();
       }
     }
   };
-
-  // ---------------------------------------------------------------------------
-  // Reveal stats
-  // ---------------------------------------------------------------------------
-
-  const voteStats = useMemo(() => {
-    const total = Object.keys(roundVotes).length;
-    const aCount = Object.values(roundVotes).filter((v) => v === 'A').length;
-    const bCount = total - aCount;
-    return { total, aCount, bCount, aPct: total > 0 ? Math.round((aCount / total) * 100) : 0, bPct: total > 0 ? Math.round((bCount / total) * 100) : 0 };
-  }, [roundVotes]);
 
   // ---------------------------------------------------------------------------
   // Next round
@@ -275,7 +277,11 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     startRound(nextPos);
   };
 
-  const endDebate = () => { if (!online || online.isHost) setPhase('reveal'); };
+  const endDebate = () => {
+    if (online && !online.isHost) return;
+    debateTimer.pause();
+    handleDebateExpire();
+  };
 
   useEffect(() => {
     if (phase === 'gameOver' && !gameRecordedRef.current) {
@@ -335,31 +341,14 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
 
   /* ---- Online: host merges votes coming from non-hosts ---- */
   const applyVoteLocally = useCallback((playerId: string, choice: 'A' | 'B') => {
-    setRoundVotes(prev => {
-      if (prev[playerId]) return prev;
-      const next = { ...prev, [playerId]: choice };
-      if (online?.isHost && Object.keys(next).length >= players.length) {
-        // All players voted → transition phase
-        queueMicrotask(() => {
-          if (mode === 'speed') speedTimerHook.pause();
-          if (mode === 'debatte') {
-            debateTimer.reset(30);
-            debateTimer.start();
-            setPhase('debate');
-          } else {
-            setPhase('reveal');
-          }
-        });
-      }
-      return next;
-    });
-  }, [online, players.length, mode, speedTimerHook, debateTimer]);
+    setRoundVotes(prev => prev[playerId] ? prev : { ...prev, [playerId]: choice });
+  }, []);
 
   useEffect(() => {
     if (!online?.isHost) return;
     return online.onBroadcast('player-action', (data) => {
       if (phase === 'voting' && online.isConnected !== false && validBallot(data, voteTurn, players.map(p => p.id))
-        && (mode !== 'speed' || !clocksRun || acceptInput({ deadline: speedDeadline.current, playerId: data.playerId, sceneId: voteTurn, graceMs: 750 }))) {
+        && (!timedDuel(mode) || !clocksRun || acceptInput({ deadline: speedDeadline.current, playerId: data.playerId, sceneId: voteTurn, graceMs: 750 }))) {
         applyVoteLocally(data.playerId, data.choice);
       }
     });
@@ -372,20 +361,25 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   /* ---- Host: per-person time for each guest, removed players leave the round ---- */
   const guestTurn = handover.activeGuest ?? '';
   useEffect(() => {
-    if (guestTurn && mode === 'speed' && phase === 'voting') { speedTimerHook.reset(speedTimer); speedTimerHook.start(); }
+    if (guestTurn && timedDuel(mode) && phase === 'voting') { speedTimerHook.reset(speedTimer); speedTimerHook.start(); }
   }, [guestTurn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (online?.isHost && mode === 'speed' && phase === 'voting' && ballotComplete(players, roundVotes)) { speedTimerHook.pause(); setPhase('reveal'); }
-  }, [roundVotes]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!online?.isHost || phase !== 'voting' || !ballotComplete(players, roundVotes)) return;
+    if (timedDuel(mode)) speedTimerHook.pause();
+    if (mode === 'debatte') {
+      debateTimer.reset(discussionSeconds);
+      debateTimer.start();
+      setPhase('debate');
+    } else {
+      setPhase('reveal');
+    }
+  }, [online?.isHost, phase, players, roundVotes, mode, speedTimerHook, debateTimer]);
   const removedKey = online?.removedPlayerIds?.join(',') ?? '';
   useEffect(() => {
     if (!online?.isHost) return;
     const drop = dropVoters(players, roundVotes, online.removedPlayerIds ?? []);
     if (!drop) return;
     setPlayers(drop.players); setRoundVotes(drop.votes);
-    if (phase !== 'voting' || !ballotComplete(drop.players, drop.votes)) return;
-    if (mode === 'speed') speedTimerHook.pause();
-    if (mode === 'debatte') { debateTimer.reset(30); debateTimer.start(); setPhase('debate'); } else setPhase('reveal');
   }, [removedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- Online: non-host syncs game-state ---- */
@@ -422,6 +416,14 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   // Render
   // ---------------------------------------------------------------------------
 
+  const startReplay = useRef(handleStart);
+  startReplay.current = handleStart;
+  useEffect(() => {
+    if (phase !== 'setup' || !online?.isHost || online.players.length < 2 || !previousDeck
+      || previousDeck.room !== online.roomCode || !takeReplay(online.roomCode, 'this-or-that')) return;
+    startReplay.current(online.players.map(p => ({ ...p, avatar: p.avatar ?? '' })), previousDeck.mode, previousDeck.settings);
+  }, [phase, online]);
+
   if (phase === 'setup' && online && !online.isHost) return <OnlineWaiting />;
   if (handover.overlay) return handover.overlay; // phone in transit: only the opaque pass screen
   if (phase === 'setup') {
@@ -434,23 +436,10 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
     );
   }
 
-  // Sentiment strings for the reveal phase
-  const sentimentLandslide = t('games.thisorthat.sentimentLandslide');
-  const sentimentMajority  = t('games.thisorthat.sentimentMajority');
-  const sentimentClose     = t('games.thisorthat.sentimentClose');
-
   return (
-    <GameStage gameId="this-or-that" className="duel-shell duel-shell relative min-h-[100dvh]  text-white flex flex-col font-game">
-      <style>{EP_STYLE}</style>{blocker}
-      {/* Ambient glow orbs */}
-      <div className="absolute -top-1/4 -left-1/4 w-96 h-96 bg-[#df8eff]/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-1/4 -right-1/4 w-96 h-96 bg-[#8ff5ff]/8 rounded-full blur-[120px] pointer-events-none" />
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#44484f]/20">
-        {/* In der App liegt der FloatingBackButton genau auf diesem Pfeil und
-            tut über den Back-Guard dasselbe — dort nur unsichtbar schalten,
-            nicht entfernen: der Platzhalter hält die Kopfzeile im Gleichgewicht
-            und den Platz unter dem schwebenden Pfeil frei. */}
+    <GameStage gameId="this-or-that" className="duel-shell flex flex-col" data-host={online?.isHost}>
+      {blocker}
+      <header className="duel-header">
         <button
           onClick={() => (view === 'gameOver' ? navigate('/games') : exitGuard.request())}
           className={`p-2 text-[#a8abb3] hover:text-white${hasShellBackButton() ? ' invisible pointer-events-none' : ''}`}
@@ -460,30 +449,31 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="text-xs font-bold uppercase tracking-widest text-[#a8abb3]">
-          {t('games.thisorthat.roundIndicator', { current: currentRound, total: totalRounds })}
+        <div className="duel-meta">
+          <span>{t('games.thisorthat.roundIndicator', { current: currentRound, total: totalRounds })}</span>
+          <div className="duel-progress" aria-hidden="true">
+            <span style={{ width: `${100 * currentRound / totalRounds}%` }} />
+          </div>
         </div>
-        <div className="px-3 py-1 rounded-full glass-card border border-[#44484f]/30 text-xs font-bold text-[#8ff5ff]">
-          {currentPair?.category}
-        </div>
-      </div>
+        <span className="duel-category">{currentPair?.category}</span>
+      </header>
 
       <AnimatePresence mode="wait">
         {/* VOTING — full-bleed A/B panels with floating VS medallion */}
         {view === 'voting' && currentPair && (
-          <TotVoting key="voting" online={online} localVoter={localVoter} players={players} roundVotes={roundVotes} voterIdx={voterIdx}
+          <TotVoting key="voting" online={online} localVoter={localVoter} pending={pending} inputLocked={!!blocker} players={players} roundVotes={roundVotes} voterIdx={voterIdx}
             totalRounds={totalRounds} currentRound={currentRound} mode={mode} speedTimeLeft={speedTimerHook.timeLeft}
             currentPair={currentPair} haptics={haptics} castVote={castVote} />
         )}
 
         {/* DEBATE */}
         {view === 'debate' && currentPair && (
-          <TotDebate key="debate" online={online} currentPair={currentPair} debateTimeLeft={debateTimer.timeLeft} endDebate={endDebate} />
+          <TotDebate key="debate" voteStats={voteStats} online={online} currentPair={currentPair} debateTimeLeft={debateTimer.timeLeft} endDebate={endDebate} />
         )}
 
-        {view === 'reveal' && currentPair && (
+        {view === 'reveal' && phase !== 'voting' && currentPair && (
           <TotReveal key="reveal" online={online} currentPair={currentPair} currentRound={currentRound} totalRounds={totalRounds}
-            players={players} roundVotes={roundVotes} voteStats={voteStats} haptics={haptics} nextRound={nextRound} />
+            players={players} roundVotes={roundVotes} voteStats={voteStats} inputLocked={!!blocker} haptics={haptics} nextRound={nextRound} />
         )}
 
         {view === 'gameOver' && winner && (

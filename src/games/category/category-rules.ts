@@ -28,7 +28,7 @@ export interface RoundResult {
 
 /** Spoken aloud instead of typed — counts, but never blocks a typed word. */
 export const VERBAL = '__verbal__';
-export const MODE_TIMERS: Record<GameMode, number> = { classic: 30, rapid: 10, letter: 20 };
+export const MODE_TIMERS: Record<GameMode, number> = { classic: 30, rapid: 5, letter: 20 };
 export const CATEGORY_ACCENT = '#f2bc66';
 export const LOCAL_COLORS = ['#f2bc66', '#4ECDC4', '#df8eff', '#FF6B6B', '#45B7D1', '#00B894', '#FD79A8', '#6C5CE7', '#E17055', '#0984E3'] as const;
 

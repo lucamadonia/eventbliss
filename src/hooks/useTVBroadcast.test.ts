@@ -154,6 +154,22 @@ describe('useTVBroadcast', () => {
     expect(tv.displayCode).toBe('TVOLD1');
   });
 
+  it('drops the previous room picture, scores, drawing and presence before a new TV connects', () => {
+    render().setOnlineRoom('ROOM11');
+    const first = render();
+    first.broadcastTV('tv-state', { game: 'quickdraw' });
+    first.broadcastTV('tv-leaderboard', { scores: [{ name: 'Anna', score: 3 }] });
+    first.broadcastTV('tv-drawing', { x: 1 });
+    harness.handlers.find(h => h.topic === 'realtime:tv-room:ROOM11')!.fn();
+    expect(render().lastTvReadyAt).toBeGreaterThan(0);
+    render().setOnlineRoom('ROOM22');
+    expect(render().lastTvReadyAt).toBe(0);
+    harness.handlers.find(h => h.topic === 'realtime:tv-room:ROOM22')!.fn();
+    expect(sentOn('tv-room:ROOM22')).toEqual([]);
+    render().broadcastTV('tv-state', { game: 'bomb' });
+    expect(sentOn('tv-room:ROOM22')).toEqual(['tv-state']);
+  });
+
   it('never tears down a room channel it does not own (controller party: party code = room code)', () => {
     // room-session already holds game-room:PARTY1
     harness.channels.push({ topic: 'realtime:game-room:PARTY1', sent: [], removed: false });

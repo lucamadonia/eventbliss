@@ -25,7 +25,7 @@ const REVEAL_DELAY = [0.42, 0.1, 0.24];
 export type TVPartyPodiumVariant = 'standings' | 'finale' | 'preview';
 
 interface Props {
-  /** Bereits sortiert; nur die ersten drei Eintraege werden verwendet. */
+  /** Sorted by place. A shared championship can span more than three entries. */
   entries: PartyStanding[];
   /** Der Eltern-Screen steuert den Reveal-Beat. */
   reveal: boolean;
@@ -210,6 +210,41 @@ export default function TVPartyPodium({
   className,
 }: Props) {
   const reduce = !!useReducedMotion();
+  const winners = entries.filter(entry => entry.rank === 1);
+  // One shared first-place step instead of dropping the fourth tied champion.
+  if (variant === 'finale' && winners.length > 3) {
+    const columns = compact ? 4 : 6;
+    const perRow = Math.ceil(winners.length / Math.ceil(winners.length / columns));
+    const size = compact ? 'clamp(2.4rem,12vw,3.8rem)'
+      : winners.length > 6 ? 'clamp(2.5rem,5.5vh,5rem)' : 'clamp(3.2rem,6.1vw,7.3rem)';
+    return (
+      <div className={`w-full pt-5 ${className ?? ''}`} data-testid="joint-podium">
+        <motion.div
+          className="flex flex-wrap justify-center gap-y-4 pb-4"
+          initial={false}
+          animate={{ opacity: reveal ? 1 : 0, y: reveal || reduce ? 0 : 14 }}
+          transition={reduce ? { duration: 0 } : entrance}
+          aria-hidden={!reveal}
+        >
+          {winners.map(entry => (
+            <div key={entry.id} data-testid="joint-champion"
+              className="flex min-w-0 flex-col items-center gap-2 px-1 text-center"
+              style={{ width: `${100 / perRow}%` }}>
+              <Crown aria-hidden className="text-[#FFD75E]" size={compact ? 24 : '3.5vh'} />
+              <TVPlayerAvatar id={entry.id} name={entry.name} color={entry.color}
+                avatar={entry.avatar} active size={size} />
+              <span className="mt-1 w-full truncate font-black leading-tight text-white"
+                style={{ fontSize: compact ? '.875rem' : 'clamp(1rem,2.1vw,2.5rem)' }}>{entry.name}</span>
+            </div>
+          ))}
+        </motion.div>
+        <div className="rounded-2xl border border-[#FFD75E]/50 bg-gradient-to-b from-[#FFD75E]/25 to-black/20 text-center font-black text-[#FFD75E]"
+          style={{ fontSize: compact ? '2.5rem' : '7vh', opacity: reveal ? 1 : ghost ? .15 : 0 }}>
+          {reveal ? '1' : '\u00a0'}
+        </div>
+      </div>
+    );
+  }
   const top = entries.slice(0, 3);
   if (!top.length) return null;
 

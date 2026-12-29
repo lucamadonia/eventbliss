@@ -81,7 +81,7 @@ function WhoAmIGameContent({ online }: { online?: OnlineGameProps } = {}) {
   // 🔁-Gaeste am Host-Handy (sharedDevice 'secret'): wer fragt, antwortet oder
   // die Karten ansieht, bekommt das Handy verdeckt; nie die eigene Figur.
   const localSeatIds = useMemo(() => localActiveSeats(online), [online]);
-  const pendingViewers = online?.isHost ? pendingAssignViewers(localSeatIds, players, assignSeen) : [];
+  const pendingViewers = online?.isHost ? pendingAssignViewers(localSeatIds, players, assignSeen, online.myPlayerId) : [];
   const handover = useSeatHandover(online, whoamiActiveSeat(phase, players, activeIdx, voterIdx, phase === 'assign' ? pendingViewers[0] ?? null : null), { secret: true });
   const hasGuests = handover.guests.length > 0;
   const holder = online ? holderSeat(online.myPlayerId, handover.activeGuest) : null;

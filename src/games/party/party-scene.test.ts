@@ -20,6 +20,14 @@ describe('party-scene', () => {
     expect(parsePartySceneMessage('x', NOW)).toBeNull();
   });
 
+  it('keeps the active countdown when it is repeated after the lobby transition', () => {
+    applyPartySceneMessage(parsePartySceneMessage({ scene }, NOW)!);
+    const original = getPartyScene();
+    applyPartySceneMessage(parsePartySceneMessage({ scene }, NOW + 800)!);
+    expect(getPartyScene()).toBe(original);
+    clearPartyScene();
+  });
+
   it('cancel clears only the matching scene', () => {
     showPartyScene(scene as never);
     applyPartySceneMessage({ cancel: 'other' });

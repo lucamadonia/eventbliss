@@ -41,6 +41,7 @@ export function normalizePartyData(value: unknown): ControllerPartyData | null {
   return {
     party: {
       id: party.id, code: party.code,
+      ...(typeof party.web_invite === 'string' ? { web_invite: party.web_invite } : {}),
       ...(typeof party.created_at === 'string' ? { created_at: party.created_at } : {}),
       ...(typeof party.tv_code === 'string' ? { tv_code: party.tv_code } : {}),
       ...(typeof party.local_started_at === 'string' ? { local_started_at: party.local_started_at } : {}),

@@ -1,4 +1,22 @@
 {
+  "partyShow": {
+    "savedGame": "Há uma partida em curso. Uma nova partida substitui a partida guardada.",
+    "freshGame": "Nova partida",
+    "guestTitle": "Vem jogar!",
+    "guestHint": "Escolhe um nome. O teu lugar vale para esta festa.",
+    "removed": "O anfitrião retirou o teu lugar.",
+    "scanAgain": "Lê o convite atual novamente.",
+    "mood": "Qual é o ambiente?",
+    "chill": "Relaxar",
+    "action": "Ação",
+    "think": "Pensar",
+    "forYou": "Para o grupo",
+    "rematch": "Desforra",
+    "groupSize": "Para {{count}} jogadores",
+    "add": "Adicionar à lista",
+    "shuffle": "Baralhar",
+    "getReady": "Preparem-se"
+  },
   "ideaBoard": {
     "aiTitle": "Ideias com IA",
     "aiSubtitle": "Receba ideias personalizadas para o seu evento.",
@@ -6713,7 +6731,7 @@
       "theChallenge": "O Desafio",
       "random": "Aleatório",
       "seconds": "Segundos",
-      "wrongAnswerHint": "Resposta errada = bomba fica mais rápida",
+      "wrongAnswerHint": "Erraste? Ficas com a bomba e recebes outra pergunta.",
       "noRepeat": "Sem repetições!",
       "btnDone": "FEZ!",
       "btnDontKnow": "NÃO SEI",
@@ -7009,7 +7027,8 @@
         "umbrella": "Guarda-chuva"
       },
       "watchTurn": "Fica de olho – já já é sua vez.",
-      "guessSeat": "{{name}} coloca o pino"
+      "guessSeat": "{{name}} coloca o pino",
+      "mapLoadError": "Não foi possível carregar o mapa. Verifica a ligação."
     },
     "impostor": {
       "title": "Impostor",
@@ -7648,7 +7667,7 @@
     "thisorthat": {
       "modeTagPopular": "Popular",
       "modeChaosLabel": "Caos",
-      "modeChaosDesc": "Rodadas mais rápidas + mais cartas.",
+      "modeChaosDesc": "3 segundos por escolha e 25 rondas por padrão.",
       "roundIndicator": "Rodada {{current}}/{{total}}",
       "yourChoice": "Sua escolha",
       "waitingForOthers": "Aguardando os outros · {{voted}}/{{total}}",
@@ -8946,11 +8965,11 @@
       },
       "speed": {
         "name": "Velocidade",
-        "desc": "A resposta mais rápida ganha — não há tempo para pensar!"
+        "desc": "O rastilho encurta até três segundos por ronda."
       },
       "alle": {
-        "name": "Todos os modos",
-        "desc": "Mistura aleatória de todas as categorias e do quiz"
+        "name": "Todos à vez",
+        "desc": "Passar custa um ponto de penalização. Uma explosão custa dois."
       }
     },
     "category": {
@@ -9395,10 +9414,10 @@
     "bomb": {
       "title": "Ticking Bomb",
       "tagline": "Answer questions before the bomb explodes — pure adrenaline!",
-      "step1": "The bomb ticks and gets passed to a player",
-      "step2": "Answer the question correctly before time runs out",
-      "step3": "Wrong answer or too slow? BOOM — you're out!",
-      "step4": "Last player standing wins the round",
+      "step1": "Resolve o desafio e passa a bomba.",
+      "step2": "Uma explosão custa um ponto de penalização.",
+      "step3": "Todos à vez · Passar custa um ponto de penalização. Uma explosão custa dois.",
+      "step4": "Ganha quem tiver menos pontos de penalização.",
       "tip": "Don't overthink it — the bomb waits for no one!"
     },
     "taboo": {
@@ -9490,10 +9509,10 @@
     "sharedquiz": {
       "title": "Shared Quiz",
       "tagline": "Team quiz battle — who knows more? Show what you've got!",
-      "step1": "A question is shown to all players at once",
-      "step2": "Everyone picks their answer — no conferring!",
-      "step3": "The correct answer is revealed",
-      "step4": "Most correct answers wins",
+      "step1": "Três pessoas colaboram e trocam de papéis a cada ronda.",
+      "step2": "No trio, uma lê a pergunta, outra as opções e a terceira responde com a ajuda da pista.",
+      "step3": "Quiz em cadeia · Respondam à vez. Cada resposta certa vale um ponto para o trio. As respostas ficam ocultas até à terceira entrega.",
+      "step4": "Todos ou nenhum · Os três têm de acertar. O trio ganha três pontos; caso contrário, zero.",
       "tip": "Sometimes the most unlikely answer is the right one!"
     },
     "quickdraw": {
@@ -11587,5 +11606,67 @@
       "truth": "💬 Verdade",
       "dare": "🎯 Desafio"
     }
+  },
+  "smartHost": {
+    "fullLink": "Só tens o código? Pede a quem organiza a festa o link completo do convite ou lê o código QR para jogar sem conta.",
+    "connecting": "A ligar…",
+    "switchParty": "Mudar de festa e jogar",
+    "joinNow": "Participar",
+    "prepare": "Planear uma noite de jogos",
+    "prepareHint": "Escolhe a duração e o ambiente. Nós encontramos os jogos.",
+    "team": "Equipa {{n}}",
+    "player": "Jogador {{n}}",
+    "checking": "A procurar jogos…",
+    "noMatch": "Ainda não há um plano adequado",
+    "apply": "Usar plano · cerca de {{minutes}} min",
+    "howMany": "Quantos são?",
+    "liveCount": "Com base na sala atual",
+    "fewer": "Menos uma pessoa",
+    "more": "Mais uma pessoa",
+    "teams": "Mais de 12? Formem {{n}} equipas e passem um telemóvel entre vocês. Cada equipa decide em conjunto. Online há até 12 lugares.",
+    "howFeel": "O que vos apetece?",
+    "laugh": "Rir juntos",
+    "quiz": "Testar saberes",
+    "social": "Conhecer melhor",
+    "compete": "Competição",
+    "family": "Em família",
+    "surprise": "Surpresa",
+    "howLong": "Quantos minutos têm?",
+    "minutes": "Duração em minutos",
+    "yourPlan": "A vossa noite",
+    "remix": "Baralhar",
+    "waiting": "Vamos sugerir jogos assim que forem pelo menos dois.",
+    "tryAgain": "Nenhum jogo dá para todos neste tempo. Escolham mais minutos ou outro ambiente.",
+    "limit": "O plano gratuito permite até três jogos.",
+    "liveHint": "Todos podem jogar, mesmo quem partilha um telemóvel.",
+    "nextStep": "A seguir podem editar nomes, ajustar jogos e ligar uma TV se quiserem.",
+    "gap": "Faltam {{n}} min para «{{title}}»",
+    "checkCount": "Para {{n}} pessoas · Confirmar grupo",
+    "tour": "Ver guia",
+    "partyTitle": "A noite já começou",
+    "eventTitle": "A tua próxima festa",
+    "question": "Quais são os teus planos",
+    "today": "para hoje?",
+    "playing": "{{n}} em jogo",
+    "tv": "TV ligada",
+    "lobby": "Sala da festa",
+    "next": "A seguir, {{game}}",
+    "upNext": "Próximo jogo",
+    "resume": "Continuar",
+    "now": "Hoje",
+    "tomorrow": "Amanhã",
+    "days": "Faltam {{n}} dias",
+    "rsvp": "{{yes}} de {{n}} confirmaram",
+    "confirmed": "Confirmações",
+    "openEvent": "Ver festa",
+    "play": "Jogar juntos",
+    "three": "Três perguntas para a vossa noite.",
+    "plan": "Procurar jogos",
+    "join": "Entrar numa festa",
+    "scan": "Ler o código QR ou colar o link",
+    "create": "Planear uma festa",
+    "ideas": "Descobrir ideias",
+    "games": "Todos os jogos",
+    "eventsRetry": "Não foi possível carregar as festas. Tentar de novo"
   }
 }

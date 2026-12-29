@@ -105,6 +105,16 @@ export function useTVBroadcast(sessionCode?: string): TVBroadcastAPI {
   const messageSeqRef = useRef(0);
   const lastReadyHandledAtRef = useRef(0);
 
+  // A ready message may arrive before the first game packet of a new room.
+  // Never replay another room's drawing, leaderboard or lobby in that window.
+  const clearReplay = useCallback(() => {
+    lastStateRef.current = null;
+    lastStateCodeRef.current = null;
+    lastLeaderboardRef.current = null;
+    drawingBufferRef.current = [];
+    lastReadyHandledAtRef.current = 0;
+  }, []);
+
   const handleTVReady = useCallback(() => {
     // The TV announces itself on both compatible channel prefixes. One replay
     // reaches both listeners, so collapse the mirrored ready burst as well.
@@ -195,9 +205,10 @@ export function useTVBroadcast(sessionCode?: string): TVBroadcastAPI {
     if (!activatedRef.current) return;
     if ((channelRef.current as unknown as { topic?: string } | null)?.topic === `realtime:tv-room:${tvCode}`) return;
     detachCodeChannels();
+    if (lastStateCodeRef.current !== tvCode) clearReplay();
     setLastTvReadyAt(0);
     attachCodeChannels();
-  }, [tvCode, attachCodeChannels, detachCodeChannels]);
+  }, [tvCode, attachCodeChannels, detachCodeChannels, clearReplay]);
 
   const deactivate = useCallback(() => {
     detachCodeChannels();
@@ -221,6 +232,10 @@ export function useTVBroadcast(sessionCode?: string): TVBroadcastAPI {
     if (code && onlineChannelRef.current && (onlineChannelRef.current as unknown as { topic: string }).topic === `realtime:tv-room:${code}`) {
       return;
     }
+    if (!code && !onlineChannelRef.current) return;
+    clearReplay();
+    // A controller party keeps its paired TV when moving in and out of matches.
+    if (!sessionCode) setLastTvReadyAt(0);
     // Detach previous online channel (only remove it if we created it)
     if (onlineChannelRef.current) {
       if (onlineChannelOwnedRef.current) supabase.removeChannel(onlineChannelRef.current);
@@ -249,7 +264,7 @@ export function useTVBroadcast(sessionCode?: string): TVBroadcastAPI {
       setOnlineCode(null);
       if (!activatedRef.current) setIsActive(false);
     }
-  }, [handleTVReady]);
+  }, [handleTVReady, clearReplay, sessionCode]);
 
   const broadcastTV = useCallback((event: string, data: Record<string, unknown>) => {
     // The same logical event may intentionally travel over both compatible
