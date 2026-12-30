@@ -7,5 +7,6 @@ export default defineConfig({ plugins:[react()], cacheDir:'node_modules/.vite-pa
   {find:'@/integrations/supabase/client',replacement:path.resolve('scripts/qa/party-play-client.ts')},
   {find:'@/components/auth/AuthProvider',replacement:path.resolve('scripts/qa/party-play-auth.tsx')},
   {find:'@/lib/platform',replacement:path.resolve('scripts/qa/controller-platform.ts')},
+  {find:'@capacitor/local-notifications',replacement:path.resolve('scripts/qa/agenda-notifications.ts')},
   {find:'@',replacement:path.resolve('src')},
 ]}});

@@ -250,9 +250,14 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
     questionStartRef.current = performance.now();
   }, []);
 
+  // A new online props object (presence, TV heartbeats, incoming actions)
+  // must not restart a one-second interval before its first tick.
+  const clockRunning = (!online || (online.isHost && online.isConnected !== false && inputOpen))
+    && !clockHeld && !locallyPaused && imagesAvailable;
+
   // ------- Study countdown timer -------
   useEffect(() => {
-    if ((online && (!online.isHost || online.isConnected === false || !inputOpen)) || clockHeld || locallyPaused || !imagesAvailable || phase !== 'study') return;
+    if (!clockRunning || phase !== 'study') return;
     studyTimerRef.current = setInterval(() => {
       setStudyCountdown(prev => {
         if (prev <= 1) {
@@ -275,11 +280,11 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
       });
     }, 1000);
     return () => { if (studyTimerRef.current) clearInterval(studyTimerRef.current); };
-  }, [online, imagesAvailable, phase, mode, locallyPaused, inputOpen, clockHeld]);
+  }, [clockRunning, phase, mode]);
 
   // ------- Question countdown timer (NOT for karte/streetview — they have their own) -------
   useEffect(() => {
-    if ((online && (!online.isHost || online.isConnected === false || !inputOpen)) || clockHeld || locallyPaused || !imagesAvailable || phase !== 'question') return;
+    if (!clockRunning || phase !== 'question') return;
     if (mode === 'karte' || mode === 'streetview') return; // MapRound/StreetViewRound handle their own timers
     questionTimerRef.current = setInterval(() => {
       setQuestionCountdown(prev => {
@@ -292,7 +297,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
       });
     }, 1000);
     return () => { if (questionTimerRef.current) clearInterval(questionTimerRef.current); };
-  }, [online, imagesAvailable, phase, mode, questionIdx, round, currentPlayerIdx, locallyPaused, inputOpen, clockHeld]);
+  }, [clockRunning, phase, mode, questionIdx, round, currentPlayerIdx]);
 
   // ------- Handle timeout -------
   const handleTimeout = useCallback(() => {
@@ -313,12 +318,11 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
     if (online && !online.isHost) { online.broadcast('findit-action', { type: 'answer', optionIdx, round, questionIdx }); return; }
     if (!imagesAvailable || online?.isConnected === false) return;
     if (selectedAnswer !== null || locallyPaused || clockHeld || !imagesAvailable || phase !== 'question') return;
-    if (questionTimerRef.current) clearInterval(questionTimerRef.current);
-
     const elapsed = performance.now() - questionStartRef.current;
     const question = currentScene?.questions[questionIdx];
     if (!question || !Number.isInteger(optionIdx) || optionIdx < 0 || optionIdx >= question.options.length) return;
 
+    if (questionTimerRef.current) clearInterval(questionTimerRef.current);
     const correct = optionIdx === question.correct;
     setSelectedAnswer(optionIdx);
     setAnswerCorrect(correct);

@@ -28,6 +28,7 @@ import {
   SuggestionsSection, RestrictionsSection, PartialAvailabilitySection,
 } from "./ResponseHighlightSections";
 import type { CustomQuestion, EventSettings } from "@/lib/survey-config";
+import { InvitationRound } from "./InvitationRound";
 
 // ─── Props ───────────────────────────────────────────────────────
 
@@ -110,6 +111,7 @@ export default function NativeResponsesTab({ eventId, participantCount, customQu
 
   return (
     <motion.div className="space-y-4" variants={stagger} initial="initial" animate="animate">
+      <InvitationRound questions={customQuestions ?? []} responses={responses} />
       {/* Refresh */}
       <motion.div variants={staggerItem} className="flex justify-end">
         <motion.button whileTap={{ scale: 0.9, rotate: 180 }} transition={spring.snappy}

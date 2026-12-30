@@ -4,12 +4,14 @@ import type { PartyRoomAccess } from '@/games/multiplayer/party-access';
 import { replaceControllerPartySession } from '@/hooks/usePartySession';
 import { createPartySession, createPartyPlayer, type PartySession } from './session-schema';
 import { placementPoints } from './scoring';
-import { controllerRequest, controllerUpgradeRequest, type ControllerMember, type ControllerPartyData, type KickMode } from './controller-api';
+import { planReplay } from './party-replay';
+import { rememberWebSeat, type WebSeat } from './web-invitation';
+import { webGuestRequest, controllerRequest, controllerUpgradeRequest, type ControllerMember, type ControllerPartyData, type KickMode } from './controller-api';
 import { controllerErrorCode } from './controller-errors';
 import { serverClock } from './scene-clock';
 import { setPartyTraceDevice } from './party-trace';
 import { sceneLocalTime } from './scene-schedule';
-import { chainedFinale, clearPartyScene, planPartyScene, showPartyScene, type PartyScene } from './party-scene';
+import { chainedFinale, clearPartyScene, getPartyScene, planPartyScene, sceneGoAt, showPartyScene, type PartyScene } from './party-scene';
 import { readControllerResults, writeControllerResults, type PendingControllerResult } from './controller-outbox';
 
 /** The account lost its seat: kicked, banned or the party is gone for it. */
@@ -32,8 +34,20 @@ const empty: ControllerState = { data: null, error: null, busy: false, pendingRe
 export interface PlayerProfile { name: string; avatar: string; color: string }
 let state = empty;
 let accountId = '';
+let webSeat: WebSeat | undefined;
+export const currentWebPlayer = () => webSeat ? accountId : undefined;
 /** This device's room identity; a seat with another id belongs to the account's other phone. */
 let devicePlayerId = '';
+export async function partyMood(code: string, matchId: string, choice: string | null = null) {
+  if (state.data?.party.code !== code) throw new Error('Party changed');
+  const { supabase } = await import('@/integrations/supabase/client');
+  const { data, error } = await supabase.rpc('party_mood' as never, {
+    p_code: code, p_match: matchId, p_choice: choice,
+    p_web: webSeat ? { secret: webSeat.secret, player_id: devicePlayerId } : null,
+  } as never);
+  if (error || !data) throw new Error('Mood unavailable');
+  return data as { mine: string | null; trend: string | null };
+}
 let poll: ReturnType<typeof setInterval> | undefined;
 let refreshPending: Promise<ControllerPartyData> | null = null;
 let generation = 0;
@@ -125,7 +139,10 @@ async function refresh(): Promise<ControllerPartyData> {
   const code = state.data?.party.code;
   if (!code) throw new Error('No controller party');
   const current = generation;
-  const task = controllerRequest('read', code).catch(error => {
+  const request = webSeat
+    ? webGuestRequest('read', code, { secret: webSeat.secret, player_id: devicePlayerId })
+    : controllerRequest('read', code);
+  const task = request.catch(error => {
     const reason = controllerErrorCode(error instanceof Error ? error.message : String(error));
     // A kicked or banned account can no longer read the party: leave cleanly instead of polling forever.
     if (current === generation && (reason === 'removed' || reason === 'banned' || reason === 'recalled')) {
@@ -232,6 +249,32 @@ async function run(task: () => Promise<void>) {
   try { await task(); } catch (error) { if (current === generation) publish({ error: error instanceof Error ? error.message : String(error) }); throw error; }
   finally { if (current === generation) publish({ busy: false }); }
 }
+/** A browser seat is local to this tab and never becomes an app login. */
+export async function joinBrowserParty(seat: WebSeat, invite?: string, requestId?: string) {
+  if (state.busy || state.data) return;
+  let pending: string | undefined;
+  const current = ++generation;
+  publish({ removed: null, onboarding: false });
+  await run(async () => {
+    const playerId = await gameRoomSession.prepareAccountIdentity('browser:' + seat.code);
+    if (current !== generation) return;
+    const data = await webGuestRequest(invite ? 'join' : 'read', seat.code,
+      { player_id: playerId, name: seat.name, secret: seat.secret, invite, request_id: requestId },
+      id => { pending = id; });
+    if (current !== generation) return;
+    if (!data) {
+      if (pending) rememberWebSeat({ ...seat, requestId: pending });
+      return;
+    }
+    accountId = 'web:' + playerId;
+    devicePlayerId = playerId;
+    webSeat = { code: seat.code, name: seat.name, secret: seat.secret };
+    rememberWebSeat(webSeat);
+    await connect(data, ownMember(data)?.name ?? seat.name, current);
+  });
+  return pending;
+}
+
 export interface OpenOptions { resume?: boolean; avatar?: string; color?: string }
 export async function openControllerParty(userId: string, name: string, code?: string, hostPlays = true, options: OpenOptions = {}) {
   if (state.busy) return;
@@ -311,7 +354,7 @@ export async function controllerSeatElsewhere(userId: string, code: string): Pro
 export function finishControllerOnboarding() { publish({ onboarding: false }); }
 export function dismissControllerRemoval() { publish({ removed: null, error: null }); }
 
-type SeatAction = 'add_guest' | 'remove_guest' | 'claim' | 'release' | 'profile' | 'kick' | 'unban';
+type SeatAction = 'add_guest' | 'remove_guest' | 'claim' | 'release' | 'profile' | 'kick' | 'unban' | 'phone_response';
 let joinName = '';
 async function partyAction(action: SeatAction, payload: Record<string, unknown>): Promise<ControllerPartyData | null> {
   if (!state.data) throw new Error('No controller party');
@@ -337,6 +380,7 @@ async function partyAction(action: SeatAction, payload: Record<string, unknown>)
 }
 /** Host: a player without a phone, played on the Host's device. */
 export const addControllerGuest = (profile: PlayerProfile) => partyAction('add_guest', { ...profile });
+export const respondToPhone = (id: string, allow: boolean) => partyAction('phone_response', { request_id: id, allow });
 export const removeControllerGuest = (playerId: string) => partyAction('remove_guest', { player_id: playerId });
 /** Take over a guest seat; during a match the server only marks it (`pending_claim`). */
 export const claimControllerSeat = (playerId: string, profile: Partial<PlayerProfile> = {}) => partyAction('claim', { player_id: playerId, ...profile });
@@ -395,14 +439,22 @@ function announceScene(scene: PartyScene) {
  * devices count 3-2-1 together and enter the game at the same "Los!" instead
  * of whenever their next poll arrives. A failed start cancels the scene.
  */
-export async function startControllerGame(gameId: string) {
+export async function startControllerGame(gameId: string, options?: { rematch?: boolean }) {
+  planReplay(options?.rematch ? state.data?.party.code : undefined, gameId);
   const scene = planPartyScene('game-start', { gameId });
   announceScene(scene);
   try {
     await run(async () => {
       if (!await gameRoomSession.startGame(gameId)) throw new Error('partyControllers.notReady');
+      // A slow phone can learn the match ID through polling before its lobby
+      // packet arrives. Repeat the same countdown in the new session, keeping
+      // the original deadline and the room's session checks intact.
+      if (getPartyScene()?.sceneId === scene.sceneId && serverClock.now() < sceneGoAt(scene)) {
+        gameRoomSession.broadcast('party-scene', { scene, serverNow: new Date(serverClock.now()).toISOString() });
+      }
     });
   } catch (error) {
+    planReplay();
     clearPartyScene(scene.sceneId);
     gameRoomSession.broadcast('party-scene', { cancel: scene.sceneId });
     throw error;
@@ -506,7 +558,8 @@ export function closeControllerParty() {
 export async function leaveControllerParty(end = false) {
   const current = generation;
   try { await run(async () => {
-    if (state.data) await controllerRequest(end ? 'end' : 'leave', state.data.party.code);
+    if (webSeat) await webGuestRequest('leave', webSeat.code, { secret: webSeat.secret, player_id: devicePlayerId });
+    else if (state.data) await controllerRequest(end ? 'end' : 'leave', state.data.party.code);
     if (current === generation) { pendingResults.clear(); persistResults(); stopControllerParty(); }
   }); } catch (error) {
     // A guest always gets out on this device, whatever the server answered
@@ -533,6 +586,8 @@ export async function retryControllerResults() {
 }
 export function stopControllerParty(error: string | null = null, removed: ControllerRemoval | null = null) {
   ++generation;
+  planReplay();
+  if (webSeat) { rememberWebSeat(); webSeat = undefined; }
   refreshPending = null;
   removeOnlineListener?.(); removeOnlineListener = undefined;
   if (poll) clearInterval(poll);

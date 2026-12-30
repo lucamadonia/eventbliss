@@ -65,7 +65,7 @@ function currentPartyScene(roomCode: string): PartyScene | undefined {
 export const TV_HEARTBEAT_MS = 15_000;
 /** Nach so langer Stille gilt der TV als weg. Bewusst ein Vielfaches des
  *  Heartbeats, damit ein einzelnes verlorenes Paket ihn nicht abmeldet. */
-export const TV_STALE_MS = 45_000;
+export { TV_STALE_MS } from '../multiplayer/tv-link';
 
 export interface TVPlayer { id: string; name: string; color: string; avatar: string; isReady: boolean; }
 export interface TVState { game: string; phase: string; [key: string]: unknown; }

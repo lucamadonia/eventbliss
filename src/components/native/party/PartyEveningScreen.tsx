@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Gamepad2, Play, Tv } from 'lucide-react';
+import { ArrowLeft, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NativeOverlayPortal } from '@/components/native/NativeOverlayPortal';
 import { useHaptics } from '@/hooks/useHaptics';
@@ -18,17 +18,15 @@ import { GameArt } from './NextGameCard';
 import { PartyBottomBar, PartyBottomBarSpacer } from './PartyBottomBar';
 import { SeatAvatar } from './PartySheet';
 import { estimateSetlistMinutes, localGameAvailability } from './setlist';
-import { getBaseUrl } from '@/lib/platform';
+import { PartyDevices } from './PartyStage';
 
 interface Props {
   open: boolean;
   players: PartyPlayer[];
   /** The planned games from the first one on. */
   gameIds: string[];
-  tvActive: boolean;
-  tvConnected: boolean;
-  tvCode: string | null;
-  onConnectTv: () => void;
+  phonesBusy: boolean;
+  phonesError: string;
   onShowTvLobby: () => void;
   onStartJoysticks: () => void;
   onAddPlayer: (profile: PlayerProfile) => void;
@@ -53,7 +51,7 @@ const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
  * and only „Erstes Spiel starten“ runs the 3-2-1 into the first game.
  */
 export function PartyEveningScreen(props: Props) {
-  const { open, players, gameIds, tvActive, tvConnected, tvCode, onConnectTv, onBack } = props;
+  const { open, players, gameIds, onBack } = props;
   const { t } = useTranslation();
   const haptics = useHaptics();
   const reduced = !!useReducedMotion();
@@ -117,34 +115,10 @@ export function PartyEveningScreen(props: Props) {
                 </div>
               </motion.article>
 
-              {/* The planning overlay covers the lobby's TV card: keep its actual pairing code here. */}
-              <motion.section variants={partyMotion('cardEnter', reduced)} data-testid="evening-tv" data-connected={tvConnected}
-                className="rounded-3xl border border-[#8ff5ff]/25 bg-[#8ff5ff]/[.06] p-4">
-                <div className="flex items-center gap-3">
-                  <Tv className="h-5 w-5 shrink-0 text-[#8ff5ff]" aria-hidden />
-                  <p className="flex-1 font-semibold">{tvConnected
-                    ? t('partyPlay.lobby.tvOn', 'Fernseher verbunden')
-                    : t('nativeExtra.connectTV', 'Fernseher verbinden')}</p>
-                  {tvConnected && <span aria-hidden className="h-2 w-2 rounded-full bg-[#8ff5ff] shadow-[0_0_8px_#8ff5ff]" />}
-                </div>
-                {tvCode && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3">
-                  <p className="min-w-0 break-all text-sm text-white/65">{getBaseUrl()}/tv/{tvCode}</p>
-                  <code data-testid="evening-tv-code" dir="ltr" className="font-game text-xl font-black tracking-[.15em] text-[#8ff5ff]">{tvCode}</code>
-                </div>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {!tvActive && <button type="button" onClick={onConnectTv} className={cn('min-h-11 rounded-xl border border-[#8ff5ff]/30 px-4 text-sm font-semibold text-[#8ff5ff]', focus)}>
-                    {t('nativeExtra.connectTV', 'Fernseher verbinden')}
-                  </button>}
-                  <button type="button" data-testid="evening-show-tv-lobby" onClick={props.onShowTvLobby}
-                    className={cn('min-h-11 rounded-xl border border-[#8ff5ff]/30 px-4 text-sm font-semibold text-[#8ff5ff]', focus)}>
-                    {t('tv.remote.intro', 'Startbild am TV anzeigen')}
-                  </button>
-                </div>
-              </motion.section>
-              <button type="button" data-testid="evening-joystick-mode" onClick={props.onStartJoysticks}
-                className={cn('flex min-h-14 w-full items-center gap-3 rounded-3xl border border-[#df8eff]/30 bg-[#df8eff]/10 px-4 text-start font-semibold', focus)}>
-                <Gamepad2 className="h-5 w-5 text-[#df8eff]" aria-hidden />
-                {t('partyControllers.importLocalAction', 'Joystick-Modus mit diesen Spielern starten')}
+              <PartyDevices evening enable={props.onStartJoysticks} busy={props.phonesBusy} error={props.phonesError} />
+              <button type="button" data-testid="evening-show-tv-lobby" onClick={props.onShowTvLobby}
+                className={cn('min-h-11 rounded-xl bg-white/[.06] px-4 py-2 text-sm font-semibold', focus)}>
+                {t('tv.remote.intro')}
               </button>
 
               <LocalEveningRoster players={players} onAdd={props.onAddPlayer} onUpdate={props.onUpdatePlayer} onRemove={props.onRemovePlayer} onMove={props.onMovePlayer} />

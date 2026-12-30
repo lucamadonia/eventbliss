@@ -4,11 +4,14 @@
  *
  * Place this ONCE above the game router so it persists across game switches.
  */
-import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { useTVBroadcast, type TVBroadcastAPI } from "@/hooks/useTVBroadcast";
+import { TV_STALE_MS, tvLinked } from "@/games/multiplayer/tv-link";
 import { TVConnectButton } from "@/games/ui/TVConnectButton";
 
 export interface TVBroadcastContextAPI extends TVBroadcastAPI {
+  /** A TV recently acknowledged the broadcast. An open channel alone is insufficient. */
+  hasViewer: boolean;
   /** Show connection instructions even on routes without the floating button. */
   openConnection: () => void;
 }
@@ -40,7 +43,16 @@ export function TVBroadcastProvider({ children, sessionCode, showConnectButton =
 
 function TVBroadcastRoot({ children, sessionCode, showConnectButton }: Props) {
   const tv = useTVBroadcast(sessionCode);
-  const { activate } = tv;
+  const { activate, lastTvReadyAt } = tv;
+  const [, refreshPresence] = useState(0);
+  useEffect(() => {
+    if (!lastTvReadyAt) return;
+    const remaining = lastTvReadyAt + TV_STALE_MS + 1 - Date.now();
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(() => refreshPresence(n => n + 1), remaining);
+    return () => window.clearTimeout(timer);
+  }, [lastTvReadyAt]);
+  const hasViewer = tv.isActive && tvLinked(lastTvReadyAt, Date.now(), TV_STALE_MS);
   const [connectionOpen, setConnectionOpen] = useState(false);
   const openConnection = useCallback(() => {
     activate();
@@ -48,11 +60,11 @@ function TVBroadcastRoot({ children, sessionCode, showConnectButton }: Props) {
   }, [activate]);
 
   return (
-    <TVCtx.Provider value={{ ...tv, openConnection }}>
+    <TVCtx.Provider value={{ ...tv, hasViewer, openConnection }}>
       {children}
       {/* Die schwebende Pille gehoert nicht auf jeden Bildschirm. Seit der
           Provider ueber der gesamten App haengt, entscheidet der Aufrufer. */}
-      <TVConnectButton tvCode={tv.displayCode} isActive={tv.isActive} onActivate={tv.activate}
+      <TVConnectButton tvCode={tv.displayCode} isActive={tv.isActive} connected={hasViewer} showPartyRemote={!!sessionCode} onActivate={tv.activate}
         showTrigger={showConnectButton} expanded={connectionOpen} onExpandedChange={setConnectionOpen} />
     </TVCtx.Provider>
   );

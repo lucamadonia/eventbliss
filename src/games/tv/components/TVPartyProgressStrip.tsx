@@ -33,7 +33,8 @@ export default function TVPartyProgressStrip({ playlist, index }: Props) {
           return (
             <span
               key={`${item.gameId}-${i}`}
-              className="flex-1 rounded-full"
+              data-current={isCurrent}
+              className="tv-segment flex-1 rounded-full"
               style={{
                 height: 'clamp(3px,0.45vh,6px)',
                 background: item.done

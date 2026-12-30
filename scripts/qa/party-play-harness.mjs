@@ -94,15 +94,23 @@ export async function createHarness({ real = false, out, base, chaos = null, lan
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     const client = { name, kind, page, context, account, net: { ...net }, console: [], errors: [], shots: [] };
     if (!real) {
+      if (process.env.QA_SILENT_MEDIA === '1') await page.evaluateOnNewDocument(() => { window.qaSilentMedia = true; });
       await page.setRequestInterception(true);
-      page.on('request', r => { const u = new URL(r.url()); if (u.origin === base || ['data:', 'blob:'].includes(u.protocol)) void r.continue(); else void r.abort('blockedbyclient'); });
+      page.on('request', r => {
+        const u = new URL(r.url());
+        if (process.env.QA_SILENT_MEDIA === '1' && r.resourceType() === 'media') {
+          void import('./local-game-network.mjs').then(({silentClip}) => r.respond({status:200,contentType:'audio/wav',body:silentClip()}));
+        } else if (u.origin === base || ['data:', 'blob:'].includes(u.protocol)) void r.continue();
+        else void r.abort('blockedbyclient');
+      });
       await page.exposeFunction('controllerWire', packet => wire(page, packet));
       await page.exposeFunction('controllerRPC', async args => {
         const cfg = { ...(chaos ?? {}), ...client.net };
         if (client.net.offline) return { data: null, error: { message: 'Failed to fetch' } };
         if (cfg.delay) await pause(rand(cfg.delay) / 2);
         try {
-          const data = args.name === 'controller_party_upgrade'
+          const data = args.name === 'controller_web_guest' ? await db.web(args.action, args.code, args.payload)
+            : args.name === 'controller_party_upgrade'
             ? await db.upgrade(client.account, args.payload)
             : await db.request(client.account, args.action, args.code, args.payload);
           if (args.action !== 'read') stats.rpc.push({ who: name, action: args.action, revision: data?.party?.revision, at: Date.now() });

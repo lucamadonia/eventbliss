@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useReducer, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocalGamePaused } from './local-pause';
 
 export function useGameTimer(initialSeconds: number, onExpire: () => void, enabled = true) {
@@ -6,6 +6,8 @@ export function useGameTimer(initialSeconds: number, onExpire: () => void, enabl
   enabled = enabled && !locallyPaused;
   const [timeLeft, setTimeLeft] = useState(initialSeconds);
   const [isRunning, setIsRunning] = useState(false);
+  // A batched reset + start must grant the next player a full first second.
+  const [generation, restartInterval] = useReducer((n: number) => n + 1, 0);
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
   // Verhindert doppeltes Auslösen desselben Nulldurchgangs.
@@ -22,7 +24,7 @@ export function useGameTimer(initialSeconds: number, onExpire: () => void, enabl
       setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, enabled]);
+  }, [isRunning, enabled, generation]);
 
   // Ablauf als eigener Effekt — garantiert genau einmal pro Nulldurchgang.
   useEffect(() => {
@@ -37,6 +39,7 @@ export function useGameTimer(initialSeconds: number, onExpire: () => void, enabl
   const pause = useCallback(() => setIsRunning(false), []);
   const reset = useCallback((seconds?: number) => {
     expiredRef.current = false;
+    restartInterval();
     setTimeLeft(seconds ?? initialSeconds);
     setIsRunning(false);
   }, [initialSeconds]);

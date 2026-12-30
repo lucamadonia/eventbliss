@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BookOpen, Gamepad2, Map, Monitor, PartyPopper, Trophy, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { PartyNightState } from '../party-types';
@@ -31,13 +32,13 @@ import type { PartyNightState } from '../party-types';
 
 type View = PartyNightState['phase'];
 
-const VIEWS: { view: View; key: string; icon: string }[] = [
-  { view: 'between', key: 'standings', icon: '🏆' },
-  { view: 'map', key: 'map', icon: '🗺️' },
-  { view: 'rules', key: 'rules', icon: '📖' },
-  { view: 'finale', key: 'finale', icon: '🎉' },
-  { view: 'intro', key: 'intro', icon: '📺' },
-  { view: 'ingame', key: 'game', icon: '🎮' },
+const VIEWS: { view: View; key: string; icon: LucideIcon }[] = [
+  { view: 'between', key: 'standings', icon: Trophy },
+  { view: 'map', key: 'map', icon: Map },
+  { view: 'rules', key: 'rules', icon: BookOpen },
+  { view: 'finale', key: 'finale', icon: PartyPopper },
+  { view: 'intro', key: 'intro', icon: Monitor },
+  { view: 'ingame', key: 'game', icon: Gamepad2 },
 ];
 
 /** Nach so langer Ruhe klappt das Menue von selbst wieder zu. */
@@ -150,7 +151,7 @@ export default function TVViewBar({ current, onSelect, enabled, omit }: TVViewBa
         )}
       </AnimatePresence>
 
-      <div className="fixed bottom-6 right-6 z-[210] flex flex-col items-end gap-3">
+      <div className="tv-controls fixed z-[210] flex flex-col items-end gap-3">
         <AnimatePresence>
           {open && (
             <motion.div
@@ -197,7 +198,7 @@ export default function TVViewBar({ current, onSelect, enabled, omit }: TVViewBa
                         : 'text-[#a8abb3] hover:text-[#f1f3fc]',
                     ].join(' ')}
                   >
-                    <span aria-hidden>{v.icon}</span>
+                    <v.icon aria-hidden size="1.15em" />
                     <span>{t(`tv.remote.${v.key}`)}</span>
                   </button>
                 );
@@ -220,7 +221,7 @@ export default function TVViewBar({ current, onSelect, enabled, omit }: TVViewBa
             open ? 'text-[#f1f3fc]' : 'text-[#a8abb3]',
           ].join(' ')}
         >
-          <span aria-hidden>{open ? '✕' : '📺'}</span>
+          {open ? <X aria-hidden size="1.1em" /> : <Monitor aria-hidden size="1.1em" />}
           <span>{t('tv.remote.menu')}</span>
         </button>
       </div>

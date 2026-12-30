@@ -51,7 +51,7 @@ import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useBackGuard } from '@/lib/back-guard';
 import { GameSetupBackLink } from '../ui/GameSetupBackLink';
 import { hasShellBackButton } from '../ui/shell-back';
-import { saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
+import { useSnapshotSlot, saveSnapshot, loadSnapshot, clearSnapshot } from '../ui/useGameSnapshot';
 import { recoverPantomimeTurn } from './recovery';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import {
@@ -137,6 +137,7 @@ function shuffle<T>(a: T[]): T[] {
 }
 
 export default function PantomimeGame({ online }: { online?: OnlineGameProps } = {}) {
+  const slot = useSnapshotSlot('pantomime', !!online);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
@@ -624,7 +625,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
   useEffect(() => {
     if (isOnline || restoredRef.current) return;
     restoredRef.current = true;
-    const s = loadSnapshot<Record<string, unknown>>('pantomime');
+    const s = loadSnapshot<Record<string, unknown>>(slot);
     if (s && s.phase && s.phase !== 'setup' && s.phase !== 'gameOver') {
       setTeams(s.teams as [Team, Team]);
       setActiveTeamIdx(s.activeTeamIdx as 0 | 1);
@@ -646,16 +647,16 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
       // längst gesehen und die Uhr lief weiter. Der Zug beginnt neu.
       setPhase(restoredTurn.phase);
     }
-  }, [isOnline]);
+  }, [slot, isOnline]);
 
   useEffect(() => {
     if (isOnline) return;
     if (phase === 'setup' || phase === 'gameOver') {
-      clearSnapshot('pantomime');
+      clearSnapshot(slot);
       return;
     }
     if (!restoredRef.current) return;
-    saveSnapshot('pantomime', {
+    saveSnapshot(slot, {
       phase,
       teams,
       activeTeamIdx,
@@ -673,6 +674,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
       extra,
     });
   }, [
+    slot,
     isOnline,
     phase,
     teams,
@@ -770,9 +772,19 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
 
   return (
     <GameStage gameId="pantomime" className="pantomime-theater">
-      <StageHeader title={t('games.pantomime.actorIs')} subtitle={actor?.name} eyebrow={t('games.pantomime.roundOf',{round,total:totalRounds})}
-        leading={!hasShellBackButton() ? <button onClick={()=>setConfirmExit(true)} className="theater-exit">{t('games.pantomime.leave')}</button> : undefined} />
-      <div className="theater-teams">{teams.map((team,i)=><div key={i} data-active={i===activeTeamIdx}><span>{team.name}</span><strong>{team.score}</strong><small>{team.players.map(p=>p.name).join(' / ')}</small></div>)}</div>
+      <StageHeader
+        title={view === 'gameOver' ? t('games.results.gameOver') : t('games.pantomime.title')}
+        subtitle={view === 'playing' || view === 'extra' ? actor?.name : undefined}
+        eyebrow={t('games.pantomime.roundOf', { round, total: totalRounds })}
+        leading={!hasShellBackButton() ? <button onClick={() => setConfirmExit(true)} className="theater-exit">{t('games.pantomime.leave')}</button> : undefined}
+      />
+      {view !== 'gameOver' && <div className="theater-teams">
+        {teams.map((team, i) => <div key={i} data-active={i === activeTeamIdx}>
+          <span>{team.name}</span>
+          <strong>{team.score}</strong>
+          <small>{team.players.map(p => p.name).join(' / ')}</small>
+        </div>)}
+      </div>}
       {/*
         Ohne `AnimatePresence`, wie in `TabooGame.tsx`, dem Vorbild dieses
         Spiels: Die Bildschirme ziehen einzeln ein (`initial`/`animate`), gehen
@@ -1081,6 +1093,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
         {view === 'gameOver' && (
           <motion.div
             key="over"
+            data-testid="pantomime-result"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             className="relative z-10 px-4 pt-10 text-center"
@@ -1107,7 +1120,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
             </div>
 
             <button
-              onClick={() => act('again', {}, () => { clearSnapshot('pantomime'); replay(); })}
+              onClick={() => act('again', {}, () => { clearSnapshot(slot); replay(); })}
               className="mt-8 w-full h-14 rounded-2xl font-black"
               style={{ background: PM.gold, color: PM.bg }}
             >
@@ -1116,7 +1129,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
             {!hasShellBackButton() && (
               <button
                 onClick={() => {
-                  clearSnapshot('pantomime');
+                  clearSnapshot(slot);
                   navigate('/games');
                 }}
                 className="mt-2 w-full h-12 rounded-2xl font-bold"
@@ -1156,7 +1169,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
                 </button>
                 <button
                   onClick={() => {
-                    clearSnapshot('pantomime');
+                    clearSnapshot(slot);
                     navigate('/games');
                   }}
                   className="h-12 rounded-2xl font-black"
@@ -1343,7 +1356,7 @@ function PantomimeSetup({
                 {t('games.pantomime.teamsHint')}
               </span>
             }
-            onImportNames={(names) =>
+            appendImport onImportNames={(names) =>
               setList((prev) => {
                 const room = Math.max(0, 16 - prev.length) + prev.filter(player => !player.readOnly && !player.name.trim()).length;
                 const fresh = names.slice(0, room).map((n, i) => ({

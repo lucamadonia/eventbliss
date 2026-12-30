@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Crown, Loader2, WifiOff, RefreshCw } from "lucide-react";
+import { Flag, Crown, Loader2, WifiOff, RefreshCw } from "lucide-react";
 import { gameRoomSession, useGameRoom, type RoomPlayer } from "./useGameRoom";
 import ConnectionStatus from "./ConnectionStatus";
 import { gameStageStyle } from '../ui/GameStage';
@@ -38,6 +38,8 @@ interface OnlineGameWrapperProps {
   roomCode: string;
   playerName: string;
   children: (props: OnlineGameProps) => React.ReactNode;
+  onHelp?: () => void;
+  onReport?: () => void;
   /** Host chose „Spiel abbrechen (zählt nicht)“ after too many removals. Default: abort the party match. */
   onAbortMatch?: () => Promise<void> | void;
   /** Host chose „Zurück in die Lobby“. Default: abort the match and open the party lobby. */
@@ -53,7 +55,11 @@ type ConnectionState = "connecting" | "connected" | "disconnected";
 function FloatingPlayerList({
   players,
   isExpanded,
+  onReport,
+  title,
 }: {
+  title: string;
+  onReport?: () => void;
   players: RoomPlayer[];
   isExpanded: boolean;
 }) {
@@ -81,6 +87,13 @@ function FloatingPlayerList({
               border: `1px solid ${EP.border}`,
             }}
           >
+            <div className="flex items-center justify-between gap-2 px-2">
+              <strong className="min-w-0 break-words text-white">{title}</strong>
+              {onReport && <button type="button" data-testid="game-report" aria-label={t('games.report.title')} title={t('games.report.title')}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white" onClick={onReport}>
+                <Flag size={18} aria-hidden />
+              </button>}
+            </div>
             {players.map((p) => (
               <div
                 key={p.id}
@@ -204,6 +217,8 @@ export default function OnlineGameWrapper({
   roomCode,
   playerName,
   children,
+  onHelp,
+  onReport,
   onAbortMatch,
   onReturnToLobby,
 }: OnlineGameWrapperProps) {
@@ -324,7 +339,7 @@ export default function OnlineGameWrapper({
 
   return (
     // Fill the viewport in the stage colour: no white strip below short game screens.
-    <div className="relative online-game-surface font-sans min-h-[100dvh]" style={{ background: 'var(--stage-bg, #060810)', ...gameStageStyle(gameId) }}>
+    <div className="relative online-game-surface font-sans min-h-[100dvh] bg-[var(--stage-bg,#060810)]" style={gameStageStyle(gameId)}>
       <div className="sticky top-0 z-[90]">
       {/* Connection status bar */}
       <ConnectionStatus
@@ -332,6 +347,7 @@ export default function OnlineGameWrapper({
         roomCode={roomCode}
         playerCount={players.length}
         reconnecting={connectionState === "connecting"}
+        onHelp={onHelp && (() => { setPlayerListExpanded(false); onHelp(); })}
         onPlayersClick={() => setPlayerListExpanded(v => !v)}
         expanded={playerListExpanded}
         tv={{ linked: tvLinkedNow, onOpen: isHost ? tvCtx?.openConnection : undefined }}
@@ -348,6 +364,8 @@ export default function OnlineGameWrapper({
       )}
       {connectionState === "connected" && players.length > 0 && playerListExpanded && (
         <FloatingPlayerList
+          title={gameTitle}
+          onReport={onReport && (() => { setPlayerListExpanded(false); onReport(); })}
           players={players}
           isExpanded={playerListExpanded}
         />

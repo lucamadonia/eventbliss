@@ -148,6 +148,17 @@ describe('parseTVLobbyState', () => {
   it('rejects garbage and unsafe links', () => {
     expect(parseTVLobbyState(null)).toBeNull();
     expect(parseTVLobbyState({ mode: 'evil' })).toBeNull();
+    expect(parseTVLobbyState(valid)?.joinUrl).toBe(valid.joinUrl);
+    const invite = valid.joinUrl + '#guest=321eee10-815f-484d-b63f-e6ec7d165500';
+    expect(parseTVLobbyState({ ...valid, joinUrl: invite })?.joinUrl).toBe(invite);
+    for (const joinUrl of [invite + '&extra=1', valid.joinUrl + '#guest=bad', invite.replace('event-bliss.com', 'example.com')]) {
+      expect(parseTVLobbyState({ ...valid, joinUrl })?.joinUrl).toBeNull();
+    }
+    const roomUrl = 'https://event-bliss.com/games?room=K7QM4X';
+    expect(parseTVLobbyState({ ...valid, mode: 'online-room', joinUrl: roomUrl })?.joinUrl).toBe(roomUrl);
+    expect(parseTVLobbyState({ ...valid, joinUrl: roomUrl })?.joinUrl).toBeNull();
+    expect(parseTVLobbyState({ ...valid, code: 'OTHER1' })?.joinUrl).toBeNull();
+    expect(parseTVLobbyState({ ...valid, joinUrl: 'https://example.org/party/join/K7QM4X' })?.joinUrl).toBeNull();
     expect(parseTVLobbyState({ ...valid, joinUrl: 'javascript:alert(1)' })?.joinUrl).toBeNull();
     expect(parseTVLobbyState({ ...valid, mode: 'local-party' })?.joinUrl).toBeNull();
   });
@@ -161,6 +172,12 @@ describe('parseTVLobbyState', () => {
 describe('diffLobbyPlayers', () => {
   const p = (id: string, extra: Partial<TVLobbyPlayer> = {}): TVLobbyPlayer => ({
     id, name: id, avatar: '🎉', color: '#df8eff', seat: 'phone', ready: false, connected: true, isHost: false, ...extra,
+  });
+  it('shows a transfer instead of exit and arrival when a shared profile changes device ID', () => {
+    const anna = p('shared', { seat: 'host-device', name: 'Anna' });
+    const phone = p('phone', { name: 'Anna' });
+    expect(diffLobbyPlayers([anna],[phone])).toMatchObject({ joined: [], left: [], seatClaimed: [phone] });
+    expect(diffLobbyPlayers([anna],[anna,phone]).joined).toEqual([phone]);
   });
   it('detects joins, leaves, seat claims and profile changes', () => {
     const diff = diffLobbyPlayers(

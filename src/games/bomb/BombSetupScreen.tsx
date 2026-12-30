@@ -189,7 +189,7 @@ export default function BombSetupScreen({ state, onUpdate, onStart, locked }: Se
                     onChange={(e) => onUpdate({ timerMin: Number(e.target.value) })}
                     className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
                     style={{
-                      background: `linear-gradient(to right, #00e3fd ${((state.timerMin - 5) / (state.timerMax - 10)) * 100}%, #13131b ${((state.timerMin - 5) / (state.timerMax - 10)) * 100}%)`,
+                      background: `linear-gradient(to right, #00e3fd ${((state.timerMin - 5) / Math.max(1, state.timerMax - 10)) * 100}%, #13131b ${((state.timerMin - 5) / Math.max(1, state.timerMax - 10)) * 100}%)`,
                     }}
                   />
                   <input

@@ -14,6 +14,9 @@ const themes = [
   { value: "dark", icon: Moon, labelKey: "theme.dark", descKey: "theme.darkDesc" },
   { value: "light", icon: Sun, labelKey: "theme.light", descKey: "theme.lightDesc" },
   { value: "rose", icon: Sparkles, labelKey: "theme.rose", descKey: "theme.roseDesc" },
+  ...['midnight','champagne','sunset','electric','minimal'].map(value => ({
+    value, icon: Sparkles, labelKey: 'evening.'+value, descKey: ''
+  })),
 ] as const;
 
 export function ThemeSwitcher() {
@@ -43,7 +46,7 @@ export function ThemeSwitcher() {
               <Icon className="h-4 w-4" />
               <div className="flex flex-col">
                 <span className="font-medium">{t(th.labelKey, th.value)}</span>
-                <span className="text-xs text-muted-foreground">{t(th.descKey, "")}</span>
+                {th.descKey && <span className="text-xs text-muted-foreground">{t(th.descKey, "")}</span>}
               </div>
             </DropdownMenuItem>
           );

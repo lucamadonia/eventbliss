@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { ArrowRight, Check, RotateCcw, Trophy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,8 @@ export function StatementPanel({ mode, fact, three, turnKey, canAnswer, waitingF
   onThree: (idx: number) => void;
 }) {
   const { t } = useTranslation();
+  // AnimatePresence keeps the previous ballot mounted while handing off.
+  const present = useIsPresent();
   if (mode === 'classic' && fact) {
     return (
       // Keyed per turn: every seat (each 🔁 guest too) gets a fresh, untouched ballot.
@@ -38,11 +40,11 @@ export function StatementPanel({ mode, fact, three, turnKey, canAnswer, waitingF
         <div className="px-4 pb-6 pt-3">
           {canAnswer ? (
             <div className="fact-ballot flex items-center gap-3">
-              <motion.button whileTap={{ scale: 0.95 }} onClick={() => onClassic(true)}
+              <motion.button disabled={!present} whileTap={{ scale: 0.95 }} onClick={() => onClassic(true)}
                 className="flex-1 flex items-center justify-center gap-2 py-4 font-bold text-lg">
                 <Check className="w-6 h-6" /> {t('games.fakeorfact.btnTrue')}
               </motion.button>
-              <motion.button whileTap={{ scale: 0.95 }} onClick={() => onClassic(false)}
+              <motion.button disabled={!present} whileTap={{ scale: 0.95 }} onClick={() => onClassic(false)}
                 className="flex-1 flex items-center justify-center gap-2 py-4 font-bold text-lg">
                 <X className="w-6 h-6" /> {t('games.fakeorfact.btnFalse')}
               </motion.button>
@@ -60,7 +62,7 @@ export function StatementPanel({ mode, fact, three, turnKey, canAnswer, waitingF
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4">
           {three.statements.map((stmt, idx) => (
-            <motion.button key={idx} whileTap={canAnswer ? { scale: 0.97 } : undefined} disabled={!canAnswer}
+            <motion.button key={idx} whileTap={canAnswer ? { scale: 0.97 } : undefined} disabled={!canAnswer || !present}
               onClick={() => onThree(idx)} className="fact-option">
               <div className="flex items-start gap-3">
                 <span className="w-8 h-8 flex items-center justify-center text-sm font-bold shrink-0 tabular-nums">{idx + 1}</span>

@@ -34,7 +34,7 @@ export function NativeStackPage({
   className,
 }: Props) {
   return (
-    <div className="flex flex-col h-full bg-background relative">
+    <div className={cn("flex flex-col h-full bg-background relative", fullscreen && "native-fullscreen")}>
       {showHeader && !fullscreen && (
         <MobileHeader title={title} showBack={showBack && !noBack} />
       )}

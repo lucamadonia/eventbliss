@@ -1,4 +1,4 @@
-import { publicBombState } from './rules';
+import { publicBombState, speedFuseRange } from './rules';
 import { removeBombPlayers } from './removal';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import OnlineWaiting from '../multiplayer/OnlineWaiting';
@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
 import { useBackGuard } from '@/lib/back-guard';
 import { usePhaseGate } from '../party/usePhaseGate';
-import { generateTask, speedFuseRange, useBombTimer, useTickSound } from './bomb-clock';
+import { generateTask, useBombTimer, useTickSound } from './bomb-clock';
 import { bombHolderId, bombHolderKind, bombSenderMayAct, bombTvHandover, bombTvPlayers, enterBombPhase } from './guest-turns';
 
 // ---------------------------------------------------------------------------
@@ -347,9 +347,10 @@ export default function BombGame({ online }: { online?: OnlineGameProps }) {
   };
 
   const applyAlle = (knows: boolean) => {
+    const nextTask = state.sameCategory ? state.currentTask : generateTask('alle').task;
     setState(prev => {
       const players = prev.players.map((p, i) => i === prev.currentPlayerIndex && !knows ? { ...p, penalties: p.penalties + 1 } : p);
-      const next = { ...prev, revision: (prev.revision ?? 0) + 1, players, currentPlayerIndex: (prev.currentPlayerIndex + 1) % players.length };
+      const next = { ...prev, revision: (prev.revision ?? 0) + 1, players, currentTask: nextTask, currentPlayerIndex: (prev.currentPlayerIndex + 1) % players.length };
       broadcastState(next);
       return next;
     });

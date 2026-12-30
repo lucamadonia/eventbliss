@@ -5,18 +5,19 @@ import { createHarness, pause, assert } from './party-play-harness.mjs';
 import { joinPhone, ready, startGame } from './party-play-flows.mjs';
 import { hostSetup } from './party-play-games.mjs';
 
-const out = 'scripts/tmp/party-play/local-to-controllers';
+const out = (process.env.QA_PARTY_OUT || 'scripts/tmp/party-play') + '/local-to-controllers';
 fs.mkdirSync(out, { recursive: true });
 const h = await createHarness({ out, base: process.env.QA_PARTY_URL ?? 'http://127.0.0.1:5186', lang: 'de' });
 const report = {};
 try {
   const host = await h.open('Host', { premium: true, route: '/party' });
   await host.page.waitForSelector('input[type=text]', { timeout: 30000 });
-  for (const name of ['Anna', 'Ben']) {
+  const addPlayer = async (name) => {
     await host.page.type('input[type=text]', name);
     await host.page.keyboard.press('Enter');
     await pause(200);
-  }
+  };
+  await addPlayer('Anna');
   await host.page.waitForSelector('[data-testid^="party-edit-player-"]');
   await host.page.click('[data-testid^="party-edit-player-"]');
   await host.page.waitForSelector('[data-testid="profile-editor"]');
@@ -30,23 +31,30 @@ try {
   await pause(200);
   await host.page.$eval('[data-testid="profile-save"]', b => b.click());
   await host.page.waitForFunction(() => JSON.parse(localStorage.getItem('eventbliss_party_session') || 'null')?.players?.some(p => p.name === 'Alex'), { timeout: 8000 }).catch(() => {});
+  const tvCode = await host.page.evaluate(() => JSON.parse(localStorage.getItem('eventbliss_party_session')).tvCode);
+  const tv = await h.tv(tvCode);
+  await tv.wait('tv-local-stage', { timeout: 30000 });
+  const checkCards = async (count) => {
+    await tv.page.waitForSelector(`[data-testid="tv-lobby"][data-player-count="${count}"]`);
+    await pause(500);
+    const cards = await tv.page.$$eval('[data-testid^="tv-lobby-player-"]', items => items.map(el => el.innerText));
+    assert(cards.length === count && ['Alex','Ben'].slice(0,count).every(name => cards.some(text => text.includes(name))), 'Missing TV player card');
+    assert(!(await tv.exists('tv-toast')), 'TV lobby repeated a player name in a join notice');
+  };
+  await checkCards(1);
+  await addPlayer('Ben');
+  await checkCards(2);
   const before = await host.page.evaluate(() => JSON.parse(localStorage.getItem('eventbliss_party_session') || 'null'));
   report.profileAfterEdit = before?.players?.map(p => p.name);
   assert(before?.players?.some(p => p.name === 'Alex'), 'local profile edit did not persist');
   report.localPlayers = before.players.map(p => ({ name: p.name, avatar: p.avatar, color: p.color }));
 
-  await host.page.evaluate(() => { const d = document.querySelector('details'); if (d) d.open = true; });
-  const tvCode = await host.page.evaluate(() => document.body.innerText.match(/\/tv\/([A-Z0-9]{4,8})/)?.[1] ?? null);
-  assert(tvCode, 'no TV link code');
-  const tv = await h.tv(tvCode);
-  await tv.page.waitForSelector('[data-testid="tv-lobby-joystick-qr"]', { timeout: 30000 });
-  report.localTvQr = await tv.page.$eval('[data-testid="tv-lobby-joystick-qr"]', node => node.getAttribute('data-join-url'));
-  assert(report.localTvQr?.includes(`/party/controllers?source=tv&tv=${tvCode}`), 'TV switch QR is wrong');
+  assert(!(await tv.exists('tv-lobby-qr')), 'local TV must not invite phones yet');
   await tv.page.screenshot({ path: `${out}/01-local-tv.png` });
 
   await host.page.click('[data-testid="party-switch-joystick"]');
-  await host.page.waitForSelector('[data-testid="local-party-activation"]', { timeout: 20000 });
-  await host.page.screenshot({ path: `${out}/02-activation.png` });
+  await host.wait('lobby-invite', {timeout:30000});
+  assert(await host.route() === '/party', 'activation left the original lobby');
   await host.page.waitForFunction(() => {
     const data = window.controllerQA?.state()?.data;
     return data?.members?.filter(m => !m.is_host).length === 2;
@@ -68,8 +76,10 @@ try {
   assert(after.data.party.host_plays === false, 'host was added as an extra player');
   report.importedPlayers = guests.map(m => ({ name: m.name, avatar: m.avatar, color: m.color }));
   await tv.page.waitForFunction(code => document.querySelector('[data-testid="tv-lobby-qr"]')?.getAttribute('data-join-url')?.includes(`/party/join/${code}`), { timeout: 30000 }, report.controllerCode);
-  await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv-lobby"]')?.getAttribute('data-player-count') === '3', { timeout: 20000 });
-  report.joinQr = await tv.page.$eval('[data-testid="tv-lobby-qr"]', node => node.getAttribute('data-join-url'));
+  await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv-lobby"]')?.getAttribute('data-player-count') === '2', { timeout: 20000 });
+  const tvInvite = await tv.attr('tv-lobby-qr','data-join-url');
+  assert(tvInvite === await host.attr('lobby-invite','data-join-url'), 'TV and host invitation differ');
+  report.joinQr = new URL(tvInvite).pathname;
   report.tvPlayers = await tv.page.$eval('[data-testid="tv-lobby"]', node => node.getAttribute('data-player-count'));
   await tv.page.screenshot({ path: `${out}/03-controller-tv.png` });
 
@@ -90,6 +100,13 @@ try {
   report.hostGamePhase = await host.page.$eval('[data-phase]', node => node.getAttribute('data-phase'));
   assert(report.hostGamePhase === 'draw', 'Host did not enter Ohrwurm round');
   await h.shotAll('04-ohrwurm');
+  // Wait for the synchronized intro to release the button on the phone.
+  await lena.page.waitForFunction(() => {
+    const button = document.querySelector('[data-testid="ohrwurm-start-silent"]');
+    if (!button) return false;
+    const rect = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  }, { timeout: 20000 });
   await lena.click('ohrwurm-start-silent');
   await lena.wait('ohrwurm-to-place');
   await lena.click('ohrwurm-to-place');

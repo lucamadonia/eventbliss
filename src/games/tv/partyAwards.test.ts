@@ -99,6 +99,13 @@ describe('computePartyAwards', () => {
     });
   });
 
+  it('does not reassign the record to a lower score when the leaders are excluded', () => {
+    const awards = computePartyAwards([
+      { gameId: 'this-or-that', gameName: 'Duel', winnerId: 'a', scores: { a: 5, b: 5, c: 4 } },
+    ], IDS, { excludeIds: ['a', 'b'] });
+    expect(awards.some(a => a.key === 'bestGame')).toBe(false);
+  });
+
   it('never gives a side award to an excluded player', () => {
     const awards = computePartyAwards(EVENING, IDS, { excludeIds: ['d'] });
     expect(awards.some((a) => a.playerId === 'd')).toBe(false);

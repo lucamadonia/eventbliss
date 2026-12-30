@@ -8,6 +8,7 @@
  */
 import { useCallback, useState } from "react";
 
+import { nextFittingIndex } from "./setlist";
 import { usePartySession } from "@/hooks/usePartySession";
 
 const DISMISS_KEY = "eventbliss_party_resume_dismissed";
@@ -32,6 +33,7 @@ export interface PartyResumeState {
   /** true = den Fortsetzen-Hinweis statt des Standard-Knopfs zeigen. */
   visible: boolean;
   /** Das faellige Spiel; `null`, solange nichts fortzusetzen ist. */
+  index: number;
   gameId: string | null;
   dismiss: () => void;
 }
@@ -47,9 +49,11 @@ export function usePartyResumeState(): PartyResumeState {
   const { session } = usePartySession();
   const [dismissedToken, setDismissedToken] = useState<string | null>(readDismissed);
 
-  const token = session ? `${session.id}:${session.playlistIndex}` : null;
-  const gameId =
-    session?.playMode !== 'controllers' && session?.playlistActive ? session.playlist[session.playlistIndex] ?? null : null;
+  const index = session?.playMode !== 'controllers' && session?.playlistActive
+    ? nextFittingIndex(session.playlist, session.playlistIndex, session.players.length)
+    : -1;
+  const token = session ? `${session.id}:${index}` : null;
+  const gameId = session?.playlist[index] ?? null;
 
   const dismiss = useCallback(() => {
     if (!token) return;
@@ -60,6 +64,7 @@ export function usePartyResumeState(): PartyResumeState {
   return {
     visible: gameId !== null && token !== null && token !== dismissedToken,
     gameId,
+    index,
     dismiss,
   };
 }

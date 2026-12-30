@@ -19,11 +19,13 @@ export interface ControllerMember {
   banned?: boolean;
 }
 export interface ControllerPartyData {
+  phone_requests?: { id: string; seat: string }[];
   party: {
     created_at?: string;
     id: string; code: string; revision: number; host_user_id: string; host_player_id: string;
     /** Existing TV pairing code when a local evening enables phone controllers. */
     tv_code?: string | null;
+    web_invite?: string;
     local_started_at?: string | null;
     host_plays: boolean; premium: boolean; status: 'lobby' | 'playing' | 'finished';
     playlist: string[]; current_match_id: string | null; current_game_id: string | null;
@@ -40,12 +42,28 @@ export interface ControllerPartyData {
   /** false: joined a full party without a seat (B13); claim a guest seat next. */
   seated?: boolean;
 }
-export type ControllerAction = 'create' | 'join' | 'read' | 'start' | 'finish' | 'playlist' | 'end' | 'leave' | 'abort'
+export type ControllerAction = 'create' | 'join' | 'read' | 'start' | 'finish' | 'playlist' | 'end' | 'leave' | 'abort' | 'phone_response'
   | 'add_guest' | 'remove_guest' | 'claim' | 'release' | 'profile' | 'kick' | 'unban';
 /** Party protocol this client speaks; compared with `party.min_client`. */
 export const PARTY_CLIENT_VERSION = 2;
 export const needsClientUpdate = (data: ControllerPartyData | null) => (data?.party.min_client ?? 0) > PARTY_CLIENT_VERSION;
 export type KickMode = 'match_only' | 'party' | 'ban';
+
+export async function webGuestRequest(action: 'join' | 'read' | 'leave', code: string, payload: Record<string, unknown>, pending?: (id: string) => void) {
+  const sentAt = Date.now();
+  const { data, error } = await supabase.rpc('controller_web_guest' as never, { action, code, payload } as never);
+  if (error) throw new Error(error.message);
+  if (action === 'leave') return null;
+  const request = (data as { phone_request?: unknown } | null)?.phone_request;
+  if (action === 'join' && typeof request === 'string') {
+    pending?.(request);
+    return null;
+  }
+  const result = normalizePartyData(data);
+  if (!result || result.party.code !== code) throw new Error('Invalid party response');
+  if (result.server_now) serverClock.sample(result.server_now, sentAt, Date.now());
+  return result;
+}
 
 export async function controllerRequest(action: ControllerAction, code: string | null, payload: Record<string, unknown> = {}): Promise<ControllerPartyData> {
   const sentAt = Date.now();

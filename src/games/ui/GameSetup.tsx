@@ -1,8 +1,9 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Play, Wifi, Check } from "lucide-react";
-import { GameStage, getGameTheme, StageHeader, StageAction, StageFooter } from './GameStage';
+import { playableGames } from '@/lib/playable-games';
+import { GameStage, getGameTheme, canonicalGameId, StageHeader, StageAction, StageFooter } from './GameStage';
 import { cn } from "@/lib/utils";
 import { getPlayerColor, getPlayerInitial } from "./PlayerAvatars";
 import { PlayerSetup, type PlayerSetupPlayer } from "./PlayerSetup";
@@ -73,48 +74,32 @@ export function GameSetup({
   accent: accentOverride,
 }: GameSetupProps) {
   const { t } = useTranslation();
+  const game = playableGames.find(item => item.id === canonicalGameId(gameId));
   const accent = accentOverride ?? getGameTheme(gameId).accent;
   const { showRules, openRules, closeRules } = useAutoShowRules(gameId);
 
-  // Auto-detect players: only use online/party players when explicitly provided
-  // onlinePlayers prop means we are inside an OnlineGameWrapper — show Globe icon
-  // getOnlineRoomPlayers() can have stale data from previous rooms — only trust the prop
-  const autoOnlinePlayers = useMemo(() => {
-    if (onlinePlayers && onlinePlayers.length > 0) return onlinePlayers;
-    return undefined;
-  }, [onlinePlayers]);
-
-  // Party session fallback — separate from online (no Globe icon for party players).
-  // Die Rangfolge (Raum vor Party, ab zwei Personen) liegt jetzt in
-  // `useInitialRoster` und wird von allen Spielen geteilt. Wichtig: Der Helfer
-  // haengt ueber `useSyncExternalStore` an der Party-Sitzung — kommt jemand
-  // waehrend des Setups dazu, ist er sofort dabei. Die frueher hier stehende
-  // `useMemo`-Fassung las genau einmal beim Mount.
+  // A connected game must never start with the two editable placeholders,
+  // even when a host starts immediately or the roster is still arriving.
   const roster = useInitialRoster();
-  const partyPlayers = autoOnlinePlayers ? undefined : roster;
-
-  const hasOnline = (autoOnlinePlayers && autoOnlinePlayers.length > 0) || (partyPlayers && partyPlayers.length > 0);
-  const allAutoPlayers = autoOnlinePlayers || partyPlayers;
+  const partyPlayers = onlinePlayers ? undefined : roster;
 
   // Vorbelegte Namen ueber i18n — hartkodiertes "Spieler N" erschien sonst
   // auch in einer englischen Oberflaeche.
   const nameFor = (n: number) => t("games.setup.playerN", { n });
-  const [players, setPlayers] = useState<SetupPlayer[]>(() => [
+  const [localPlayers, setPlayers] = useState<SetupPlayer[]>(() => partyPlayers?.map(({ id, name }) => ({ id, name })) ?? [
     createPlayer(nameFor(1)),
     createPlayer(nameFor(2)),
   ]);
 
-  const rosterKey = allAutoPlayers?.map((p) => `${p.id}:${p.name}`).join("|");
-
-  // Auto-populate players from online room or party
+  const players = onlinePlayers ?? localPlayers;
+  const rosterKey = JSON.stringify(partyPlayers?.map(({ id, name }) => [id, name]));
+  const lastRoster = useRef(rosterKey);
   useEffect(() => {
-    if (hasOnline && allAutoPlayers && allAutoPlayers.length >= 2) {
-      setPlayers(allAutoPlayers.map(p => ({ id: p.id, name: p.name })));
-    }
-    // Auf Kennung UND Name achten, nicht nur auf die Anzahl: Wird in der Party
-    // jemand umbenannt oder ausgetauscht, bleibt die Anzahl gleich und die
-    // Uebernahme unterblieb still.
-  }, [hasOnline, rosterKey]);
+    if (lastRoster.current === rosterKey) return;
+    lastRoster.current = rosterKey;
+    if (partyPlayers) setPlayers(partyPlayers.map(({ id, name }) => ({ id, name })));
+  }, [partyPlayers, rosterKey]);
+
   const [selectedMode, setSelectedMode] = useState(modes[0]?.id ?? "");
   const [timer, setTimer] = useState(settings.timer.default);
   const [rounds, setRounds] = useState(settings.rounds.default);
@@ -154,10 +139,11 @@ export function GameSetup({
   // Für den einheitlichen PlayerSetup-Block: echte Online-Spieler sind read-only
   // (ihr Name ist auf deren eigenem Gerät maßgeblich); lokale/Party-Spieler editierbar.
   const setupPlayers: PlayerSetupPlayer[] = players.map((p) => {
-    const online = autoOnlinePlayers?.find((op) => op.id === p.id);
+    const online = onlinePlayers?.find((op) => op.id === p.id);
     return { id: p.id, name: p.name, color: online?.color, avatar: online?.avatar, readOnly: !!online };
   });
 
+  const artwork = modeAssets?.[selectedMode] ?? (modeAssets && Object.values(modeAssets)[0]) ?? game?.image;
   const fixedTimer = fixedTimerByMode?.[selectedMode];
   const canStart = players.length >= minPlayers && players.length <= maxPlayers && players.every((p) => p.name.trim().length > 0) && selectedMode;
 
@@ -165,7 +151,7 @@ export function GameSetup({
     if (!canStart) return;
     const mapped = players.map((p, i) => {
       // Use online player's color if available
-      const onlineMatch = autoOnlinePlayers?.find(op => op.id === p.id);
+      const onlineMatch = onlinePlayers?.find(op => op.id === p.id);
       return {
         id: p.id,
         name: p.name.trim(),
@@ -180,10 +166,10 @@ export function GameSetup({
     <GameStage gameId={gameId} className="game-setup-stage">
       <div className="relative mx-auto max-w-3xl space-y-8">
         {/* Header with rules button */}
-        {modeAssets ? (
-          <section className="relative min-h-[220px] overflow-hidden rounded-[24px] border border-white/10">
+        {artwork ? (
+          <section className="game-poster relative min-h-[220px] overflow-hidden rounded-[24px] border border-white/10">
             <img
-              src={modeAssets[selectedMode] ?? Object.values(modeAssets)[0]}
+              src={artwork}
               alt=""
               aria-hidden="true"
               decoding="async"
@@ -192,11 +178,11 @@ export function GameSetup({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#090711] via-[#090711]/45 to-black/10" />
             <div className="relative flex min-h-[210px] flex-col justify-end p-6">
-              <div className="absolute right-4 top-4">
+              <div className="absolute end-4 top-4 rounded-full bg-black/60">
                 {gameId ? <RulesHelpButton onClick={openRules} /> : null}
               </div>
               <p className="stage-eyebrow" style={{ color: accent }}>
-                {t('games.setup.selectMode')}
+                {t(modeAssets ? 'games.setup.selectMode' : 'games.setup.title')}
               </p>
               <h1 className="stage-title text-white">
                 {title ?? t('games.setup.title')}
@@ -209,16 +195,16 @@ export function GameSetup({
 
         {/* Player list — einheitlicher PlayerSetup-Block (oben, 1. Sektion) */}
         <PlayerSetup
-          locked={!!autoOnlinePlayers}
+          locked={!!onlinePlayers}
           players={setupPlayers}
           onAdd={addPlayer}
           onRemove={removePlayer}
           onRename={updateName}
-          onImportNames={hasOnline ? undefined : handleImportNames}
+          onImportNames={handleImportNames}
           min={minPlayers}
           max={maxPlayers}
           accent={accent}
-          hint={autoOnlinePlayers ? (
+          hint={onlinePlayers ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#df8eff]/10 border border-[#df8eff]/20">
               <Wifi className="w-3 h-3 text-[#df8eff]" />
               <span className="text-[10px] font-bold text-[#df8eff] uppercase tracking-wider">{t('games.setup.onlineRoom')}</span>
@@ -229,7 +215,7 @@ export function GameSetup({
         {/* Mode selection */}
         {modes.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t('games.setup.selectMode')}</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t(modeAssets ? 'games.setup.selectMode' : 'games.setup.title')}</h2>
             <div className={`grid grid-cols-2 gap-3 ${modeAssets && modes.length >= 5 ? 'sm:grid-cols-3' : ''}`}>
               {modes.map((mode) => (
                 modeAssets?.[mode.id] ? (

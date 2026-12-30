@@ -40,7 +40,7 @@ export default function TVPlayerAvatar({ id, name, avatar, color, size, active =
         boxShadow: playerGlow(tone, active ? 'active' : 'soft'),
         opacity: dim ? 0.5 : 1,
         filter: dim ? 'grayscale(0.6)' : undefined,
-        transition: 'opacity 400ms ease, filter 400ms ease, box-shadow 400ms ease',
+        transition: 'opacity 200ms ease',
       }}
     >
       {emoji || (name || '?').charAt(0).toUpperCase()}

@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Bitte die App vollständig schließen und einen vollständigen Party-Einladungslink öffnen. Die Namenseingabe soll direkt erscheinen, ohne dass das Startlogo stehen bleibt. Bitte auch bei bereits laufender App testen.\n\nNeu sind der direkte Einstieg und die Spieleplanung nach Gruppengröße, Stimmung und Zeit. Prüft die Rundenanzeige und die doppelte Wertung bei „Ohne Worte“ sowie den Wechsel zum nächsten Spiel. Der Gastbeitritt im externen Browser hängt von der separaten Webfreigabe ab.",
+    "en-US": "Please close the app completely and open a full party invitation link. The name prompt should appear without getting stuck on the launch screen. Try the same link with the app already running.\n\nTry the new home screen and plan a game night by group size, mood and time. Check the round display and double points in No Words, then switch to the next game. Guest access in an external browser depends on the separate web release."
+  }
+}

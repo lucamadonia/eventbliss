@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Teste unter Events die freiwilligen Erinnerungen und plane im Zeitplan ein Spiel in einer freien Lücke. Prüfe die Einladung mit Spiel, Datum, Uhrzeit und Raumcode. Beim Erstellen eines Events kannst du die Spielfrage aktivieren und deine Fragen als Vorlage speichern.\n\nFür die Party bitte den Wechsel vom gemeinsamen Gerät zu eigenen Handys, die Platzübernahme und die TV-Rangliste prüfen. Nach einer Runde könnt ihr eine Stimmung wählen. Beim Teilen des Rückblicks sind Namen standardmäßig ausgeblendet.",
+    "en-US": "Enable reminders in Events and schedule a game in a free slot. Check the invitation with game, date, time and room code. Try adding the optional quiz question to an event and saving the form as a template.\n\nSwitch from a shared device to individual phones, transfer a seat and check the TV leaderboard. Vote on the mood after a game. Shared recaps hide names by default."
+  }
+}

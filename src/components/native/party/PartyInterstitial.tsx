@@ -39,6 +39,8 @@ export interface PartyInterstitialProps {
    * Standard: `session.playlistIndex` — siehe Vertrag im Dateikopf.
    */
   finishedIndex?: number;
+  /** First playable slot after the completed game. -1 ends the plan. */
+  nextIndex?: number;
   /** Weiter zum naechsten Spiel. Hier gehoert `advancePlaylist()` hin. */
   onContinue: (nextGameId: string) => void;
   /** Zurueck in die Lobby, Set-Liste bleibt erhalten. */
@@ -75,6 +77,7 @@ export function PartyInterstitial({
   open,
   session,
   finishedIndex,
+  nextIndex,
   onContinue,
   onPause,
   onFinish,
@@ -93,7 +96,8 @@ export function PartyInterstitial({
 
   const index = finishedIndex ?? session.playlistIndex;
   const total = session.playlist.length;
-  const nextGameId = session.playlist[index + 1] ?? null;
+  const nextGameId = readyGameId ?? session.playlist[nextIndex ?? index + 1] ?? null;
+  const connected = !!tv?.hasViewer;
 
   /**
    * Letzte Verteidigungslinie vor der Bezahlschranke.
@@ -263,6 +267,8 @@ export function PartyInterstitial({
                 type="button"
                 whileTap={{ scale: 0.97 }}
                 transition={spring.snappy}
+                data-testid={readyGameId ? "party-next-start" : nextGameId ? "party-continue" : "party-finish"}
+                data-next-game={nextGameId}
                 onClick={handleContinue}
                 className="cursor-pointer flex min-h-[58px] w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#8ff5ff] via-[#df8eff] to-[#FFD75E] px-3 text-start font-black text-[#070812] shadow-[0_20px_48px_-26px_rgba(223,142,255,.95)]"
               >
@@ -285,10 +291,10 @@ export function PartyInterstitial({
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate text-[15px]">
-                  {readyGameId
-                    ? t("nativeExtra.partyNight.startNow", { game: gameNameOf(readyGameId, t) })
-                    : nextLocked
+                  {nextLocked
                     ? t("nativeExtra.partyNight.unlockCta")
+                    : readyGameId
+                    ? t("nativeExtra.partyNight.startNow", { game: gameNameOf(readyGameId, t) })
                     : nextGameId
                     ? t("nativeExtra.partyNight.continueTo", { game: gameNameOf(nextGameId, t) })
                     : t("nativeExtra.partyNight.showFinale")}
@@ -302,7 +308,7 @@ export function PartyInterstitial({
                 "Weiter" sofort ins Spiel, und wer die Regeln nicht kannte,
                 hatte keine Gelegenheit sie zu lesen.
               */}
-              {readyGameId && onReadyStart && (
+              {readyGameId && onReadyStart && connected && (
                 <div className="w-full rounded-2xl border border-[#df8eff]/25 bg-[#df8eff]/10 px-4 py-3 text-center text-xs font-semibold text-[#e6a5ff]">
                   {t("nativeExtra.partyNight.rulesOnTv")}
                 </div>
@@ -325,7 +331,7 @@ export function PartyInterstitial({
                 zeigt daraufhin die Nacht-Route. Nur sichtbar, wenn ueberhaupt
                 ein Fernseher verbunden ist.
               */}
-              {tv?.isActive && (
+              {connected && !readyGameId && (
                 <button
                   type="button"
                   onClick={() => { haptics.light(); onShowOnTv?.(); }}
@@ -338,6 +344,7 @@ export function PartyInterstitial({
 
               <button
                 type="button"
+                data-testid="party-pause"
                 onClick={() => { haptics.light(); onPause(); }}
                 className="cursor-pointer flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] text-sm font-bold text-white/50 transition-colors active:bg-white/[0.07]"
               >

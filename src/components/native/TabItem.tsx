@@ -30,18 +30,19 @@ export function TabItem({ tab, active }: Props) {
       onClick={handleClick}
       className="relative flex-1 h-full flex items-center justify-center group"
       aria-label={t(tab.labelKey)}
+      aria-current={active ? "page" : undefined}
     >
       {/* Active pill backdrop with shared layoutId for smooth morph between tabs */}
       {active && (
         <motion.div
           layoutId="tab-active-pill"
-          className="absolute inset-y-1 inset-x-1 rounded-2xl bg-gradient-to-br from-primary/25 to-primary/10 border border-primary/30 shadow-[0_0_20px_rgba(139,92,246,0.3)]"
+          className="absolute inset-y-1.5 inset-x-1 rounded-[20px] bg-primary/[0.12]"
           transition={spring.snappy}
         />
       )}
 
       <motion.div
-        className="relative flex flex-col items-center justify-center gap-0.5"
+        className="relative flex flex-col items-center justify-center gap-0.5 md:flex-row md:gap-2"
         animate={{
           scale: active ? 1 : 0.92,
         }}
@@ -70,10 +71,10 @@ export function TabItem({ tab, active }: Props) {
         </motion.div>
         <motion.span
           className={cn(
-            "text-[10px] font-medium tracking-wide",
+            "text-[11px] md:text-sm font-semibold",
             active ? "text-primary" : "text-muted-foreground"
           )}
-          animate={{ opacity: active ? 1 : 0.7 }}
+          animate={{ opacity: active ? 1 : 0.95 }}
         >
           {t(tab.labelKey)}
         </motion.span>

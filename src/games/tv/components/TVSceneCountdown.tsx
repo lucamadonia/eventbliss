@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SceneCountdown } from '@/games/ui/SceneCountdown';
+import { GameShowCountdown } from '@/games/ui/GameShowCountdown';
 import { serverClock } from '@/games/party/scene-clock';
 import { countdownState, type Scene } from '@/games/party/scene-schedule';
 
@@ -65,7 +65,8 @@ export default function TVSceneCountdown({ scene: incoming }: { scene: Scene | n
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.25 } }}
         >
-          <SceneCountdown scene={scene} digits={DIGITS} className="[&>span]:!text-[min(40vh,22vw)]" />
+          <GameShowCountdown scene={scene} />
+          {digit !== null && <div key={digit} className="tv-count-beat" aria-hidden />}
         </motion.div>
       )}
     </AnimatePresence>

@@ -191,6 +191,7 @@ export function SetlistTray({
             type="button"
             whileTap={canStart ? { scale: 0.95 } : undefined}
             transition={spring.snappy}
+            data-testid="party-plan-save"
             onClick={() => { haptics.medium(); onStart(); }}
             disabled={!canStart}
             className={cn(

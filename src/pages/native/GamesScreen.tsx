@@ -61,11 +61,13 @@ export default function GamesScreen() {
   const handleResumeParty = useCallback(
     (gameId: string) => {
       haptics.medium();
-      party.startGame(gameId);
+      const index = party.session?.playlistIndex ?? 0;
+      for (let i = index; i < partyResume.index; i++) party.advancePlaylist();
+      party.startGame(gameId, true);
       // `?party=true` schickt den Zurueck-Weg in die Party-Lobby.
       navigate(`/games/${gameId}?party=true`);
     },
-    [party, haptics, navigate]
+    [party, haptics, navigate, partyResume.index]
   );
 
   const filtered = useMemo(() => {
@@ -81,7 +83,7 @@ export default function GamesScreen() {
   };
 
   return (
-    <div className="relative h-full flex flex-col bg-background safe-top">
+    <div className="games-screen relative h-full flex flex-col bg-background safe-top">
       {/* Header */}
       <div className="px-5 pt-4 pb-3">
         <p className="text-sm text-accent font-semibold uppercase tracking-wider">

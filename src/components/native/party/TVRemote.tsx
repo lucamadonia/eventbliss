@@ -65,6 +65,7 @@ export function TVRemote({ isActive, variant = "compact", className }: TVRemoteP
         return (
           <button
             key={v}
+            data-testid={`tv-remote-${v}`}
             type="button"
             aria-pressed={active}
             onClick={() => { haptics.light(); setTvView(v); }}

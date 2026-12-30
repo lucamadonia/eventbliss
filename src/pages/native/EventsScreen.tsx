@@ -16,6 +16,7 @@ import { spring, stagger, staggerItem } from "@/lib/motion";
 import { eventHeroImage, eventTypeMeta } from "@/lib/event-visuals";
 import { cn } from "@/lib/utils";
 import { NativeOverlayPortal } from "@/components/native/NativeOverlayPortal";
+import { ReminderSwitch } from "@/components/native/EventReminders";
 
 type Tab = "active" | "archived";
 
@@ -147,6 +148,7 @@ export default function EventsScreen() {
       {/* List */}
       <div ref={containerRef} className="flex-1 overflow-y-auto native-scroll pb-tabbar">
         <PullIndicator />
+        {tab === 'active' && <div className="mx-5 mb-3"><ReminderSwitch /></div>}
         {isLoading ? (
           <div className="px-5 space-y-3 mt-2">
             {[1, 2, 3].map((i) => (

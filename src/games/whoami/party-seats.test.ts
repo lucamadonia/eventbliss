@@ -11,6 +11,14 @@ const seat = (id: string, character: string, extra: Partial<{ questionsAsked: nu
 // host = Host-Handy, g1/g2 = 🔁-Gaeste am Host-Handy, p = Spieler mit eigenem Handy
 const players = [seat('host', 'Einstein'), seat('g1', 'Cleopatra'), seat('g2', 'Mozart'), seat('p', 'Pikachu')];
 const local = ['host', 'g1', 'g2'];
+
+it('starts on separate phones without asking for an invisible handover', () => {
+  expect(pendingAssignViewers(['host'], players, [], 'host')).toEqual([]);
+  expect(pendingAssignViewers(['host', 'gone'], players, [], 'host')).toEqual([]);
+  expect(pendingAssignViewers(['g1'], players, [], 'host')).toEqual(['g1']);
+  expect(pendingAssignViewers(local, players, [], 'host')).toEqual(local);
+  expect(pendingAssignViewers(local, players, ['host', 'g1'], 'host')).toEqual(['g2']);
+});
 const guarded = guardedSeats(local, ['g1', 'g2']);
 
 describe('characterView — wer darf welche Figur sehen', () => {

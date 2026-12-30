@@ -42,7 +42,7 @@ function BrewReadyArt({ reduced }: { reduced: boolean }) {
           animate={reduced
             ? { x: '-50%', y: '-50%', scale: 1, opacity: 0.55 }
             : { x: '-50%', y: '-50%', scale: [0.82, 1.08, 0.82], opacity: [0.18, 0.62, 0.18] }}
-          transition={{ duration: 3.6 + ring * 0.7, repeat: reduced ? 0 : Infinity, delay: ring * 0.24, ease: 'easeInOut' }}
+          transition={{ duration: 3.6 + ring * 0.7, delay: ring * 0.24, ease: 'easeInOut' }}
         />
       ))}
 
@@ -56,8 +56,8 @@ function BrewReadyArt({ reduced }: { reduced: boolean }) {
             background: 'radial-gradient(ellipse at 42% 34%, #fff 0%, #8ff5ff 7%, #b34cff 35%, #5a0b80 72%, #12051d 100%)',
             boxShadow: '0 0 18px #8ff5ff99, 0 0 48px #df8eff70',
           }}
-          animate={reduced ? { opacity: 0.9 } : { scaleX: [0.96, 1.035, 0.96], scaleY: [1, 0.88, 1], filter: ['brightness(1)', 'brightness(1.28)', 'brightness(1)'] }}
-          transition={{ duration: 2.2, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }}
+          animate={reduced ? { opacity: 0.9 } : { scaleX: [0.96, 1.035, 0.96], scaleY: [1, 0.88, 1] }}
+          transition={{ duration: 2.2, ease: 'easeInOut' }}
         />
       </div>
 
@@ -68,7 +68,7 @@ function BrewReadyArt({ reduced }: { reduced: boolean }) {
           className="absolute left-1/2 top-[18%] z-30 h-[24%] w-[5%] rounded-full bg-gradient-to-t from-[#df8eff]/65 via-[#8ff5ff]/28 to-transparent blur-[7px]"
           initial={{ x: `${(wisp - 2) * 32 - 50}%`, y: 20, opacity: 0, scaleY: 0.6 }}
           animate={{ x: [`${(wisp - 2) * 32 - 50}%`, `${(wisp - 2) * 24 - 50}%`], y: [20, -90], opacity: [0, 0.76, 0], scaleY: [0.6, 1.35] }}
-          transition={{ duration: 2.4 + (wisp % 2) * 0.45, repeat: Infinity, delay: wisp * 0.32, ease: 'easeOut' }}
+          transition={{ duration: 2.4 + (wisp % 2) * 0.45, delay: wisp * 0.32, ease: 'easeOut' }}
         />
       ))}
 
@@ -85,7 +85,7 @@ function BrewReadyArt({ reduced }: { reduced: boolean }) {
           className="absolute left-1/2 top-[27%] z-30 h-2 w-2 rounded-full"
           style={{ background: spark % 2 ? '#8ff5ff' : '#FFD75E', boxShadow: `0 0 14px ${spark % 2 ? '#8ff5ff' : '#FFD75E'}` }}
           animate={{ x: [0, (spark - 2.5) * 50], y: [0, -100 - spark * 9], opacity: [0, 1, 0], scale: [0.4, 1.3, 0.2] }}
-          transition={{ duration: 1.8 + spark * 0.08, repeat: Infinity, delay: 0.18 + spark * 0.28, ease: 'easeOut' }}
+          transition={{ duration: 1.8 + spark * 0.08, delay: 0.18 + spark * 0.28, ease: 'easeOut' }}
         />
       ))}
     </motion.div>
@@ -95,7 +95,7 @@ function BrewReadyArt({ reduced }: { reduced: boolean }) {
 function GenericReadyArt({ art, accent, reduced }: { art: string | null; accent: string; reduced: boolean }) {
   return (
     <motion.div
-      className="relative grid aspect-[4/5] w-[min(36vw,28rem)] shrink-0 place-items-center"
+      className="relative grid aspect-[4/5] w-[min(35vw,51vh)] shrink-0 place-items-center"
       initial={{ opacity: 0, rotateY: reduced ? 0 : -18, scale: reduced ? 1 : 0.86 }}
       animate={{ opacity: 1, rotateY: 0, scale: 1 }}
       transition={{ ...spring, delay: reduced ? 0 : 0.12 }}
@@ -105,8 +105,9 @@ function GenericReadyArt({ art, accent, reduced }: { art: string | null; accent:
         aria-hidden
         className="absolute inset-[5%] rounded-[3.5rem] border"
         style={{ borderColor: `${accent}70`, boxShadow: `0 0 80px ${accent}38, inset 0 0 70px ${accent}1f` }}
-        animate={reduced ? undefined : { rotate: [0, 2.5, 0, -2.5, 0], scale: [1, 1.025, 1] }}
-        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+        initial={reduced ? false : { transform: 'rotate(-6deg) scale(.95)' }}
+        animate={{ transform: 'rotate(3deg) scale(1)' }}
+        transition={{ duration: .48, ease: [0.23,1,0.32,1] }}
       />
       {art ? (
         <img src={art} alt="" className="h-[86%] w-[86%] rounded-[3rem] object-cover shadow-[0_36px_80px_-34px_rgba(0,0,0,.9)]" />
@@ -116,9 +117,9 @@ function GenericReadyArt({ art, accent, reduced }: { art: string | null; accent:
       {!reduced && (
         <motion.span
           aria-hidden
-          className="absolute inset-x-[10%] h-24 rounded-full bg-gradient-to-b from-transparent via-white/16 to-transparent blur-md"
-          animate={{ y: ['-220%', '330%'], opacity: [0, 0.9, 0] }}
-          transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute inset-x-[10%] h-1/4 bg-gradient-to-b from-transparent via-white/20 to-transparent"
+          animate={{ transform: ['translateY(-160%)', 'translateY(160%)'], opacity: [0, 1, 0] }}
+          transition={{ duration: .7, ease: [0.23,1,0.32,1] }}
         />
       )}
     </motion.div>
@@ -138,15 +139,9 @@ export default function TVPartyReady({ party }: { party: PartyNightState }) {
   const isBrew = game.gameId === 'brew';
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#05070e] text-white">
-      {art && (
-        <div
-          aria-hidden
-          className="absolute inset-[-8%] bg-cover bg-center opacity-[0.13] blur-[42px]"
-          style={{ backgroundImage: `url(${art})` }}
-        />
-      )}
-      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 30% 46%, ${accent}28, transparent 38%), radial-gradient(circle at 78% 28%, ${secondary}18, transparent 34%), linear-gradient(135deg, #05070e, #0c0916 55%, #05070e)` }} />
+    <div className="relative isolate h-screen w-screen overflow-hidden bg-[#0f0b22] text-white">
+      <div className="tv-house-lights" aria-hidden><i /><i /><i /><i /></div>
+      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 30% 46%, ${accent}50, transparent 42%), radial-gradient(circle at 78% 28%, ${secondary}24, transparent 38%)` }} />
       <div aria-hidden className="absolute inset-0 opacity-25" style={{ backgroundImage: `linear-gradient(${accent}16 1px,transparent 1px),linear-gradient(90deg,${secondary}12 1px,transparent 1px)`, backgroundSize: '46px 46px', maskImage: 'radial-gradient(circle at 50% 48%,black,transparent 82%)' }} />
 
       <motion.header
@@ -167,13 +162,13 @@ export default function TVPartyReady({ party }: { party: PartyNightState }) {
         </div>
       </motion.header>
 
-      <main className="relative z-10 grid h-full grid-cols-[1.05fr_.95fr] items-center gap-[clamp(2rem,5vw,7rem)] px-[clamp(3rem,7vw,9rem)] pb-[clamp(2rem,5vh,5rem)] pt-[clamp(6rem,12vh,9rem)]">
+      <main className="tv-ready relative z-10 grid h-full grid-cols-[1.05fr_.95fr] items-center gap-[clamp(2rem,5vw,7rem)] px-[clamp(3rem,7vw,9rem)] pb-[clamp(2rem,5vh,5rem)] pt-[clamp(6rem,12vh,9rem)]">
         <div className="flex min-w-0 items-center justify-center">
           {isBrew ? <BrewReadyArt reduced={reduced} /> : <GenericReadyArt art={art} accent={accent} reduced={reduced} />}
         </div>
 
         <motion.section
-          className="relative min-w-0 overflow-hidden rounded-[clamp(2rem,3vw,3.5rem)] border border-white/[0.1] bg-white/[0.055] p-[clamp(2rem,3.6vw,4.5rem)] shadow-[inset_0_1px_0_rgba(255,255,255,.12),0_40px_100px_-55px_rgba(0,0,0,.9)] backdrop-blur-2xl"
+          className="tv-ready-info relative min-w-0 overflow-hidden rounded-[clamp(2rem,3vw,3.5rem)] border border-white/[0.1] bg-white/[0.055] p-[clamp(2rem,3.6vw,4.5rem)] shadow-[inset_0_1px_0_rgba(255,255,255,.12),0_40px_100px_-55px_rgba(0,0,0,.9)] backdrop-blur-2xl"
           initial={{ opacity: 0, x: reduced ? 0 : 38 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ ...spring, delay: reduced ? 0 : 0.18 }}
@@ -185,7 +180,7 @@ export default function TVPartyReady({ party }: { party: PartyNightState }) {
           </div>
           <motion.h1
             className="mt-[clamp(1rem,2vh,1.8rem)] font-black leading-[0.92] tracking-[-0.045em]"
-            style={{ fontSize: 'clamp(3.8rem,6.3vw,7.2rem)' }}
+            style={{ fontSize: lu(game.name.length > 13 ? 6.4 : 8.2), overflowWrap: 'anywhere' }}
             initial={{ opacity: 0, y: reduced ? 0 : 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...spring, delay: reduced ? 0 : 0.3 }}
@@ -196,13 +191,13 @@ export default function TVPartyReady({ party }: { party: PartyNightState }) {
             {t('nativeExtra.partyNight.readyBody')}
           </p>
 
-          <div className="mt-[clamp(1.5rem,3.5vh,3rem)] flex flex-wrap gap-3">
+          <div className="flex" style={{ gap: lu(1), marginTop: lu(3) }}>
             {party.standings.slice(0, 8).map((player, index) => (
               <motion.span
                 key={player.id}
-                className="grid h-[clamp(2.5rem,3.8vw,4rem)] w-[clamp(2.5rem,3.8vw,4rem)] place-items-center rounded-full border-2 font-black"
-                style={{ background: `linear-gradient(145deg,${player.color},#0b0b16)`, borderColor: `${player.color}cc`, boxShadow: index === 0 ? `0 0 26px ${player.color}66` : undefined, fontSize: tvType.label }}
-                initial={{ opacity: 0, scale: reduced ? 1 : 0.4, y: reduced ? 0 : 14 }}
+                className="grid aspect-square min-w-0 place-items-center rounded-full border-2 font-black"
+                style={{ width: lu(6), background: `linear-gradient(145deg,${player.color},#0b0b16)`, borderColor: `${player.color}cc`, fontSize: lu(3.4) }}
+                initial={{ opacity: 0, scale: reduced ? 1 : 0.94, y: reduced ? 0 : 14 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ ...spring, delay: reduced ? 0 : 0.42 + index * 0.055 }}
               >
@@ -212,15 +207,16 @@ export default function TVPartyReady({ party }: { party: PartyNightState }) {
           </div>
 
           <motion.div
-            className="mt-[clamp(1.7rem,4vh,3.5rem)] flex items-center gap-4 rounded-[1.5rem] border px-5 py-4"
+            className="tv-ready-prompt mt-[clamp(1.7rem,4vh,3.5rem)] flex items-center gap-4 rounded-[1.5rem] border px-5 py-4"
             style={{ borderColor: `${secondary}44`, background: `linear-gradient(100deg,${secondary}14,${accent}18)` }}
-            animate={reduced ? undefined : { boxShadow: [`0 0 0 ${secondary}00`, `0 0 34px ${secondary}28`, `0 0 0 ${secondary}00`] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: .26, delay: .32 }}
           >
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: `linear-gradient(135deg,${secondary},${accent})`, color: '#070812' }}>
               <Zap className="h-6 w-6" strokeWidth={2.8} aria-hidden />
             </span>
-            <span className="font-black text-white" style={{ fontSize: tvType.label }}>
+            <span className="font-black text-white" style={{ fontSize: lu(2.5) }}>
               {t('nativeExtra.partyNight.startNow', { game: game.name })}
             </span>
           </motion.div>

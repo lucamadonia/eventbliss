@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Copy, Check, ArrowLeft, Users, Crown, CircleDot, UserMinus,
@@ -8,12 +9,14 @@ import {
 import { useGameRoom, getSavedRoom, getRoomHistory, removeFromRoomHistory, type RoomPlayer } from "./useGameRoom";
 import { useOpenRooms, broadcastRoomCreated, broadcastRoomClosed, broadcastRoomUpdated } from "./useOpenRooms";
 import { usePremium } from "@/hooks/usePremium";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuthContext } from "@/components/auth/AuthProvider";
 import { getBaseUrl } from "@/lib/platform";
 import { playableGames } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
 import { useHiddenGames } from "@/hooks/useHiddenGames";
 import EventInvite from "./EventInvite";
+import { eventGameMessage, eventRoundFor } from "./event-game-invite";
+import { shareGameMessage } from "./share-game-message";
 import { availabilityLabel, roomGameAvailability } from "./room-availability";
 import RoomGameTile from "./RoomGameTile";
 import { useTVContext } from "@/contexts/TVBroadcastContext";
@@ -152,8 +155,10 @@ type LobbyView = "menu" | "create" | "join" | "lobby";
 
 export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps) {
   const { t, i18n } = useTranslation();
+  const [shareFeedback, setShareFeedback] = useState('');
+  const navigate = useNavigate();
   // Read name and room from URL params (for personalized invite links)
-  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const urlParams = new URLSearchParams(useLocation().search);
   // Invite links may omit the name (the native room sheet only collects the
   // six character code). Reuse the last local player name so the join action
   // completes immediately instead of closing the sheet and leaving the guest
@@ -174,7 +179,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
   const [showGamePicker, setShowGamePicker] = useState(false);
 
   const { isPremium } = usePremium();
-  const { user } = useAuth();
+  const { user } = useAuthContext();
   const { room, players, roomHasPremium, isHost, myPlayerId, createRoom, joinRoom, leaveRoom, setReady, selectGames, startGame, kickPlayer, error, connection } = useGameRoom();
   const openRooms = useOpenRooms();
   const roomMatchesTarget = !!room && room.roomCode === targetRoomCode;
@@ -319,8 +324,16 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
     setReady(!myReady);
   }, [players, setReady]);
 
-  const handleShare = useCallback(() => {
+  const eventRound = isHost ? eventRoundFor(room, user?.id) : undefined;
+  const handleShare = useCallback(async () => {
     if (!room) return;
+    if (eventRound) {
+      setShareFeedback('');
+      const result = await shareGameMessage(eventGameMessage(eventRound, room, getBaseUrl(), t, i18n.language));
+      if (result === 'copied') setShareFeedback(t('eventGame.copied'));
+      if (result === 'failed') setShareFeedback(t('eventGame.shareFailed'));
+      return;
+    }
     const url = `${getBaseUrl()}/games?room=${room.roomCode}`;
     if (navigator.share) {
       navigator.share({
@@ -329,7 +342,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
         url,
       });
     } else { navigator.clipboard.writeText(url); }
-  }, [room, gameName, t]);
+  }, [room, gameName, t, eventRound, i18n.language]);
 
   return (
     <div className="h-full min-h-0 overflow-y-auto overscroll-contain px-4 py-6 pb-36" style={{ backgroundColor: EP.bg }}>
@@ -337,13 +350,14 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
         {/* Header */}
         <div className="flex items-center gap-3">
           <motion.button whileTap={{ scale: 0.9 }}
-            onClick={view === "lobby" ? handleLeave : view === "menu" ? onBack : () => { if (isLoading) leaveRoom(); setView("menu"); }}
+            data-testid="room-back" aria-label={t('common.back')}
+            onClick={eventRound ? () => navigate(-1) : view === "lobby" ? handleLeave : view === "menu" ? onBack : () => { if (isLoading) leaveRoom(); setView("menu"); }}
             className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: EP.surface2 }}>
             <ArrowLeft className="h-5 w-5 text-white/60" />
           </motion.button>
           <div>
             <h1 className="text-lg font-extrabold font-game" style={{ color: EP.neonPurple }}>{t("nativeExtra.gameLobby.title")}</h1>
-            <p className="text-xs text-white/40 font-['Be_Vietnam_Pro']">{gameName}</p>
+            <p className="break-words text-xs text-white/70 font-['Be_Vietnam_Pro']">{eventRound?.name ?? gameName}</p>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             {room ? <Wifi className="h-4 w-4" style={{ color: EP.neonCyan }} /> : <WifiOff className="h-4 w-4 text-white/20" />}
@@ -531,12 +545,13 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
                 </p>
                 <div className="mt-3 flex items-center justify-center gap-2">
                   <CopyButton text={room.roomCode} />
-                  <motion.button whileTap={{ scale: 0.9 }} onClick={handleShare}
+                  <motion.button data-testid="room-share" disabled={connection !== 'connected'} whileTap={{ scale: 0.9 }} onClick={handleShare}
                     className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
                     style={{ backgroundColor: "rgba(143,245,255,0.12)", color: EP.neonCyan }}>
-                    <Share2 className="h-3.5 w-3.5" /> {t("common.share")}
+                    <Share2 className="h-3.5 w-3.5" /> {t(eventRound ? "eventGame.share" : "common.share")}
                   </motion.button>
                 </div>
+                {shareFeedback && <p role="status" className="mt-2 text-sm text-white">{shareFeedback}</p>}
               </div>
 
               <div className="rounded-2xl p-4 space-y-2" style={{ backgroundColor: EP.surface1, border: `1px solid ${EP.border}` }}>
@@ -606,7 +621,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
                                   : [...selectedGames, g.id];
                                 if (!next.length) return;
                                 setSelectedGames(next);
-                                setSelectedGame(g.id);
+                                setSelectedGame(next[0]);
                                 selectGames(next);
                               }} />
                           ))}

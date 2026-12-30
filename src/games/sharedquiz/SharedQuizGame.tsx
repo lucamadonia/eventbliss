@@ -169,7 +169,7 @@ export default function SharedQuizGame({ online }: { online?: OnlineGameProps } 
   const updateName = (id: string, name: string) => {
     setPlayers(p => p.map(x => x.id === id ? { ...x, name } : x));
   };
-  const isOnlineOrParty = resolvedNames.length >= 3;
+
   const handleImportNames = (names: string[]) => {
     const capped = names.slice(0, 10);
     const roster: Player[] = capped.map((n, i) => ({
@@ -352,7 +352,7 @@ export default function SharedQuizGame({ online }: { online?: OnlineGameProps } 
 
       {view === 'setup' && (
         <SetupPanel players={players} locked={!!online} onAdd={addPlayer} onRemove={removePlayer} onRename={updateName}
-          onImportNames={isOnlineOrParty ? undefined : handleImportNames} modes={modes} mode={mode} onMode={setMode}
+          onImportNames={handleImportNames} modes={modes} mode={mode} onMode={setMode}
           totalRounds={totalRounds} onRounds={setTotalRounds} onStart={startGame} onBack={() => navigate('/games')} />
       )}
 

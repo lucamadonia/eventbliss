@@ -25,10 +25,11 @@ describe('this-or-that ballots with guests on the host phone', () => {
     expect(ballotComplete(drop.players, drop.votes)).toBe(true);
     expect(dropVoters(players, {}, ['nobody'])).toBeNull();
   });
-  it('hides who chose which side only while shared-phone seats are voting', () => {
-    expect(hideSidesWhileVoting('voting', [{}, { controlledBy: 'host' }])).toBe(true);
-    expect(hideSidesWhileVoting('reveal', [{ controlledBy: 'host' }])).toBe(false);
-    expect(hideSidesWhileVoting('voting', [{}, {}])).toBe(false);
+  it('keeps individual sides off the TV before reveal, also on separate phones', () => {
+    expect(hideSidesWhileVoting('voting')).toBe(true);
+    expect(hideSidesWhileVoting('debate')).toBe(true);
+    expect(hideSidesWhileVoting('reveal')).toBe(false);
+    expect(hideSidesWhileVoting('gameOver')).toBe(false);
   });
 });
 

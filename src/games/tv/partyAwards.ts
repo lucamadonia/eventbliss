@@ -132,6 +132,11 @@ export function computePartyAwards(
 
   const perGame = perGameRankings(history);
   const cumulative = cumulativeRankSeries(history, playerIds);
+  // A record belongs to the whole game, including champions excluded from side awards.
+  const records = new Map<string, number>();
+  for (const game of history) {
+    records.set(game.gameId, Math.max(records.get(game.gameId) ?? 0, ...Object.values(game.scores ?? {})));
+  }
 
   const pools: Record<PartyAwardKey, Candidate[]> = {
     comeback: [],
@@ -190,8 +195,11 @@ export function computePartyAwards(
     }
 
     // ── Best single game ──
-    const best = played.reduce((top, p) => (p.score > top.score ? p : top), played[0]);
-    if (best.score >= 2) {
+    const best = history.flatMap(game => {
+      const score = game.scores?.[id];
+      return score >= 2 && score === records.get(game.gameId) ? [{ score, gameName: game.gameName }] : [];
+    }).sort((a,b) => b.score - a.score)[0];
+    if (best) {
       pools.bestGame.push({
         playerId: id,
         value: best.score,

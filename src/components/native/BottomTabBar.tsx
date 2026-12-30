@@ -83,11 +83,8 @@ export function BottomTabBar() {
             Wer h-[64px] oder mb-3 aendert, muss das Token mitziehen - sonst
             liegen app-weit Knoepfe wieder halb unter der Leiste.
           */}
-          <div className="pointer-events-auto mx-3 mb-3 safe-bottom">
-            <div className="relative flex items-center justify-around h-[64px] rounded-[28px] bg-background/70 backdrop-blur-2xl border border-border shadow-[0_-8px_32px_rgba(0,0,0,0.4)] px-2">
-              {/* Ambient glow strip at top */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
-
+          <div className="pointer-events-auto mx-auto mb-3 pb-[var(--tabbar-inset)] w-[calc(100%-24px)] max-w-[800px]">
+            <div className="relative flex items-center justify-around h-[64px] rounded-[26px] bg-background/95 backdrop-blur-2xl border border-border shadow-[0_6px_32px_rgba(41,25,81,0.14)] dark:shadow-[0_6px_32px_rgba(0,0,0,0.36)] px-2">
               {TABS.map((tab) => {
                 const isActive =
                   tab.to === "/"

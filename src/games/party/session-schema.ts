@@ -50,6 +50,12 @@ export function playerName(value: unknown): string | null {
   return length >= 1 && length <= PLAYER_NAME_MAX ? name : null;
 }
 
+/** Names label seats. A second guest with the same first name can add an initial. */
+export function seatNameTaken(roster: readonly { name: string }[], value: string): boolean {
+  const key = playerName(value)?.toLowerCase();
+  return !!key && roster.some(p => playerName(p.name)?.toLowerCase() === key);
+}
+
 // ── Typen ──────────────────────────────────────────────────────────
 
 export interface PartyPlayer {
@@ -95,6 +101,8 @@ export interface PartySession {
   playlist: string[];
   /** Index des laufenden Eintrags in `playlist`. */
   playlistIndex: number;
+  /** Slot started from the plan, retained until the result has been acknowledged. */
+  playlistMatchIndex?: number;
   /** true, solange die Playlist abgearbeitet wird. */
   playlistActive: boolean;
   schemaVersion: number;
@@ -265,6 +273,7 @@ export function migratePartySession(value: unknown): PartySession | null {
     createdAt: asNumber(raw.createdAt, Date.now()),
     playlist,
     playlistIndex,
+    ...(raw.playlistMatchIndex === playlistIndex && playlistIndex < playlist.length ? { playlistMatchIndex: playlistIndex } : {}),
     playlistActive: raw.playlistActive === true && playlistIndex < playlist.length,
     schemaVersion: PARTY_SCHEMA_VERSION,
   };

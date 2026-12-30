@@ -1,4 +1,5 @@
 import { GameStage } from '../ui/GameStage';
+import { duelModes, type DuelMode } from './duel-modes';
 import { useTranslation } from "react-i18next";
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -18,7 +19,7 @@ const DEFAULT_PLAYER_SENTINEL = '__DEFAULT__';
 // Mode cards for the bento setup grid. `size` controls the grid span,
 // `tone` selects the accent color family used for border/chip/icon.
 type ModeCard = {
-  id: string;
+  id: DuelMode;
   labelKey: string;
   tagKey?: string;
   descKey: string;
@@ -53,7 +54,7 @@ interface ThisOrThatSetupProps {
 const TONE_STYLE: Record<'primary' | 'secondary' | 'tertiary', {
   border: string; chip: string; icon: string; text: string; glow: string;
 }> = {
-  primary:   { border: 'border-[#df8eff]', chip: 'bg-[#df8eff]/20 text-[#edb095]',  icon: 'text-[#edb095]',  text: 'text-[#edb095]',  glow: 'shadow-[0_0_22px_rgba(223,142,255,0.22)]' },
+  primary:   { border: 'border-[#df8eff]', chip: 'bg-[#df8eff]/20 text-[#ff85af]',  icon: 'text-[#ff85af]',  text: 'text-[#ff85af]',  glow: 'shadow-[0_0_22px_rgba(223,142,255,0.22)]' },
   secondary: { border: 'border-[#ff6b98]', chip: 'bg-[#ff6b98]/20 text-[#ff6b98]',  icon: 'text-[#ff6b98]',  text: 'text-[#ff6b98]',  glow: 'shadow-[0_0_22px_rgba(255,107,152,0.22)]' },
   tertiary:  { border: 'border-[#8ff5ff]', chip: 'bg-[#8ff5ff]/20 text-[#8ff5ff]',  icon: 'text-[#8ff5ff]',  text: 'text-[#8ff5ff]',  glow: 'shadow-[0_0_22px_rgba(143,245,255,0.22)]' },
 };
@@ -70,8 +71,9 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
    */
   const partyRoster = useInitialRoster({ onlinePlayers, min: 2 });
 
-  const [modeId, setModeId] = useState<string>('classic');
-  const [rounds, setRounds] = useState<number>(15);
+  const [modeId, setModeId] = useState<DuelMode>('classic');
+  const [roundsByMode, setRounds] = useState<Partial<Record<DuelMode, number>>>({});
+  const rounds = roundsByMode[modeId] ?? duelModes[modeId].rounds;
   const [players, setPlayers] = useState<{ id: string; name: string; color: string; avatar: string }[]>(() => {
     if (isOnline && onlinePlayers) {
       return onlinePlayers.map((p, i) => ({
@@ -155,9 +157,13 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
   };
 
   const canStart = players.length >= MIN && players.every((p) => p.name.trim().length > 0);
-  const handleStart = () => {
+  const handleStart = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!canStart) return;
     void haptics.celebrate();
+    // The setup and the first ballot share one scroller. Do not carry the
+    // bottom offset into the game, where the room bar would cover round 1.
+    const scroll = event.currentTarget.closest('.native-scroll') ?? document.scrollingElement;
+    if (scroll) scroll.scrollTop = 0;
     // Resolve sentinel display names before passing to game
     const resolved = players.map((p, i) => ({
       ...p,
@@ -168,30 +174,30 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
     }));
     onStart(
       resolved,
-      modeId === 'chaos' ? 'speed' : modeId, // chaos routes to speed with tighter rounds
-      { timer: modeId === 'chaos' ? 3 : 5, rounds },
+      modeId,
+      { timer: duelModes[modeId].seconds, rounds },
     );
   };
 
   // Bento grid layout map: col/row spans per card size. `large` takes
   // 4 columns of the 6-col grid with double height, others fill in.
   const bentoClasses: Record<ModeCard['size'], string> = {
-    large:  'col-span-4 h-44 sm:h-48',
-    medium: 'col-span-3 h-36 sm:h-40',
-    small:  'col-span-2 h-44 sm:h-48',
+    large:  'col-span-4 min-h-44 sm:min-h-48',
+    medium: 'col-span-3 min-h-36 sm:min-h-40',
+    small:  'col-span-2 min-h-44 sm:min-h-48',
   };
 
   return (
-    <GameStage gameId="this-or-that" className="duel-shell relative min-h-screen overflow-hidden  text-[#f1f3fc] pb-40">
+    <GameStage gameId="this-or-that" className="duel-shell duel-setup flex flex-col">
       {/* Ambient glows */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-20 -left-20 w-64 h-64 bg-[#df8eff]/10 rounded-full blur-[100px]" />
         <div className="absolute -top-10 -right-10 w-48 h-48 bg-[#ff6b98]/10 rounded-full blur-[80px]" />
         <div className="absolute bottom-32 -right-20 w-64 h-64 bg-[#ff6b98]/5 rounded-full blur-[120px]" />
         <div className="absolute top-1/2 -left-32 w-80 h-80 bg-[#df8eff]/5 rounded-full blur-[150px]" />
       </div>
 
-      <main className="relative z-10 pt-10 px-6 max-w-2xl mx-auto">
+      <main className="relative z-10 w-full pt-10 sm:px-6 max-w-2xl mx-auto">
         {/* Back + hero */}
         <GameSetupBackLink
           onClick={() => navigate('/games')}
@@ -206,7 +212,7 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
             {t('games.thisorthat.socialChallenge')}
           </p>
           <h2 className="text-5xl font-black tracking-tighter leading-[0.95] mb-3">
-            This <span className="text-[#edb095] italic drop-shadow-[0_0_10px_rgba(223,142,255,0.5)]">{t('games.thisorthat.orWord')}</span> That
+            This <span className="text-[#ff85af] italic drop-shadow-[0_0_10px_rgba(223,142,255,0.5)]">{t('games.thisorthat.orWord')}</span> That
           </h2>
           <p className="text-[#a8abb3] text-sm max-w-[300px]">
             {t('games.thisorthat.setupSubtitle')}
@@ -294,7 +300,7 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
                         {t(m.labelKey)}
                       </h4>
                       {m.size !== 'small' && (
-                        <p className="text-[10px] text-[#a8abb3] leading-snug line-clamp-2">{t(m.descKey)}</p>
+                        <p className="text-xs text-[#b8becb] leading-snug">{t(m.descKey)}</p>
                       )}
                     </div>
                   </div>
@@ -305,8 +311,8 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
         </section>
 
         {/* Rounds slider */}
-        <section className="rounded-2xl bg-[#0f141a] border-l-4 border-[#df8eff] p-5 mb-6">
-          <div className="flex justify-between items-center mb-3">
+        <section className="duel-rounds rounded-2xl bg-[#0f141a] border-l-4 border-[#df8eff] px-5 py-4">
+          <div className="flex justify-between items-center">
             <span className="text-[#a8abb3] font-medium text-sm">{t('games.setup.rounds')}</span>
             <span className="text-[#8ff5ff] font-black text-lg tabular-nums">{rounds}</span>
           </div>
@@ -316,30 +322,30 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
             max={30}
             step={1}
             value={rounds}
-            onChange={(e) => setRounds(Number(e.target.value))}
+            onChange={(e) => setRounds({ ...roundsByMode, [modeId]: Number(e.target.value) })}
             aria-label={t('games.setup.rounds')}
-            className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#df8eff]"
+            className="block w-full h-11 appearance-none cursor-pointer accent-[#df8eff]"
             style={{
-              background: `linear-gradient(to right, #df8eff 0%, #ff6b98 ${((rounds - 5) / 25) * 100}%, #20262f ${((rounds - 5) / 25) * 100}%)`,
+              background: `linear-gradient(to right, #df8eff 0%, #ff6b98 ${((rounds - 5) / 25) * 100}%, #343843 0%) center / 100% 8px no-repeat`,
             }}
           />
-          <div className="flex justify-between text-[10px] font-bold text-[#44484f] mt-2">
+          <div className="relative flex justify-between text-xs font-bold text-[#b8becb]" aria-hidden="true">
             <span>5</span>
-            <span>15</span>
+            <span className="absolute left-[40%] -translate-x-1/2 rtl:left-[60%]">15</span>
             <span>30</span>
           </div>
         </section>
       </main>
 
-      {/* Floating start CTA */}
-      <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] inset-x-0 px-6 flex justify-center z-40 pointer-events-none">
+      {/* Keep the action in the scroll layout so the last setting can clear it. */}
+      <div className="duel-setup-actions sticky bottom-0 mt-auto flex justify-center z-40">
         <motion.button
           type="button"
           onClick={handleStart}
           disabled={!canStart}
           whileTap={canStart ? { scale: 0.97 } : {}}
           className={cn(
-            'w-full max-w-md h-16 rounded-full font-black tracking-tight text-base flex items-center justify-center gap-3 pointer-events-auto transition-all',
+            'w-full max-w-md min-h-14 py-3 px-4 rounded-full font-black tracking-tight text-base flex items-center justify-center gap-3 transition-all',
             canStart
               ? 'text-[#0a0e14] shadow-[0_20px_40px_rgba(223,142,255,0.35)]'
               : 'bg-[#20262f] text-[#44484f] cursor-not-allowed',

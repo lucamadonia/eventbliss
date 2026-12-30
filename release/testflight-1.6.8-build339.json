@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Die neue Startseite bringt euch direkt zur nächsten Feier oder zurück in eure Party. Wählt Gruppengröße, Stimmung und Dauer für einen passenden Spieleabend. Mit dem vollständigen QR-Link können Gäste auch ohne Konto im Browser mitspielen.\n\nBitte testet einen Abend mit mehreren Spielen, einmal am gemeinsamen Handy und einmal mit Joysticks. Prüft den Wechsel zwischen Spielen, das erneute Verbinden eines Gasts und die Anzeige am TV. Bei Problemen helfen uns Spielname, Gerät und der letzte Schritt vor dem Fehler.",
+    "en-US": "The new home screen takes you to your next event or back to your party. Pick a group size, mood and time to plan a game night. Guests can join in their browser without an account using the full QR invitation.\n\nPlease try a playlist on one shared phone and again with phone controllers. Check transitions, reconnecting a guest and the TV display. When reporting an issue, include the game, device and last step before it happened."
+  }
+}

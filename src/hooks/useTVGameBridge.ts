@@ -23,11 +23,8 @@ import { useTVContext } from "@/contexts/TVBroadcastContext";
 import { extractGameResult, resolvePartyGameId } from "@/games/party/extractResult";
 import { buildPartyNightState } from "@/games/party/standings";
 import { getTvView, resetTvView, setTvView, subscribeTvView, tvViewServerSnapshot } from "@/games/tv/tv-view";
-import {
-  getActivePartySession,
-  reportGameResult,
-  subscribePartySession,
-} from "@/hooks/usePartySession";
+import { useGamePartySession } from "@/games/ui/useGamePartySession";
+import { reportGameResult } from "@/hooks/usePartySession";
 import { playableGames } from "@/lib/playable-games";
 import type { PartyNightState } from "@/games/tv/party-types";
 import { recordControllerResult } from '@/games/party/controller-session';
@@ -47,9 +44,6 @@ import { localLobbyState } from '@/games/tv/tv-lobby-state';
  * darum bleiben beide Listen getrennt.
  */
 const PARTY_END_PHASES = new Set(["gameOver", "result", "results", "finished", "ended"]);
-
-/** Prerender/SSR sieht nie eine Party — stabile Funktion fuer den Store. */
-const emptyPartySession = () => null;
 
 /**
  * Angezeigter Spielname aus der Registry; Rueckfall ist die Kennung selbst.
@@ -85,11 +79,7 @@ export function useTVGameBridge(
   // referenziell stabil, solange sich nichts aendert, also laeuft die Ableitung
   // NUR wenn wirklich ein Spiel zu Ende ist — nicht bei jedem Sekundentakt der
   // Spieluhr, der die Bruecke sonst mehrmals pro Sekunde beschaeftigen wuerde.
-  const partySession = useSyncExternalStore(
-    subscribePartySession,
-    getActivePartySession,
-    emptyPartySession
-  );
+  const partySession = useGamePartySession();
   const language = i18n.language;
   const nameFor = useMemo(() => (id: string) => partyGameName(id, language), [language]);
   /**
@@ -211,11 +201,11 @@ export function useTVGameBridge(
     if (partyEndedRef.current) return;
     partyEndedRef.current = true;
 
-    if (!getActivePartySession()) { partyEndedRef.current = false; return; }
+    if (!partySession) { partyEndedRef.current = false; return; }
 
     const partyGameId = resolvePartyGameId(routeGameId, gameId);
     const result = extractGameResult(partyGameId, state);
-    if (getActivePartySession()?.playMode === 'controllers') {
+    if (partySession.playMode === 'controllers') {
       const room = gameRoomSession.getSnapshot().room;
       const ids = room?.participantIds ?? [];
       const scores = controllerScores(partyGameId, { ...state, partyScoresById }, ids);
@@ -226,6 +216,7 @@ export function useTVGameBridge(
       else partyEndedRef.current = false;
       return;
     }
+    if (partySession.currentGameId !== partyGameId) return;
     const recorded = reportGameResult({
       gameId: partyGameId,
       gameName: partyGameName(partyGameId),

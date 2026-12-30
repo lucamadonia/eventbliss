@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Image as ImageIcon, Loader2, Swords, Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHaptics } from '@/hooks/useHaptics';
-import type { PartyRecap } from '@/games/party/party-recap';
+import { privateRecap, type PartyRecap } from '@/games/party/party-recap';
 import { joinNames } from '@/games/party/party-availability';
 import { partyMotion, pressable } from '@/lib/party-motion';
 import { playableGames } from '@/lib/playable-games';
@@ -33,15 +33,24 @@ export function useRecapText(recap: PartyRecap): RecapText {
 /** Hook for the share action of the recap image (used by the card and the closing CTA). */
 export function useShareRecap(recap: PartyRecap) {
   const text = useRecapText(recap);
+  const { t } = useTranslation();
+  const [includeNames, setIncludeNames] = useState(false);
+  const anonymous = privateRecap(recap, t('partyControllers.player'));
+  const plainText = useRecapText(anonymous);
   const [busy, setBusy] = useState(false);
   const share = async () => {
     if (busy) return;
     setBusy(true);
-    try { await shareRecapImage(await renderRecapPng(recap, text), text.title); }
+    try {
+      const picture = includeNames ? await renderRecapPng(recap,text)
+        : await renderRecapPng(anonymous, { ...plainText, gameLines: recap.games.map(g =>
+          t(playableGames.find(game => game.id === g.gameId)?.nameKey ?? g.gameId)) });
+      await shareRecapImage(picture, text.title);
+    }
     catch { /* share sheet dismissed or not available */ }
     finally { setBusy(false); }
   };
-  return { share, busy, text };
+  return { share, busy, text, includeNames, setIncludeNames };
 }
 
 /** "Abend-Rückblick" (§11): the evening's moments, shareable as an image. */
@@ -49,7 +58,7 @@ export function PartyRecapCard({ recap }: { recap: PartyRecap }) {
   const { t } = useTranslation();
   const haptics = useHaptics();
   const reduced = !!useReducedMotion();
-  const { share, busy, text } = useShareRecap(recap);
+  const { share, busy, text, includeNames, setIncludeNames } = useShareRecap(recap);
   const wins = recap.games.filter(g => g.winners.length).slice(0, 6);
   return (
     <motion.section data-testid="party-recap" variants={partyMotion('cardEnter', reduced)} initial="initial" animate="animate"
@@ -66,6 +75,11 @@ export function PartyRecapCard({ recap }: { recap: PartyRecap }) {
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ImageIcon className="h-4 w-4" aria-hidden />}
         </motion.button>
       </div>
+      <label className="mt-1 flex min-h-11 items-center gap-2 text-xs text-white/85">
+        <input type="checkbox" className="h-5 w-5 accent-[#8ff5ff]" checked={includeNames}
+          onChange={event => setIncludeNames(event.target.checked)} />
+        {t('evening.names')}
+      </label>
       {(text.closestLine ?? text.mostWinsLine) && (
         <p className="mt-2 flex items-center gap-2 truncate text-sm text-[#8ff5ff]">
           {text.closestLine ? <Swords className="h-4 w-4 shrink-0" aria-hidden /> : <Trophy className="h-4 w-4 shrink-0 text-[#fbbf24]" aria-hidden />}

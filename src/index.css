@@ -20,7 +20,8 @@
       BottomTabBar.tsx:79-80. Wer sich daran ausrichtet (z. B. der FAB),
       rechnet mit dieser Variable.
     */
-    --tabbar-space: calc(76px + env(safe-area-inset-bottom));
+    --tabbar-inset: env(safe-area-inset-bottom);
+    --tabbar-space: calc(76px + var(--tabbar-inset));
 
     /*
       Abstand fuer Seiteninhalt (spacing.tabbar -> pb-tabbar). Bewusst 12px
@@ -115,7 +116,12 @@
     --font-body: "Inter", system-ui, sans-serif;
   }
 
-  .dark {
+  /* Some Android WebViews report a zero inset even with gesture navigation. */
+  :root.capacitor-android {
+    --tabbar-inset: max(12px, env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  }
+
+  .dark, .midnight, .electric {
     /* Dark mode - default, immersive */
     --background: 240 15% 8%;
     --foreground: 0 0% 95%;
@@ -190,6 +196,43 @@
   }
 
   /* Rosé — "Blush Atelier": warm ivory + confident rosé + champagne gold, boutique-elegant */
+  .midnight, .electric {
+    color-scheme: dark;
+    --background: 233 55% 9%;
+    --card: 235 43% 15%;
+    --popover: 235 43% 15%;
+    --primary: 258 100% 77%;
+    --primary-foreground: 239 67% 10%;
+    --gradient-primary: linear-gradient(128deg,#7166ef,#b462e9);
+  }
+  .electric {
+    --background: 223 42% 7%;
+    --primary: 163 86% 60%;
+    --ring: 163 86% 60%;
+    --gradient-primary: linear-gradient(128deg,#087e74,#5253e4);
+  }
+  .champagne, .sunset, .minimal {
+    color-scheme: light;
+    --background: 42 57% 96%;
+    --foreground: 26 37% 15%;
+    --primary: 33 76% 32%;
+    --accent: 40 77% 89%;
+    --ring: var(--primary);
+    --gradient-primary: linear-gradient(125deg,#92601c,#75421f);
+  }
+  .sunset {
+    --background: 20 100% 97%;
+    --primary: 352 72% 41%;
+    --accent: 17 95% 91%;
+    --gradient-primary: linear-gradient(125deg,#c34618,#b02153);
+  }
+  .minimal {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 7%;
+    --primary: 0 0% 10%;
+    --accent: 0 0% 94%;
+    --gradient-primary: linear-gradient(125deg,#151515,#363636);
+  }
   .rose {
     /* Background - warm ivory (not muddy cream) */
     --background: 35 42% 97%;
@@ -572,6 +615,10 @@
 
   /* Safe area padding for mobile */
   .safe-top { padding-top: env(safe-area-inset-top); }
+  /* The Android WebView can report zero while Capacitor supplies the status bar height. */
+  .capacitor-android .games-screen {
+    padding-top: max(24px, env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   .safe-left { padding-left: env(safe-area-inset-left); }
   .safe-right { padding-right: env(safe-area-inset-right); }
@@ -938,7 +985,7 @@ html.capacitor-native ::-webkit-scrollbar {
   --glass-bg: 0 0% 100% / 0.94;
   --glass-blur: 0px;
 }
-:root.capacitor-native.dark {
+:root.capacitor-native:is(.dark,.midnight,.electric) {
   --glass-bg: 240 15% 11% / 0.94;
 }
 :root.capacitor-native.rose {

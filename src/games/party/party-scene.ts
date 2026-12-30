@@ -68,7 +68,11 @@ export function parsePartySceneMessage(value: unknown, serverNowMs: number): Par
   };
 }
 
-export function showPartyScene(scene: PartyScene): void { active = scene; emit(); }
+export function showPartyScene(scene: PartyScene): void {
+  if (active?.sceneId === scene.sceneId) return;
+  active = scene;
+  emit();
+}
 export function clearPartyScene(sceneId?: string): void {
   if (!active || (sceneId && active.sceneId !== sceneId)) return;
   active = null; emit();

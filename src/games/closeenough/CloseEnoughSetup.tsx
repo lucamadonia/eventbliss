@@ -216,9 +216,9 @@ export function CloseEnoughSetup({
             label={t('games.closeenough.playersLabel')}
             /* Aus dem Event uebernehmen: Wer schon eine Gaesteliste gepflegt
                hat, soll sie nicht ein zweites Mal abtippen. */
-            onImportNames={(names) =>
+            appendImport onImportNames={(names) =>
               setList((prev) => {
-                const room = Math.max(0, 8 - prev.length);
+                const room = Math.max(0, 8 - prev.filter(player => player.name.trim()).length);
                 const fresh = names.slice(0, room).map((n, i) => ({
                   id: `ev${Date.now()}-${i}`,
                   name: n,

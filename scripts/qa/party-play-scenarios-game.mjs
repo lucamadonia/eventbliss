@@ -80,7 +80,8 @@ function supportedGame(mode) {
 function handoverScenario(mode, guests, phones) {
   return async ctx => {
     need('handover-screen', 'handover-confirm'); needSource(/<HandoverScreen\b/, 'HandoverScreen mounted in a game');
-    const game = supportedGame(mode); ctx.evidence.game = game;
+    // Bomb intentionally has a continuous fuse and no covered handover.
+    const game = mode === 'turns' ? 'fake-or-fact' : supportedGame(mode); ctx.evidence.game = game;
     const m = await matchSetup(ctx, { game, guests, phones }); const handed = new Set(); const steps = []; let leaks = 0, tvMiss = 0;
     const res = await playMatch(m.h, m.host, game, m.map, { budgetMs: 240000, onHandover: async info => {
       steps.push(info.step); if (info.step !== 'cover') handed.add(info.playerId);
@@ -108,13 +109,22 @@ export const gameScenarios = [
   { id: 'F01', title: 'turns: guest is up → hidden handover, clock paused, TV hint', timeoutMs: 300000, run: handoverScenario('turns', ['Max'], ['Lena']) },
   { id: 'F02', title: 'sequential: 3 guests answer in turn, all answers count', timeoutMs: 300000, run: handoverScenario('sequential', ['Max', 'Gerda', 'Udo'], ['Lena']) },
   { id: 'F03', title: 'secret: reveal/cover never visible without confirmation', timeoutMs: 300000, run: handoverScenario('secret', ['Max', 'Gerda'], ['Lena', 'Tom']) },
-  { id: 'F04', title: 'sitout game: guests excluded, result without them', timeoutMs: 300000, async run(ctx) {
+  { id: 'F04', title: 'Brew guest membership and score follow the registered shared-device policy', timeoutMs: 300000, async run(ctx) {
     const m = await matchSetup(ctx, { game: 'brew', guests: ['Max'], phones: ['Lena'] });
-    const ids = await m.participants(); assert(!ids.includes(m.guests.Max), 'guest in participants of a sitout game');
-    if (hasTestId('sitout-banner')) await m.host.wait('sitout-banner');
-    const res = await playMatch(m.h, m.host, 'brew', m.map, { budgetMs: 90000 }); ctx.evidence.res = res;
-    if (res.finished) assert(!(m.guests.Max in (await m.host.party()).results.at(-1).scores), 'sitting-out guest scored');
-    else ctx.notes.push('brew not driven to the end by the generic driver; participant check only');
+    const plays = await m.host.page.evaluate(async () => {
+      const { playableGames } = await import('/src/lib/playable-games.ts');
+      const game = playableGames.find(g => g.id === 'brew');
+      if (!game) throw new Error('Brew is missing from the registry');
+      return !!game.sharedDeviceSupported && game.sharedDevice !== 'sitout';
+    });
+    ctx.evidence.guestExpected = plays;
+    assert((await m.participants()).includes(m.guests.Max) === plays, 'guest roster contradicts the registered policy');
+    if (!plays && hasTestId('sitout-banner')) await m.host.wait('sitout-banner');
+    const res = await playMatch(m.h, m.host, 'brew', m.map, { budgetMs: 90000 });
+    ctx.evidence.res = res;
+    assert(res.finished, 'Brew never stored its result');
+    const scores = (await m.host.party()).results.at(-1).scores;
+    assert((m.guests.Max in scores) === plays, 'guest score contradicts the registered policy');
   } },
   { id: 'F05', title: '📱 player offline → pause; after 30 s host options', timeoutMs: 300000, async run(ctx) {
     need('waiting-for-player', 'stuck-options', 'stuck-continue-without');

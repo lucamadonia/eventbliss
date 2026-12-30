@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n, { loadLocale, i18nInitPromise } from '@/i18n';
 import '@/index.css';
 import { runBackGuards } from '@/lib/back-guard';
+import { SavedGameChoice } from '@/games/ui/SavedGameChoice';
 import { normalizeGameId } from '@/games/ui/game-rules';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { createPartySession, createPartyPlayer } from '@/games/party/session-schema';
@@ -32,6 +33,7 @@ const registry = {
   'story-builder': () => import('@/games/storybuilder/StoryBuilderGame'),
   flaschendrehen: () => import('@/games/bottlespin/BottleSpinGame'),
   ohrwurm: () => import('@/games/ohrwurm/OhrwurmGame'),
+  hitbuzzer: () => import('@/games/hitbuzzer/HitBuzzerGame'),
   pixeljagd: () => import('@/games/pixeljagd/PixeljagdGame'),
   closeenough: () => import('@/games/closeenough/CloseEnoughGame'),
   pantomime: () => import('@/games/pantomime/PantomimeGame'),
@@ -64,16 +66,26 @@ async function mountLocal(gameId: string, options: { players?: string[] } = {}) 
   session.players = (options.players ?? ['Anna', 'Ben', 'Clara', 'David']).map((name, index) => createPartyPlayer(`qa-${index}`, name, index));
   session.currentGameId = gameId;
   localStorage.setItem('eventbliss_party_session', JSON.stringify(session));
+  return mountGame(gameId, true);
+}
+
+/** No party, active room, host, or TV. Let the game create its own roster. */
+async function mountStandalone(gameId: string) {
+  localStorage.removeItem('eventbliss_party_session');
+  return mountGame(gameId);
+}
+
+async function mountGame(gameId: string, party = false) {
   __resetPartySessionCache();
   sessionStorage.setItem(`eb.rules-seen.${normalizeGameId(gameId)}`, '1');
   if (gameId === 'flaschendrehen') sessionStorage.setItem('eb.rules-seen.bottlespin', '1');
   const load = registry[gameId as keyof typeof registry];
   if (!load) throw new Error(`Unknown game: ${gameId}`);
-  const Game = (await load()).default as React.ComponentType<any>;
-  await render(<><button id="qa-back" className="fixed bottom-1 right-1 z-[100] rounded bg-black/80 p-2 text-xs text-white" onClick={() => runBackGuards()}>QA Back</button><Game onClose={() => void render(<p>Game closed</p>)} /></>, `/games/${gameId}`);
+  const Game = (await load()).default as React.ComponentType<{ onClose: () => void }>;
+  await render(<><button id="qa-back" className="fixed bottom-1 right-1 z-[100] rounded bg-black/80 p-2 text-xs text-white" onClick={() => runBackGuards()}>QA Back</button><SavedGameChoice gameId={gameId}><Game onClose={() => void render(<p>Game closed</p>)} /></SavedGameChoice></>, `/games/${gameId}${party ? "?party=true" : ""}`);
 }
 let updateTV: (state: Record<string, unknown>) => void = () => {};
-function TVFixture({ View, initial }: { View: React.ComponentType<any>; initial: Record<string, unknown> }) {
+function TVFixture({ View, initial }: { View: React.ComponentType<{ gameState: Record<string, unknown> }>; initial: Record<string, unknown> }) {
   const [gameState, setGameState] = useState(initial);
   updateTV = setGameState;
   return <View gameState={gameState} />;
@@ -109,8 +121,12 @@ async function mountTVFinale(elapsedMs = 5500) {
   };
   await render(<TVPartyFinale party={party} startsAt={Date.now() - elapsedMs} />, '/qa/tv');
 }
-window.qa = { mountFinale, mountTVFinale,
-  mountLocal, mountTV, requestBack: runBackGuards, updateTV: (state: Record<string, unknown>) => updateTV(state),
+async function mountTVStage(scene: 'pair' | 'lobby' | 'round' | 'game' | 'between' | 'finale' | 'ready' | 'map', party: PartyNightState, join = false, live = false) {
+  const { default: TVPreview } = await import('./tv-stage-preview');
+  await render(<TVPreview scene={scene} party={party} join={join} live={live} />, '/qa/tv');
+}
+window.qa = { mountFinale, mountTVFinale, mountTVStage,
+  mountLocal, mountStandalone, mountTV, requestBack: runBackGuards, updateTV: (state: Record<string, unknown>) => updateTV(state),
   async setLanguage(language: string) { await i18nInitPromise; await loadLocale(language); await i18n.changeLanguage(language); document.documentElement.lang = language; document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'; },
   translate: (key: string) => i18n.t(key), games: Object.keys(registry),
 };

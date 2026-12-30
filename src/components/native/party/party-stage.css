@@ -1,0 +1,99 @@
+.eb-party {
+  --background: 236 39% 7%;
+  --foreground: 240 30% 98%;
+  --muted-foreground: 244 21% 76%;
+  --border: 244 22% 22%;
+  --primary: 265 92% 78%;
+  --card: 240 27% 12%;
+  --muted: 240 19% 18%;
+  color: #fbfaff;
+  background: radial-gradient(ellipse 75% 540px at 72% 0, #241944,transparent),#090a15;
+  padding-top: max(30px,env(safe-area-inset-top),var(--safe-area-inset-top,0px));
+}
+.eb-party > .eb-party-inner { max-width: 936px; margin-inline: auto; }
+.eb-stage { display: grid; gap: 14px; }
+.eb-stage > header {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: clamp(176px,27vw,245px);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  padding: clamp(16px,3vw,26px); gap: 14px;
+  background: #180935; border-radius: 30px;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.eb-stage > header::before,.eb-stage > header::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+}
+.eb-stage > header::before {
+  inset: 0 0 auto auto;
+  aspect-ratio: 2.5;
+  height: 100%;
+  max-width: 100%;
+  background: linear-gradient(90deg,#180935,transparent 46%),
+    url(/images/party/party-lobby.webp) right center / cover no-repeat;
+}
+@media (max-width: 660px) {
+  .eb-stage > header::before {
+    width:100%;
+    height:auto;
+    mask-image:linear-gradient(#000 62%,transparent);
+  }
+}
+[dir=rtl] .eb-stage > header::before { left:0; right:auto; transform:scaleX(-1); }
+.eb-stage > header::after {
+  background: radial-gradient(ellipse at 42% 100%,#b262ff42,transparent 53%);
+}
+.eb-stage > header button {
+  display:grid;place-items:center; background:#0f0b2f99; border: 1px solid #fff3; border-radius:50%; width:44px; height:44px;
+}
+.eb-stage-copy small { color:#b5fff1; font-weight:750; font-size:12px; letter-spacing:.15em; text-transform:uppercase; }
+.eb-stage-copy h1 { font: 750 clamp(32px,6.6vw,58px)/1.07 var(--font-display); letter-spacing:-.05em; text-wrap:balance; margin:4px 0 12px; }
+.eb-stage-meta,.eb-stage-meta span { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.eb-stage-meta span { min-height:32px; border-radius:20px; background:#0c0927bc; border:1px solid #ffffff25; padding:5px 12px; font-size:13px; font-weight:650; }
+.eb-devices { display:grid; gap:12px; color:#fbfbff; }
+.eb-devices-row { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.eb-devices-row > * {
+  display:flex; align-items:center; gap:13px; border-radius:21px; padding:16px;
+  min-width:0; text-align:start; background: #19192b; border:1px solid #ffffff19;
+  font:700 clamp(16px,2.2vw,20px)/1.16 var(--font-display); letter-spacing:-.03em; overflow-wrap:anywhere;
+}
+.eb-devices-row > :last-child { background:linear-gradient(115deg,#342557,#251b41);border-color:#b590ff5e; }
+.eb-devices-row > [data-connected=true],.eb-devices-row > .eb-device-on { background:#102a31;border-color:#76ffdf50; }
+.eb-device-symbol { display:grid;place-items:center;color:#97dbff;background:#94dafe19;border-radius:15px;flex:none;width:46px;height:46px; }
+.eb-devices-row > :last-child .eb-device-symbol { color:#ddc1ff;background:#d6a5ff20; }
+.eb-devices-row > * > svg { margin-inline-start:auto; width:19px;height:19px; flex:none;color:#d4c6ff; }
+.eb-devices-row small { display:block; font:500 13px/1.35 var(--font-body);letter-spacing:0;color:#d3d1ed;margin-top:5px; }
+.eb-devices-row > :is([data-connected=true],.eb-device-on) :is(small,svg) { color:#94f9da; }
+.eb-hub-error { background:#391731; padding:14px; color:#ffd2dd; border-radius:16px; }
+.eb-devices [data-testid=lobby-invite]:not(button) { background:linear-gradient(120deg,#1d1b32,#121427);border-radius:24px;padding:16px; }
+.eb-devices [data-testid=lobby-invite] button:first-child svg { width:clamp(100px,18vw,164px);height:auto; }
+.eb-devices :focus-visible,.eb-stage :focus-visible { outline:3px solid #8ff5ff;outline-offset:3px; }
+.eb-party .eb-start:enabled { color:#121229;background:linear-gradient(110deg,#b9a2ff,#89efea);box-shadow:0 6px 24px #8768e92e; }
+.eb-claims { display:grid;gap:12px; }
+.eb-claims article { border-radius:22px;border:1px solid #93f6d855;background:#10292e;padding:18px;overflow-wrap:anywhere; }
+.eb-claims article p { color:#c2d7e1;font-size:14px;margin:6px 0 12px; }
+.eb-claims article button { min-height:46px;padding:10px 16px;border:1px solid #fff3;border-radius:24px;font-weight:650; }
+.eb-claims button:last-child { background:#94f9da;color:#112225; }
+@media (max-width:619px) {
+  .eb-devices-row { gap:9px; }
+  .eb-devices-row > * { position:relative; flex-direction:column;align-items:flex-start;gap:11px;padding:14px; }
+  .eb-device-symbol { width:38px;height:38px;border-radius:12px; }
+  .eb-devices-row > * > svg { position:absolute;top:20px;inset-inline-end:15px; }
+  .eb-devices [data-testid=lobby-invite]:not(button) { flex-wrap:wrap;gap:10px;padding:12px; }
+  .eb-devices [data-testid=lobby-invite] > div { flex:1 1 98px;overflow-wrap:anywhere; }
+}
+@media (min-width:800px) and (orientation:landscape) {
+  .eb-party > .eb-party-inner { max-width:1080px; }
+  .eb-stage:not(:has([data-testid=lobby-invite]:not(button))) { grid-template-columns:1.55fr 1fr; }
+  .eb-stage .eb-devices-row { grid-template-columns:1fr; }
+  .eb-stage:has([data-testid=lobby-invite]:not(button)) { grid-template-columns:1fr 1fr; }
+  .eb-stage:has([data-testid=lobby-invite]:not(button)) .eb-devices-row { grid-template-columns:1fr 1fr; }
+  .eb-stage:has([data-testid=lobby-invite]:not(button)) .eb-device-symbol { display:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .eb-stage > header::after { animation:eb-glow 7s ease-in-out infinite alternate; }
+  .eb-stage-meta span,.eb-claims article,.eb-devices [data-testid=lobby-invite] { animation:eb-arrive .42s cubic-bezier(.18,.9,.3,1.15); }
+  .eb-devices button { transition:transform .16s ease,background .26s; }
+  .eb-devices button:active { transform:scale(.97); }
+  @keyframes eb-glow { from{transform:translateX(-22%);opacity:.5}to{transform:translateX(26%);opacity:1} }
+  @keyframes eb-arrive { from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none} }
+}

@@ -67,7 +67,7 @@ export default function TVLobbyFooter({ lobby }: { lobby: TVLobbyState }) {
           )}
           {override ? (
             <Pill icon={Hourglass} color={AMBER} testId="tv-lobby-availability">{override}</Pill>
-          ) : chip ? (
+          ) : chip && !(chip.variant === 'fits' && showReady && lobby.readyMissing > 0) ? (
             <Pill icon={CHIP_ICONS[chip.icon]} color={AVAILABILITY_TONE_HEX[chip.tone]} testId="tv-lobby-availability" variant={chip.variant}>{t(chip.key, chip.params)}</Pill>
           ) : null}
         </div>

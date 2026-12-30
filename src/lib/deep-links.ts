@@ -1,3 +1,4 @@
+import { guestInvite } from '@/games/party/web-invitation';
 import { App } from '@capacitor/app';
 import { isNative } from './platform';
 import { completeNativeAuthCallback, parseNativeAuthCallback } from './native-auth-callback';
@@ -17,7 +18,10 @@ export function deepLinkTarget(url: string): string | null {
       const value = parsed.searchParams.get(key);
       if (value !== null) query.set(key, value);
     }
-    return target + (query.size ? `?${query}` : '');
+    // Only the guest pass belongs to a party link. Never copy arbitrary hashes
+    // (especially auth callback tokens) or move the pass into the query.
+    const pass = /^\/party\/join\/[A-HJ-NP-Z2-9]{6}\/?$/i.test(target) && guestInvite(parsed.hash);
+    return target + (query.size ? `?${query}` : '') + (pass ? parsed.hash : '');
   } catch { return null; }
 }
 

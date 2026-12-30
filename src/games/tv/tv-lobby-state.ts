@@ -11,6 +11,8 @@
  *
  * Reine Datenlogik ohne React — dadurch direkt testbar.
  */
+import { guestInvite, invitePath } from '@/games/party/web-invitation';
+import { PRODUCTION_URL } from '@/lib/platform';
 import type { ControllerPartyData } from '@/games/party/controller-api';
 import type { PartySession } from '@/games/party/session-schema';
 import { PLAYER_AVATARS, PLAYER_COLORS } from '@/games/party/session-schema';
@@ -127,7 +129,7 @@ export function controllerLobbyState(args: {
     mode: 'controller-party',
     code: data.party.code,
     tvCode: data.party.tv_code || data.party.code,
-    joinUrl: `${trimBase(baseUrl)}/party/join/${data.party.code}`,
+    joinUrl: trimBase(baseUrl) + invitePath(data.party.code, data.party.web_invite),
     players,
     nextGame: withAvailability(nextGame, (id) => toWire(controllerGameAvailability(id, data), sittingOutNames(id, data))),
     readyMissing: countReadyMissing(players),
@@ -235,15 +237,15 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 const asCount = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
 const asText = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
 
-/** Nur http(s)-Links landen im QR — nie `javascript:` o. ae. von der Leitung. */
-function safeJoinUrl(value: unknown): string | null {
+/** A QR belongs to this room and must open the matching EventBliss join screen. */
+function safeJoinUrl(value: unknown, mode: TVLobbyState['mode'], code: unknown): string | null {
+  if (mode === 'local-party' || typeof code !== 'string' || !/^[A-Za-z0-9]{6}$/.test(code)) return null;
   if (typeof value !== 'string' || value.length > 512) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
-  } catch {
-    return null;
-  }
+  const token = guestInvite(value.slice(value.indexOf('#')));
+  const path = mode === 'controller-party' ? invitePath(code, token) : `/games?room=${code}`;
+  if (value === PRODUCTION_URL + path) return value;
+  const origin = globalThis.location?.origin;
+  return origin && /^https?:\/\//.test(origin) && value === origin + path ? value : null;
 }
 
 function parsePlayer(value: unknown, index: number): TVLobbyPlayer | null {
@@ -286,7 +288,7 @@ export function parseTVLobbyState(value: unknown): TVLobbyState | null {
     mode,
     code: asText(raw.code, 16),
     ...(typeof raw.tvCode === 'string' && raw.tvCode ? { tvCode: asText(raw.tvCode, 16) } : {}),
-    joinUrl: mode === 'local-party' ? null : safeJoinUrl(raw.joinUrl),
+    joinUrl: safeJoinUrl(raw.joinUrl, mode, raw.code),
     players,
     nextGame,
     // Aus der Liste nachgerechnet statt der Leitung geglaubt: Zahl und Karten
@@ -359,7 +361,17 @@ export function diffLobbyPlayers(prev: TVLobbyPlayer[], next: TVLobbyPlayer[]): 
   const after = new Set(next.map((p) => p.id));
   const diff: LobbyPlayerDiff = { joined: [], left: [], seatClaimed: [], profileChanged: [], becameReady: [] };
   for (const p of next) {
-    const old = before.get(p.id);
+    // A confirmed handover can replace the device identity. Match only a
+    // unique, disappearing shared profile, for TV notices only.
+    let old = before.get(p.id);
+    if (!old && p.seat === 'phone' && !p.isHost) {
+      const candidates = prev.filter(q => !after.has(q.id) && q.seat === 'host-device' &&
+        !q.isHost && q.name === p.name && q.avatar === p.avatar && q.color === p.color);
+      if (candidates.length === 1) {
+        old = candidates[0];
+        after.add(old.id);
+      }
+    }
     if (!old) { diff.joined.push(p); continue; }
     if (old.seat === 'host-device' && p.seat === 'phone') diff.seatClaimed.push(p);
     if (old.name !== p.name || old.avatar !== p.avatar || old.color !== p.color) diff.profileChanged.push(p);

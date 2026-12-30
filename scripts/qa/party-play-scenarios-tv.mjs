@@ -23,7 +23,8 @@ async function measureSkew(ctx, { phones = 5, tweak = () => {}, openOpts = () =>
   if (hasSceneTrace()) {
     const traces = await Promise.all(all.map(async c => ({ device: c.name, entries: await c.trace() })));
     const skews = sceneSkew(traces); ctx.evidence.source = 'scene-trace'; ctx.evidence.scenes = skews.slice(0, 20);
-    assert(skews.length, 'scene trace present in source but no scene was shared by ≥ 2 devices');
+    const start = skews.find(s => s.scene === 'game-start');
+    assert(start && all.every(c => c.name in start.lagMs), 'game-start trace missing on at least one device');
     return { skews, devs, all };
   }
   ctx.notes.push('FALLBACK: no scene trace in app yet; skew = time each phone routed into /games/');
@@ -66,11 +67,9 @@ export const tvScenarios = [
   { id: 'G05', title: '"Startbild" called during the game → current state', async run(ctx) {
     // "Startbild" = TVRemote view 'intro' ("Welcome screen"), reached through the TV pill during the game.
     const m = await matchSetup(ctx, { game: 'this-or-that', guests: ['Max'], phones: ['Lena'] });
-    if (!await m.host.clickText('welcome|startbild|willkommen', 1500)) {
-      await m.host.page.evaluate(() => { const b = [...document.querySelectorAll('button[aria-haspopup]')].find(b => b.getBoundingClientRect().height && /tv|fernseh|📺/i.test(b.innerText + (b.getAttribute('aria-label') ?? ''))); b?.click(); });
-      await pause(600);
-    }
-    assert(await m.host.clickText('welcome|startbild|willkommen', 4000), 'no Startbild / Welcome screen button in the TV remote');
+    await m.host.click('tv-status');
+    await m.host.wait('tv-connect-dialog');
+    await m.host.click('tv-remote-intro');
     await m.tv.wait('tv-lobby', { timeout: 5000 }); assert(/Max/.test(await m.tv.text()) && /Lena/.test(await m.tv.text()), 'Startbild not current'); await m.h.shotAll('startbild');
   } },
   { id: 'G06', title: 'Secret info never on the TV (fake-or-fact answer, hochstapler role)', timeoutMs: 300000, async run(ctx) {

@@ -193,3 +193,9 @@ export function turnClosed(staleTurn: string, currentTurn: string): boolean {
   const key = (turn: string) => turn.split(':').slice(0, 3).join(':');
   return key(staleTurn) !== key(currentTurn);
 }
+
+/** A full cycle lets every player explain at least once on their own team. */
+export function tabooRoundCount(requested: number, seats: number): number {
+  const cycle = Math.max(1, Math.ceil(seats / 2));
+  return Math.max(1, Math.ceil(requested / cycle)) * cycle;
+}

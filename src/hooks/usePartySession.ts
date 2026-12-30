@@ -19,6 +19,8 @@ import {
   createPartyPlayer,
   createPartySession,
   migratePartySession,
+  playerName,
+  seatNameTaken,
   MAX_PARTY_PLAYERS,
   PLAYER_AVATARS,
   PLAYER_COLORS,
@@ -46,7 +48,7 @@ export interface PartySessionAPI {
   removePlayer: (id: string) => void;
   updatePlayer: (id: string, updates: Partial<Pick<PartyPlayer, "name" | "avatar" | "color">>) => void;
   startSession: () => void;
-  startGame: (gameId: string) => void;
+  startGame: (gameId: string, fromPlaylist?: boolean) => void;
   endGame: (result: GameEndResult) => void;
   getOverallLeaderboard: () => PartyPlayer[];
   resetSession: () => void;
@@ -224,14 +226,14 @@ function currentPlaylistGame(session: PartySession | null): string | null {
 
 function withPlaylist(session: PartySession, gameIds: string[]): PartySession {
   const playlist = gameIds.filter((id) => typeof id === "string" && id.length > 0);
-  return { ...session, playlist, playlistIndex: 0, playlistActive: playlist.length > 0 };
+  return { ...session, playlist, playlistMatchIndex: undefined, playlistIndex: 0, playlistActive: playlist.length > 0 };
 }
 
 function withNextPlaylistEntry(session: PartySession): PartySession {
   if (!session.playlistActive) return session;
   const playlistIndex = session.playlistIndex + 1;
   const playlistActive = playlistIndex < session.playlist.length;
-  return { ...session, playlistIndex: Math.min(playlistIndex, session.playlist.length), playlistActive };
+  return { ...session, playlistMatchIndex: undefined, playlistIndex: Math.min(playlistIndex, session.playlist.length), playlistActive };
 }
 
 // ── Hook ───────────────────────────────────────────────────────────
@@ -245,8 +247,9 @@ export function usePartySession(): PartySessionAPI {
 
   const addPlayer = useCallback((name: string, look?: { avatar?: string; color?: string }) => {
     mutate((prev) => {
-      if (prev.players.length >= MAX_PARTY_PLAYERS) return prev;
-      const player = createPartyPlayer(uuidv4(), name, prev.players.length, look);
+      const clean = playerName(name);
+      if (!clean || prev.players.length >= MAX_PARTY_PLAYERS || seatNameTaken(prev.players, clean)) return prev;
+      const player = createPartyPlayer(uuidv4(), clean, prev.players.length, look);
       return { ...prev, players: [...prev.players, player] };
     });
   }, []);
@@ -261,16 +264,24 @@ export function usePartySession(): PartySessionAPI {
 
   const updatePlayer = useCallback(
     (id: string, updates: Partial<Pick<PartyPlayer, "name" | "avatar" | "color">>) => {
-      mutate((prev) => ({
-        ...prev,
-        players: prev.players.map((p) => (p.id === id ? { ...p, ...updates } : p)),
-      }));
+      mutate((prev) => {
+        const name = playerName(updates.name);
+        if (updates.name !== undefined && (!name || seatNameTaken(prev.players.filter(p => p.id !== id), name))) return prev;
+        return {
+          ...prev,
+          players: prev.players.map((p) => p.id === id ? { ...p, ...updates, name: name ?? p.name } : p),
+        };
+      });
     },
     []
   );
 
-  const startGame = useCallback((gameId: string) => {
-    mutate((prev) => ({ ...prev, currentGameId: gameId }));
+  const startGame = useCallback((gameId: string, fromPlaylist = false) => {
+    mutate((prev) => ({
+      ...prev,
+      currentGameId: gameId,
+      playlistMatchIndex: fromPlaylist && currentPlaylistGame(prev) === gameId ? prev.playlistIndex : undefined,
+    }));
   }, []);
 
   const endGame = useCallback((result: GameEndResult) => {
@@ -301,7 +312,7 @@ export function usePartySession(): PartySessionAPI {
   );
 
   const endPlaylist = useCallback(() => {
-    mutate((prev) => ({ ...prev, playlist: [], playlistIndex: 0, playlistActive: false }));
+    mutate((prev) => ({ ...prev, playlist: [], playlistMatchIndex: undefined, playlistIndex: 0, playlistActive: false }));
   }, []);
 
   return useMemo(

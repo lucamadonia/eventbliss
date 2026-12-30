@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, MessageSquare, RotateCcw, Trophy } from 'lucide-react';
+import { timedDuel, type duelResult } from './duel-modes';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
+import { DuelArt } from './DuelArt';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { GameEndOverlay } from '../social/GameEndOverlay';
-import { StageHeader, StageAction } from '../ui/GameStage';
+import { StageAction } from '../ui/GameStage';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { DuelBallot } from './DuelBallot';
 import type { ThisOrThatPair } from './thisorthat-content';
@@ -31,6 +32,8 @@ export function TotVoting({
   currentRound,
   mode,
   speedTimeLeft,
+  pending,
+  inputLocked,
   currentPair,
   haptics,
   castVote,
@@ -44,6 +47,8 @@ export function TotVoting({
   currentRound: number;
   mode: string;
   speedTimeLeft: number;
+  pending?: Choice;
+  inputLocked: boolean;
   currentPair: ThisOrThatPair;
   haptics: Haptics;
   castVote: (choice: Choice) => void;
@@ -52,9 +57,12 @@ export function TotVoting({
   const myId = online?.myPlayerId;
   const iAlreadyVoted = !!online && !localVoter;
   const guestVoter = online && localVoter && localVoter !== myId ? players.find((p) => p.id === localVoter) : undefined;
-  const votedCount = Object.keys(roundVotes).length;
+  const votedCount = players.filter(p => roundVotes[p.id]).length;
+  const voter = guestVoter ?? (!online ? players[voterIdx] : null);
+  const ownVote = online && iAlreadyVoted && (!online.isHost || !online.players.some(p => p.controlledBy))
+    ? roundVotes[online.myPlayerId] : undefined;
   const tap = (choice: 'A' | 'B') => {
-    if (iAlreadyVoted) return;
+    if (iAlreadyVoted || pending) return;
     void haptics.medium();
     castVote(choice);
   };
@@ -64,91 +72,30 @@ export function TotVoting({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex-1 flex flex-col px-4 sm:px-6 py-4"
+      className="duel-voting"
     >
-      {/* Title + progress strip */}
-      <div className="mb-4 sm:mb-6 text-center">
-        <h2 className="text-3xl sm:text-4xl font-black tracking-tighter italic">
-          THIS <span className="text-[#edb095] drop-shadow-[0_0_10px_#df8eff]">or</span> THAT?
-        </h2>
-        <div className="mt-3 flex justify-center gap-1">
-          {Array.from({ length: totalRounds })
-            .slice(0, 12)
-            .map((_, i) => (
-              <div
-                key={i}
-                className={cn(
-                  'h-1.5 rounded-full transition-all',
-                  i < currentRound - 1 && 'w-6 bg-[#df8eff]/70',
-                  i === currentRound - 1 && 'w-8 bg-[#df8eff] shadow-[0_0_10px_#df8eff]',
-                  i > currentRound - 1 && 'w-6 bg-[#20262f]'
-                )}
-              />
-            ))}
-        </div>
+      <div className="duel-prompt">
+        <h1 aria-live="polite">
+          {voter ? <><bdi>{voter.name}</bdi> {t('games.thisorthat.playerChooses')}</> : t('games.thisorthat.yourChoice')}
+        </h1>
+        {timedDuel(mode) && <strong data-urgent={speedTimeLeft <= 2}>{speedTimeLeft}s</strong>}
       </div>
-
-      {/* Voter banner */}
-      <div className="flex items-center justify-center gap-2 mb-3">
-        {online && !guestVoter ? (
-          <span className="text-[#a8abb3] text-xs font-semibold">
-            {iAlreadyVoted
-              ? t('games.thisorthat.waitingForOthers', { voted: votedCount, total: players.length })
-              : t('games.thisorthat.yourChoice')}
-          </span>
-        ) : (
-          <>
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-              style={{ backgroundColor: (guestVoter ?? players[voterIdx])?.color }}
-            >
-              {(guestVoter ?? players[voterIdx])?.avatar}
-            </div>
-            <span className="text-[#a8abb3] text-xs font-semibold">
-              <span className="text-white font-bold">{(guestVoter ?? players[voterIdx])?.name}</span> {t('games.thisorthat.playerChooses')}
-            </span>
-          </>
-        )}
-        {mode === 'speed' && (
-          <span
-            className={cn(
-              'ml-2 px-2.5 py-0.5 rounded-full text-xs font-mono font-black',
-              speedTimeLeft <= 2 ? 'bg-[#ff6e84]/15 text-[#ff6e84] animate-pulse' : 'bg-[#ff6b98]/15 text-[#ff6b98]'
-            )}
-          >
-            {speedTimeLeft}s
-          </span>
-        )}
-      </div>
-
       <DuelBallot
-        a={currentPair.optionA}
-        b={currentPair.optionB}
-        choose={tap}
-        locked={iAlreadyVoted}
-        selected={online && !localVoter ? roundVotes[online.myPlayerId] : undefined}
+        key={currentRound}
+        a={currentPair.optionA} b={currentPair.optionB} choose={tap}
+        locked={inputLocked || iAlreadyVoted || !!pending || online?.isConnected === false}
+        selected={ownVote} pending={pending}
         label={t('games.thisorthat.choose')}
       />
-
-      {/* Voter progress dots */}
-      <div className="flex justify-center gap-1.5 mt-4">
-        {players.map((_, i) => (
-          <div
-            key={i}
-            className={cn(
-              'w-2 h-2 rounded-full transition-all',
-              online
-                ? i < votedCount
-                  ? 'bg-[#df8eff] scale-125'
-                  : 'bg-white/10'
-                : i < voterIdx
-                ? 'bg-[#df8eff] scale-125'
-                : i === voterIdx
-                ? 'bg-white scale-150'
-                : 'bg-white/10'
-            )}
-          />
-        ))}
+      <div className="duel-tally" role="status">
+        <div className="duel-faces" aria-hidden="true">
+          {players.slice(0, 5).map(p => (
+            <span key={p.id} data-voted={!!roundVotes[p.id]}>{p.avatar || p.name.slice(0, 1)}</span>
+          ))}
+        </div>
+        {iAlreadyVoted
+          ? t('games.thisorthat.waitingForOthers', { voted: votedCount, total: players.length })
+          : t('tvCinema.thisOrThat.votedCount', { count: votedCount, total: players.length })}
       </div>
     </motion.div>
   );
@@ -157,11 +104,13 @@ export function TotVoting({
 export function TotDebate({
   online,
   currentPair,
+  voteStats,
   debateTimeLeft,
   endDebate,
 }: {
   online?: OnlineGameProps;
   currentPair: ThisOrThatPair;
+  voteStats: ReturnType<typeof duelResult>;
   debateTimeLeft: number;
   endDebate: () => void;
 }) {
@@ -180,11 +129,11 @@ export function TotDebate({
       <div className="text-4xl font-mono font-black text-[#ff6b98]">{debateTimeLeft}s</div>
       <div className="flex gap-4 w-full max-w-sm">
         <div className="flex-1 rounded-2xl bg-[#df8eff]/10 border border-[#df8eff]/20 p-4 text-center">
-          <span className="text-lg font-bold text-[#edb095]">{currentPair.optionA}</span>
+          <span className="text-lg font-bold text-[#ff85af]">{currentPair.optionA} · {voteStats.aPct}%</span>
         </div>
         <div className="text-white/20 self-center font-bold">vs</div>
         <div className="flex-1 rounded-2xl bg-[#8ff5ff]/10 border border-[#8ff5ff]/20 p-4 text-center">
-          <span className="text-lg font-bold text-[#8ff5ff]">{currentPair.optionB}</span>
+          <span className="text-lg font-bold text-[#8ff5ff]">{currentPair.optionB} · {voteStats.bPct}%</span>
         </div>
       </div>
       <motion.button
@@ -207,6 +156,7 @@ export function TotReveal({
   players,
   roundVotes,
   voteStats,
+  inputLocked,
   haptics,
   nextRound,
 }: {
@@ -216,6 +166,7 @@ export function TotReveal({
   totalRounds: number;
   players: Seat[];
   roundVotes: Record<string, Choice>;
+  inputLocked: boolean;
   voteStats: { total: number; aCount: number; bCount: number; aPct: number; bPct: number };
   haptics: Haptics;
   nextRound: () => void;
@@ -223,43 +174,35 @@ export function TotReveal({
   const { t } = useTranslation();
   return (
     <div className="duel-verdict">
-      <StageHeader
-        title={t(voteStats.aCount === voteStats.bCount ? 'games.thisorthat.tie' : 'games.thisorthat.verdictTitle')}
-        eyebrow={t('games.thisorthat.roundResult', { round: currentRound })}
-        subtitle={t('games.thisorthat.voteCount', { count: voteStats.total })}
-      />
+      <h1>{t(voteStats.aCount === voteStats.bCount ? 'games.thisorthat.tie' : 'tvCinema.thisOrThat.majority')}</h1>
       <div className="duel-results-grid">
         {(['A', 'B'] as const).map((side, i) => {
           const count = i === 0 ? voteStats.aCount : voteStats.bCount;
           const percent = i === 0 ? voteStats.aPct : voteStats.bPct;
+          const option = i === 0 ? currentPair.optionA : currentPair.optionB;
           return (
-            <section key={side} data-side={side} className="duel-result-column">
+            <section key={side} data-winner={count > voteStats.total / 2} data-side={side} className="duel-result-column">
               <div className="duel-result-top">
-                <span>{side}</span>
-                <strong>
-                  {percent}
-                  <small>%</small>
-                </strong>
+                <DuelArt side={side} option={option} />
+                <h2 dir="auto">{option}</h2>
+                <strong>{percent}<small>%</small></strong>
               </div>
-              <h2>{i === 0 ? currentPair.optionA : currentPair.optionB}</h2>
               <div className="duel-result-track">
                 <span style={{ width: `${percent}%` }} />
               </div>
-              <p>{t('games.thisorthat.votes', { count })}</p>
               <div className="duel-result-voters">
                 {players
                   .filter((p) => roundVotes[p.id] === side)
                   .map((p) => (
-                    <span key={p.id}>{p.name}</span>
+                    <span key={p.id}><bdi>{p.name}</bdi></span>
                   ))}
               </div>
             </section>
           );
         })}
       </div>
-      <StageAction
-        className="w-full mt-7"
-        disabled={!!online && !online.isHost}
+      {online && !online.isHost ? <p className="duel-tally" role="status">{t('tvLobby.waitingForHost')}</p> : <StageAction
+        data-testid="duel-next" disabled={inputLocked} className="w-full mt-5"
         onClick={() => {
           void haptics.light();
           nextRound();
@@ -267,7 +210,7 @@ export function TotReveal({
       >
         {t(currentRound >= totalRounds ? 'games.results.gameOver' : 'games.play.next')}
         <ArrowRight size={20} />
-      </StageAction>
+      </StageAction>}
     </div>
   );
 }
@@ -290,6 +233,7 @@ export function TotGameOver({
   onOtherGame: () => void;
 }) {
   const { t } = useTranslation();
+  const winners = players.filter(p => p.score === winner.score);
   return (
     <motion.div
       key="over"
@@ -304,14 +248,11 @@ export function TotGameOver({
           <Trophy className="w-8 h-8 text-amber-400" />
         </div>
       </motion.div>
-      <h2 className="text-3xl font-extrabold text-[#edb095] neon-glow">{t('games.results.gameOver')}</h2>
+      <h2 className="text-3xl font-extrabold text-[#ff85af] neon-glow">{t('games.results.gameOver')}</h2>
       <div className="text-lg font-bold text-[#8ff5ff]">
-        {t('games.thisorthat.playerWins', {
-          name: players
-            .filter((p) => p.score === winner.score)
-            .map((p) => p.name)
-            .join(', '),
-        })}
+        {winners.length > 1
+          ? <>{t('games.thisorthat.tie')} · <bdi>{winners.map(p => p.name).join(', ')}</bdi></>
+          : t('games.thisorthat.playerWins', { name: winner.name })}
       </div>
       <div className="w-full space-y-2 max-h-64 overflow-y-auto">
         {[...players]

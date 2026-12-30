@@ -102,7 +102,7 @@ export function HitBuzzerSetup({ text, config, setConfig, players, locked, onAdd
       <div className="min-w-0 space-y-8">
         <section className="min-w-0" aria-label={t('games.ohrwurm.players')}>
           <PlayerSetup players={players} locked={locked} onAdd={onAdd} onRemove={onRemove} onRename={onRename}
-            onImportNames={locked ? undefined : onImportNames}
+            appendImport onImportNames={locked ? undefined : onImportNames}
             min={locked ? players.length : 2} max={locked ? players.length : 20} accent={accent}
             label={locked ? t('games.ohrwurm.inRoom') : t('games.ohrwurm.players')} maxNameLength={16} />
         </section>

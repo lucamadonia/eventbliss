@@ -45,7 +45,10 @@ export function whoamiActiveSeat(
 }
 
 /** Lokale Plaetze (Host zuerst), die die Karten der anderen noch ansehen muessen. */
-export function pendingAssignViewers(localSeats: readonly string[], players: readonly { id: string }[], seen: readonly string[]): string[] {
+export function pendingAssignViewers(localSeats: readonly string[], players: readonly { id: string }[], seen: readonly string[], hostId?: string): string[] {
+  // On a dedicated phone the host's Start action acknowledges the cards.
+  // A non-playing host may still be handing the phone to a single guest.
+  if (hostId && !localSeats.some(id => id !== hostId && players.some(p => p.id === id))) return [];
   return localSeats.filter(id => players.some(p => p.id === id) && !seen.includes(id));
 }
 

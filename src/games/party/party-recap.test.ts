@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPartyRecap } from './party-recap';
+import { buildPartyRecap, privateRecap } from './party-recap';
 import type { GameHistoryEntry } from './session-schema';
 import type { PartyStanding } from '@/games/tv/party-types';
 
@@ -11,6 +11,13 @@ const game = (gameId: string, scores: Record<string, number>, playedAt: number, 
 const standings = [row('lena', 1, 10), row('tom', 2, 7), row('max', 3, 4), row('ute', 4, 1)];
 
 describe('buildPartyRecap', () => {
+  it('strips names, avatars and device identifiers from an anonymous export', () => {
+    const recap = buildPartyRecap(standings, [game('bomb',{lena:3,tom:2},32),game('headup',{lena:4,tom:3},33)], 99);
+    const safe = privateRecap(recap, 'Player');
+    expect(safe.podium[0].points).toBe(10);
+    expect(JSON.stringify(safe)).not.toMatch(/lena|tom|max|ute|🦊/i);
+    expect(recap.podium[0].name).toBe('LENA');
+  });
   it('finds winners per game, the closest win and the podium', () => {
     const recap = buildPartyRecap(standings, [
       game('bomb', { lena: 9, tom: 3, max: 1 }, 2000),

@@ -1,4 +1,5 @@
 import './expedition.css';
+import { MapLoading } from './MapLoading';
 import { usePausableTimeout } from '../engine/TimerSystem';
 import { appendOnlineGuess, publicGuessRound, settleGuessesAfterRemoval } from './online-guesses';
 import { fillMissingGuesses } from './guest-turns';
@@ -98,6 +99,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
   const [panoReady, setPanoReady] = useState(false);
   const [panoError, setPanoError] = useState(false);
   const [panoAttempt, setPanoAttempt] = useState(0);
+  const [mapAttempt, setMapAttempt] = useState(0);
   const [guessMapReady, setGuessMapReady] = useState(false);
   const [readyIds, setReadyIds] = useState<string[]>([]);
   const panoStatus = useCallback((ready: boolean) => { setPanoReady(ready); setPanoError(!ready); }, []);
@@ -369,7 +371,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
               </div>
             </div>
             {(!online || online.isHost) && <div className="absolute bottom-6 left-0 right-0 z-10 flex justify-center">
-              <motion.button onClick={() => { setPhase('guess'); setCountdown(timerSeconds); }}
+              <motion.button disabled={!allPanosReady || !inputOpen} onClick={() => { setPhase('guess'); setCountdown(timerSeconds); }}
                 className="px-10 py-4 rounded-full bg-gradient-to-r from-[#df8eff] to-[#d779ff] shadow-[0_20px_40px_-10px_rgba(223,142,255,0.4)]"
                 whileTap={{ scale: 0.95 }}>
                 <span className="flex items-center gap-2">
@@ -384,7 +386,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
         {/* GUESS PHASE — Map to place pin */}
         {view === 'guess' && (
           <div className="absolute inset-0">
-            <Map defaultCenter={{ lat: 20, lng: 10 }} defaultZoom={2}
+            <Map key={mapAttempt} defaultCenter={{ lat: 20, lng: 10 }} defaultZoom={2}
               style={{ width: '100%', height: '100%' }} gestureHandling="greedy"
               renderingType={'RASTER' as google.maps.RenderingType} styles={GUESS_MAP_STYLE}
               onTilesLoaded={() => setGuessMapReady(true)}
@@ -392,7 +394,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
               <ClickHandler onClick={handleMapClick} />
               {pinPos && <Marker position={pinPos} label={{ text: currentPlayer.name.charAt(0), color: 'white', fontWeight: 'bold' }} />}
             </Map>
-            {!guessMapReady && <div className="absolute inset-0 z-[5] flex items-center justify-center bg-[#14281f] text-white">{t('common.loading')}</div>}
+            {!guessMapReady && <MapLoading key={mapAttempt} retry={() => setMapAttempt(n => n + 1)} exit={onExit} />}
             {/* Overlays */}
             <div className="absolute top-4 left-4 z-10">
               <GuessSeatChip player={currentPlayer} lit={!!online && !myGuessPlaced}

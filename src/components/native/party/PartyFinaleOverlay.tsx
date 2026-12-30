@@ -21,6 +21,8 @@ import type { PartyAward, PartyAwardKey } from "@/games/tv/partyAwards";
 import type { PartyStanding } from "@/games/tv/party-types";
 
 import { PartyStandingsList } from "./PartyStandingsList";
+import { PartyRecapCard } from './PartyRecapCard';
+import { buildPartyRecap } from '@/games/party/party-recap';
 
 export interface PartyFinaleOverlayProps {
   open: boolean;
@@ -29,6 +31,7 @@ export interface PartyFinaleOverlayProps {
   gamesPlayed: number;
   playerCount: number;
   onDone: () => void;
+  onRematch?: () => void;
 }
 
 const AWARD_META: Record<PartyAwardKey, { icon: LucideIcon; color: string }> = {
@@ -94,6 +97,7 @@ export function PartyFinaleOverlay({
   gamesPlayed,
   playerCount,
   onDone,
+  onRematch,
 }: PartyFinaleOverlayProps) {
   const { t, i18n } = useTranslation();
   const reduce = !!useReducedMotion();
@@ -195,6 +199,10 @@ export function PartyFinaleOverlay({
                   </motion.div>
                 )}
 
+                {onRematch && beat >= 3 && <button type="button" className="show-cta" data-testid="finale-rematch" onClick={onRematch}>
+                  {t('partyShow.rematch')}
+                </button>}
+
                 {awards.length > 0 && (
                   <section className="mt-6">
                     <h3 className="mb-2.5 text-[10px] font-black uppercase tracking-[0.24em] text-white/40">
@@ -220,6 +228,7 @@ export function PartyFinaleOverlay({
                   </h3>
                   <PartyStandingsList standings={standings} compact />
                 </motion.section>
+                {history.length > 0 && <PartyRecapCard recap={buildPartyRecap(standings,history,Date.now())} />}
 
                 <motion.button
                   type="button"

@@ -5,15 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { useHaptics } from '@/hooks/useHaptics';
 import type { ControllerMember, ControllerPartyData } from '@/games/party/controller-api';
 import {
-  addControllerGuest, bannedMembers, kickControllerPlayer, releaseControllerSeat, releaseOwnControllerSeat, removeControllerGuest,
+  addControllerGuest, getControllerState, bannedMembers, kickControllerPlayer, releaseControllerSeat, releaseOwnControllerSeat, removeControllerGuest,
   unbanControllerPlayer, updateControllerProfile, type PlayerProfile,
 } from '@/games/party/controller-session';
-import { MAX_PARTY_PLAYERS, suggestPlayerLook } from '@/games/party/session-schema';
+import { MAX_PARTY_PLAYERS, seatNameTaken, suggestPlayerLook } from '@/games/party/session-schema';
 import { listStagger, partyMotion, playerGlow, pressable } from '@/lib/party-motion';
 import { cn } from '@/lib/utils';
 import { KickPlayerSheet, type KickTarget } from './KickPlayerSheet';
 import { scheduleKick } from './kick-queue';
 import { PartySheet, SeatAvatar, SeatIcon } from './PartySheet';
+import { EventRosterImport } from '@/games/ui/EventRosterImport';
 import { PlayerProfileEditor } from './PlayerProfileEditor';
 
 interface Props {
@@ -36,7 +37,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
   const [kick, setKick] = useState<KickTarget | null>(null);
   const isHost = data.party.host_user_id === myUserId;
   const playing = data.party.status === 'playing';
-  const members = data.members.filter(m => !m.banned);
+  const members = data.members.filter(m => !m.banned && (data.party.host_plays || !m.is_host));
   const banned = bannedMembers(data);
   const full = members.length >= MAX_PARTY_PLAYERS;
   const close = () => setSheet(null);
@@ -63,8 +64,25 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
   return (
     <section className="space-y-3" aria-labelledby="roster-title">
       <div className="flex items-end justify-between gap-3">
-        <h2 id="roster-title" className="sr-only">{t('partyControllers.players', { count: members.filter(m => data.party.host_plays || !m.is_host).length })}</h2>
+        <h2 id="roster-title" className="text-xl font-bold tracking-tight">{t('partyControllers.players', { count: members.length })}</h2>
       </div>
+
+      {isHost && data.party.status === 'lobby' && (
+        <EventRosterImport remaining={MAX_PARTY_PLAYERS - members.length} taken={members} busy={busy}
+          hint={t('partyPlay.roster.addGuestHint')}
+          onSelect={async names => {
+            // Each accepted guest updates the authoritative roster. Recheck after every request.
+            for (const name of names) {
+              const current = getControllerState().data;
+              if (!current || current.party.id !== data.party.id || current.party.host_user_id !== myUserId ||
+                  current.party.status !== 'lobby') throw new Error('stale_party');
+              const seats = current.members.filter(m => !m.banned && (current.party.host_plays || !m.is_host));
+              if (seatNameTaken(seats, name)) continue;
+              if (seats.length >= MAX_PARTY_PLAYERS) throw new Error('party_full');
+              if (!await addControllerGuest({ name, ...suggestPlayerLook(seats) })) throw new Error('stale_party');
+            }
+          }} />
+      )}
 
       <motion.ul className="space-y-2" variants={listStagger} initial="initial" animate="animate">
         <AnimatePresence initial={false}>
@@ -143,7 +161,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
           if (mine || (isHost && guest)) rows.push({ key: 'profile', testId: `lobby-edit-${member.player_id}`, label: t('partyPlay.roster.editProfile', 'Name, Symbol & Farbe'), hint: playing ? t('partyPlay.profile.lockedShort', 'nach der Runde änderbar') : undefined, Icon: Pencil, onClick: () => setSheet({ kind: 'profile', member }) });
           if (mine && !member.is_host && !playing) rows.push({ key: 'notMe', testId: 'seat-release', label: t('partyPlay.roster.notMe', 'Das bin ich nicht'), hint: t('partyPlay.roster.notMeHint', 'Platz zurück ans Host-Handy, dann neu wählen'), Icon: UserX, onClick: () => { close(); act(releaseOwnControllerSeat()); } });
           if (isHost && guest && member.pending_claim) rows.push({ key: 'cancelClaim', testId: `seat-cancel-claim-${member.player_id}`, label: t('partyPlay.roster.cancelClaim', 'Vormerkung aufheben'), hint: t('partyPlay.seat.pendingClaim', 'wechselt nach der Runde aufs eigene Handy'), Icon: UserX, onClick: () => { close(); act(releaseControllerSeat(member.player_id)); } });
-          if (isHost && !guest && !member.is_host) rows.push({ key: 'release', testId: `seat-recall-${member.player_id}`, label: t('partyPlay.roster.release', 'Zurück ans Host-Handy holen'), disabled: playing,
+          if (isHost && !guest && !member.is_host && !member.user_id?.startsWith('web:')) rows.push({ key: 'release', testId: `seat-recall-${member.player_id}`, label: t('partyPlay.roster.release', 'Zurück ans Host-Handy holen'), disabled: playing,
             hint: playing ? t('partyPlay.roster.afterRound', 'nach der Runde möglich') : t('partyPlay.roster.releaseHint', 'z. B. Akku leer – Punkte bleiben'), Icon: Smartphone, onClick: () => { close(); act(releaseControllerSeat(member.player_id)); } });
           if (isHost && !member.is_host) rows.push({ key: 'remove', testId: `lobby-kick-${member.player_id}`, label: t('partyPlay.roster.remove', 'Entfernen …'), Icon: UserMinus, danger: true, onClick: () => {
             close();
@@ -164,6 +182,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
         title={t('partyPlay.profile.title', 'Profil')}>
         {sheet?.kind === 'profile' && (
           <PlayerProfileEditor key={sheet.member.player_id} initial={sheet.member} locked={playing} busy={busy}
+            otherSeats={members.filter(m => m.player_id !== sheet.member.player_id)}
             hostDevice={sheet.member.controlled_by != null} submitLabel={t('partyPlay.profile.save', 'Speichern')}
             onSubmit={profile => { const id = sheet.member.player_id; close(); act(updateControllerProfile(id, profile)); }} />
         )}
@@ -175,6 +194,7 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
         subtitle={t('partyPlay.roster.addGuestHint', 'Spielt an deinem Handy mit. Kann später per QR aufs eigene Handy wechseln.')}>
         {sheet?.kind === 'add' && (
           <PlayerProfileEditor initial={{ name: '', ...suggestPlayerLook(members) }} hostDevice busy={busy} testIds={{ name: 'guest-name', save: 'guest-save' }}
+            otherSeats={members}
             submitLabel={t('partyPlay.roster.addGuestSubmit', 'Hinzufügen')}
             onSubmit={(profile: PlayerProfile) => { close(); act(addControllerGuest(profile)); }} />
         )}

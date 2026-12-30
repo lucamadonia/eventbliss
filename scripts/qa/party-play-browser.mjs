@@ -25,7 +25,7 @@ if (!/^[a-z]{2}$/.test(lang) || !vw || !vh) { console.error('usage: --lang <2-le
 const selection = String(opt('scenario', chaosRuns ? 'none' : 'all'));
 const base = process.env.QA_PARTY_URL ?? (real ? 'http://127.0.0.1:5185' : 'http://127.0.0.1:5186');
 const runId = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}${real ? '-real' : ''}${args.includes('--lang') ? `-${opt('lang')}` : ''}`;
-const root = `scripts/tmp/party-play/${runId}`;
+const root = `${process.env.QA_PARTY_OUT ?? 'scripts/tmp/party-play'}/${runId}`;
 fs.mkdirSync(root, { recursive: true });
 
 // F14 (kick the active player) uses the kick matrix's state-based check for fake-or-fact.

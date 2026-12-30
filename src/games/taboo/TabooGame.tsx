@@ -1,4 +1,5 @@
 import './taboo-presentation.css';
+import { tabooRoundCount } from './taboo-seats';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
 import { useOnlineActions, OnlineWaiting } from '../bottlespin/online-controller';
@@ -112,6 +113,10 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
   const { recordEnd, newAchievements, clearAchievements } = useGameEnd();
   const recordedRef = useRef(false);
   const [playerNames, setPlayerNames] = useState<string[]>(initialPlayers);
+  const seatCount = online?.players.length ?? playerNames.length;
+  const minRounds = tabooRoundCount(1, seatCount);
+  const maxRounds = tabooRoundCount(4, seatCount);
+  const setupRounds = Math.min(maxRounds, tabooRoundCount(totalRounds, seatCount));
   const [teams, setTeams] = useState<[Team, Team]>(() => buildTeams(initialPlayers, online?.players.length === initialPlayers.length ? online.players.map(p => p.id) : undefined));
   const [activeTeamIdx, setActiveTeamIdx] = useState(0);
   const [explainerIdx, setExplainerIdx] = useState<[number, number]>([0, 0]);
@@ -206,8 +211,6 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
     setPlayerNames(next);
     setTeams(prev => prev.map(team => ({ ...team, players: (team.ids ?? []).map(id => next[Number(id)] ?? '') })) as [Team, Team]);
   }
-
-  const isOnlineOrParty = onlinePlayerNames.length >= 2 || partyPlayerNames.length >= 2;
 
   function handleImportNames(names: string[]) {
     // Replace entire roster with imported names (drop existing incl. placeholders).
@@ -326,7 +329,7 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
   const actorId = roles.explainerId ?? false;
   const refereeId = roles.refereeId ?? false;
   const act = useOnlineActions(online, 'taboo', `${phase}:${currentRound}:${activeTeamIdx}:${explainerIdx.join(',')}:${cardKey}:${countdown}`, {
-    start: { allowed: phase === 'setup' ? 'host' : false, run: () => { const names = online ? online.players.map(p => p.name) : playerNames; if (names.length < 4 || names.some(name => !name.trim())) return; const ids = online ? online.players.map(p => p.id) : names.map((_, index) => String(index)); const chosen = Object.fromEntries(teams.flatMap((team, index) => (team.ids ?? []).map(id => [id, index]))); setPlayerNames(names); setTeams(ids.every(id => chosen[id] !== undefined) ? teamsFor(names, ids, chosen) : buildTeams(names, ids)); const cycle = Math.ceil(names.length / 2); setTotalRounds(Math.ceil(totalRounds / cycle) * cycle); setPhase('turnStart'); } },
+    start: { allowed: phase === 'setup' ? 'host' : false, run: () => { const names = online ? online.players.map(p => p.name) : playerNames; if (names.length < 4 || names.some(name => !name.trim())) return; const ids = online ? online.players.map(p => p.id) : names.map((_, index) => String(index)); const chosen = Object.fromEntries(teams.flatMap((team, index) => (team.ids ?? []).map(id => [id, index]))); setPlayerNames(names); setTeams(ids.every(id => chosen[id] !== undefined) ? teamsFor(names, ids, chosen) : buildTeams(names, ids)); setTotalRounds(setupRounds); setPhase('turnStart'); } },
     begin: { allowed: phase === 'turnStart' && countdown === null ? actorId : false, run: startTurn },
     correct: { allowed: phase === 'playing' ? actorId : false, run: handleCorrect, answer: turnClosed },
     skip: { allowed: phase === 'playing' ? actorId : false, run: handleSkip, answer: turnClosed },
@@ -366,14 +369,17 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
         <StageHeader title={t('games.taboo.name')} subtitle={t('games.taboo.voiceHint')} />
         <PlayerSetup locked={!!online} players={playerNames.map((name, index) => ({ id: String(index), name }))}
           onAdd={addPlayer} onRemove={id => removePlayer(Number(id))} onRename={(id, name) => renamePlayer(Number(id), name)}
-          onImportNames={isOnlineOrParty ? undefined : handleImportNames} min={4} max={20} accent="#ff8572" label={t('games.setup.players')} />
+          onImportNames={handleImportNames} min={4} max={20} accent="#ff8572" label={t('games.setup.players')} />
         <div className="grid grid-cols-2 gap-4">{teams.map((team, index) => <StagePanel key={team.name} data-testid={`taboo-team-${index}`} tone="quiet" className="!rounded-xl !p-4 border-t-4" style={{ borderTopColor: index === 0 ? '#ff8572' : '#e6ce81' }}><p className="mb-3 text-sm font-bold">{team.name}</p><p className="text-sm leading-relaxed text-[var(--stage-muted)] break-words">{team.players.filter(Boolean).join(', ')}</p></StagePanel>)}</div>
         <button type="button" onClick={shuffleTeams} data-testid="taboo-shuffle-teams" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#ff8572]/50 px-4 text-sm font-bold text-[#ffb1a2]">
           <Shuffle className="h-4 w-4" /> {t('games.splitquiz.reshuffleTeams')}
         </button>
         <section className="grid gap-5 sm:grid-cols-2">
           <label className="space-y-4 rounded-xl border border-white/15 p-5"><span className="flex justify-between gap-3 text-sm">{t('games.taboo.setup.timerLabel')}<strong>{timerOption}s</strong></span><input type="range" min={60} max={120} step={30} value={timerOption} onChange={event => setTimerOption(Number(event.target.value))} className="h-11 w-full accent-[#ff8572]" /></label>
-          <label className="space-y-4 rounded-xl border border-white/15 p-5"><span className="flex justify-between gap-3 text-sm">{t('games.taboo.setup.roundsLabel')}<strong>{totalRounds}</strong></span><input type="range" min={1} max={4} value={totalRounds} onChange={event => setTotalRounds(Number(event.target.value))} className="h-11 w-full accent-[#ff8572]" /></label>
+          <label className="space-y-4 rounded-xl border border-white/15 p-5"><span className="flex justify-between gap-3 text-sm">{t('games.taboo.setup.roundsLabel')}<strong>{setupRounds}</strong></span>
+            {minRounds < maxRounds && <input type="range" min={minRounds} step={minRounds} max={maxRounds} value={setupRounds}
+              onChange={event => setTotalRounds(Number(event.target.value))} className="h-11 w-full accent-[#ff8572]" />}
+          </label>
         </section>
         <StageFooter><StageAction className="w-full" disabled={!canStart} onClick={() => act('start')}><Play className="h-5 w-5" />{t('games.taboo.setup.startBtn')}</StageAction></StageFooter>
       </div>}

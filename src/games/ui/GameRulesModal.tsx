@@ -42,12 +42,12 @@ export function GameRulesModal({gameId,open,onClose}:GameRulesModalProps) {
  * Hook: auto-show rules on first play of each game.
  * sessionStorage is only set when the modal is CLOSED (not on open).
  */
-export function useAutoShowRules(gameId: string) {
+export function useAutoShowRules(gameId: string, autoOpen = true) {
   const nid = normalizeGameId(gameId);
   const key = `eb.rules-seen.${nid}`;
 
   const unseen = (id: string) => {
-    if (!id) return false;
+    if (!autoOpen || !id) return false;
     try { return !sessionStorage.getItem(`eb.rules-seen.${id}`); } catch { return false; }
   };
   // GamesHub stays mounted while /games changes to /games/:id. Keep the

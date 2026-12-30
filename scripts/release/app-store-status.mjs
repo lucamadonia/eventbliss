@@ -75,9 +75,12 @@ if (testflightBuildNumber) {
     throw new Error(`TestFlight build ${testflightBuildNumber} does not belong to iOS ${targetVersion}.`);
   }
   const betaGroups = await api(`betaGroups?filter[builds]=${testflightBuild.id}&limit=200`);
+  const betaDetail = await api(`builds/${testflightBuild.id}/buildBetaDetail`);
   report.testflight = {
     number: testflightBuildNumber,
     processingState: testflightBuild.attributes?.processingState,
+    internalBuildState: betaDetail.data?.attributes?.internalBuildState,
+    externalBuildState: betaDetail.data?.attributes?.externalBuildState,
     groups: (betaGroups.data ?? []).map(({ attributes }) => ({
       name: attributes?.name,
       isInternalGroup: attributes?.isInternalGroup,

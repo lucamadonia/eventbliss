@@ -30,7 +30,9 @@ const query=(table?:string)=>{const result=table==='pixel_images'
 export const supabase:any = {
   channel:(topic:string)=>new LocalChannel(topic),
   removeChannel:(channel:LocalChannel)=>channel.unsubscribe(),
-  rpc:async(name:string,args:any)=>name==='controller_party_request'?window.controllerRPC(args):{data:null,error:null},
+  rpc:async(name:string,args:any)=>name==='controller_party_request'?window.controllerRPC(args)
+    :name==='controller_party_upgrade'?window.controllerRPC({action:'upgrade',payload:args.payload})
+    :{data:null,error:null},
   from:query, functions:{invoke:async()=>({data:{isPremium:true},error:null})},
   auth:{getSession:async()=>({data:{session:session()}}),getUser:async()=>({data:{user:window.controllerIdentity}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
 };
