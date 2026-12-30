@@ -190,6 +190,7 @@ const EventDashboard = () => {
       case "overview":
         return (
           <OverviewTab
+            canHost={isOrganizer}
             event={event}
             participants={participants}
             responseCount={responseCount}

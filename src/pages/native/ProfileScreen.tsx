@@ -49,6 +49,11 @@ const THEMES = [
   { id: "dark", labelKey: "native.profile.themeDark", icon: Moon },
   { id: "light", labelKey: "native.profile.themeLight", icon: Sun },
   { id: "rose", labelKey: "native.profile.themeRose", icon: Flower2 },
+  { id: "midnight", labelKey: "evening.midnight", icon: Moon },
+  { id: "champagne", labelKey: "evening.champagne", icon: Flower2 },
+  { id: "sunset", labelKey: "evening.sunset", icon: Sun },
+  { id: "electric", labelKey: "evening.electric", icon: Moon },
+  { id: "minimal", labelKey: "evening.minimal", icon: Sun },
 ] as const;
 
 // Language picker — inline expand (memoized; JSX output identical)

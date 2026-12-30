@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Plus, Minus, User, Globe, CalendarPlus } from 'lucide-react';
+import { Plus, Minus, User, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useHaptics } from '@/hooks/useHaptics';
 import { getPlayerColor, getPlayerInitial } from './PlayerAvatars';
-import { EventParticipantPicker } from './EventParticipantPicker';
+import { GameEventImport } from './EventRosterImport';
 
 // OHRWURM/Party — EINHEITLICHER „Spieler hinzufügen"-Block für ALLE Spiele.
 // Controlled: das Spiel besitzt seine Spieler-Liste weiter (players + Handler).
@@ -39,7 +39,9 @@ export interface PlayerSetupProps {
   hint?: React.ReactNode;
   /** Max-Länge der Namensfelder. Default 20. */
   maxNameLength?: number;
-  /** Wenn gesetzt: zeigt „Aus Event übernehmen" — liefert gewählte Teilnehmer-Namen. */
+  /** This game already merges the incoming names into its existing list. */
+  appendImport?: boolean;
+  /** Called with chosen participants in editable setups. */
   onImportNames?: (names: string[]) => void;
 }
 
@@ -61,6 +63,7 @@ export function PlayerSetup({
   hint,
   maxNameLength = 20,
   onImportNames,
+  appendImport = false,
   locked = false,
 }: PlayerSetupProps) {
   const { t } = useTranslation();
@@ -68,7 +71,6 @@ export function PlayerSetup({
   const entity = label ?? t('games.setup.players');
   const haptics = useHaptics();
   const reduce = useReducedMotion();
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   const rosterLocked = locked || players.some(player => player.readOnly);
   const atMax = players.length >= max;
@@ -96,6 +98,11 @@ export function PlayerSetup({
         </h2>
         {hint}
       </div>
+
+      {!rosterLocked && onImportNames && (
+        <GameEventImport players={players} max={max} nameLimit={maxNameLength} accent={accent}
+          append={appendImport} onImport={onImportNames} />
+      )}
 
       {/* Liste */}
       <div className="space-y-2.5" aria-live="polite">
@@ -186,30 +193,7 @@ export function PlayerSetup({
             </motion.button>
           )}
         </AnimatePresence>
-
-        {/* Aus Event übernehmen — Teilnehmer eines eigenen Events laden.
-            Bewusst prominent (gefüllter Akzent + Glow), damit die Funktion in
-            jedem Spiel klar erkennbar ist. */}
-        {!rosterLocked && onImportNames && (
-          <button
-            type="button"
-            onClick={() => { void haptics.light(); setPickerOpen(true); }}
-            className="w-full min-h-12 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-semibold text-[var(--accent)] border border-[var(--accent)]/30 bg-transparent transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60"
-          >
-            <CalendarPlus className="w-4 h-4" />
-            {t('games.setup.importFromEvent')}
-          </button>
-        )}
       </div>
-
-      {!rosterLocked && onImportNames && (
-        <EventParticipantPicker
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          onSelect={(names) => onImportNames(names)}
-          accent={accent}
-        />
-      )}
     </section>
   );
 }

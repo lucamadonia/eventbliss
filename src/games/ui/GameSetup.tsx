@@ -82,7 +82,6 @@ export function GameSetup({
   // even when a host starts immediately or the roster is still arriving.
   const roster = useInitialRoster();
   const partyPlayers = onlinePlayers ? undefined : roster;
-  const hasOnline = !!onlinePlayers || !!partyPlayers;
 
   // Vorbelegte Namen ueber i18n — hartkodiertes "Spieler N" erschien sonst
   // auch in einer englischen Oberflaeche.
@@ -201,7 +200,7 @@ export function GameSetup({
           onAdd={addPlayer}
           onRemove={removePlayer}
           onRename={updateName}
-          onImportNames={hasOnline ? undefined : handleImportNames}
+          onImportNames={handleImportNames}
           min={minPlayers}
           max={maxPlayers}
           accent={accent}

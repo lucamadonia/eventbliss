@@ -394,7 +394,6 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
     setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
   }, []);
 
-  const isOnlineOrParty = resolvedNames.length >= 3;
   const handleImportNames = useCallback((names: string[]) => {
     const playerLabel = t('games.impostor.playerLabel');
     setPlayers((prev) => {
@@ -807,7 +806,7 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
             onAdd={addPlayer}
             onRemove={removePlayer}
             onRename={updateName}
-            onImportNames={isOnlineOrParty ? undefined : handleImportNames}
+            appendImport onImportNames={handleImportNames}
             min={3}
             max={15}
             accent="#e6b76a"

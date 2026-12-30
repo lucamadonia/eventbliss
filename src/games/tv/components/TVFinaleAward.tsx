@@ -1,8 +1,6 @@
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CloudRain, Target, TrendingUp, Trophy, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { partyEase, playerGlow } from '@/lib/party-motion';
 import TVPlayerAvatar from '../cinema/TVPlayerAvatar';
 import { lu } from './tv-lobby-scale';
 import type { PartyAward, PartyAwardKey } from '../partyAwards';
@@ -49,13 +47,12 @@ export default function TVFinaleAward({ award, player, index }: { award: PartyAw
   })();
 
   return (
-    <motion.div
+    <div
       data-testid={`tv-finale-award-${award.key}`}
-      className="relative flex items-center overflow-hidden rounded-[1.4rem] border bg-white/[0.04]"
-      style={{ gap: lu(1.6), padding: `${lu(1.2)} ${lu(1.6)}`, borderColor: 'rgba(255,255,255,0.08)', boxShadow: `inset 0 1px 0 rgba(255,255,255,.07), ${playerGlow(player.color, 'soft')}` }}
-      initial={{ opacity: 0, x: 24 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, ease: partyEase.out, delay: 0.08 + index * 0.12 }}
+      className="tv-award relative flex items-center overflow-hidden"
+      style={{ gap: lu(1.6), padding: `${lu(1.5)} ${lu(2)}`, borderRadius: lu(2.2),
+        background: `linear-gradient(112deg, ${meta.color}26, #18142e 70%)`, border: `1px solid ${meta.color}52`,
+        animationDelay: index * 60 + 'ms' }}
     >
       <div className="relative shrink-0">
         <TVPlayerAvatar id={player.id} name={player.name} avatar={player.avatar} color={player.color} size={lu(5.2)} />
@@ -70,6 +67,6 @@ export default function TVFinaleAward({ award, player, index }: { award: PartyAw
         <span className="font-black text-white truncate" style={{ fontSize: lu(2.4) }}>{player.name}</span>
         <span className="font-semibold truncate" style={{ fontSize: lu(1.8), color: '#c9bfdc' }}>{detail}</span>
       </div>
-    </motion.div>
+    </div>
   );
 }

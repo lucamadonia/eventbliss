@@ -18,6 +18,7 @@ export function upcomingEvents(events: MyEvent[], now: Date) {
       if (
         event.deleted_at ||
         event.archived_at ||
+        event.declined ||
         !event.event_date ||
         ["cancelled", "canceled", "completed"].includes(event.status)
       )
@@ -47,8 +48,7 @@ export function nextBreak(items: HomeActivity[], now: Date) {
     const start = time(item.start_time);
     if (
       start <= now.getTime() &&
-      item.end_time &&
-      time(item.end_time) > now.getTime()
+      (!item.end_time || time(item.end_time) < start || time(item.end_time) > now.getTime())
     )
       return;
     const minutes = Math.floor((start - now.getTime()) / 60000);

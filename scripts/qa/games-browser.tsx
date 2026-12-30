@@ -121,7 +121,11 @@ async function mountTVFinale(elapsedMs = 5500) {
   };
   await render(<TVPartyFinale party={party} startsAt={Date.now() - elapsedMs} />, '/qa/tv');
 }
-window.qa = { mountFinale, mountTVFinale,
+async function mountTVStage(scene: 'pair' | 'lobby' | 'round' | 'game' | 'between' | 'finale' | 'ready' | 'map', party: PartyNightState, join = false, live = false) {
+  const { default: TVPreview } = await import('./tv-stage-preview');
+  await render(<TVPreview scene={scene} party={party} join={join} live={live} />, '/qa/tv');
+}
+window.qa = { mountFinale, mountTVFinale, mountTVStage,
   mountLocal, mountStandalone, mountTV, requestBack: runBackGuards, updateTV: (state: Record<string, unknown>) => updateTV(state),
   async setLanguage(language: string) { await i18nInitPromise; await loadLocale(language); await i18n.changeLanguage(language); document.documentElement.lang = language; document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'; },
   translate: (key: string) => i18n.t(key), games: Object.keys(registry),

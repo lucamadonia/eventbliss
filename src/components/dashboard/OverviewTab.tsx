@@ -2,9 +2,11 @@ import { Users, TrendingUp, Clock, Calendar, Wallet, MessageSquare, Sparkles } f
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { EventGameCard } from "./EventGameCard";
 import type { EventData, Participant } from "@/hooks/useEvent";
 
 interface OverviewTabProps {
+  canHost?: boolean;
   event: EventData;
   participants: Participant[];
   responseCount: number;
@@ -12,7 +14,7 @@ interface OverviewTabProps {
   onTabChange: (tab: string) => void;
 }
 
-export const OverviewTab = ({ event, participants, responseCount, slug, onTabChange }: OverviewTabProps) => {
+export const OverviewTab = ({ event, participants, responseCount, slug, onTabChange, canHost }: OverviewTabProps) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -39,6 +41,7 @@ export const OverviewTab = ({ event, participants, responseCount, slug, onTabCha
 
   return (
     <div className="space-y-6">
+      {canHost && <EventGameCard key={event.id} event={event} />}
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <GlassCard className="p-4">

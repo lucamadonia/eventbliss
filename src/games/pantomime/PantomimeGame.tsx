@@ -1356,7 +1356,7 @@ function PantomimeSetup({
                 {t('games.pantomime.teamsHint')}
               </span>
             }
-            onImportNames={(names) =>
+            appendImport onImportNames={(names) =>
               setList((prev) => {
                 const room = Math.max(0, 16 - prev.length) + prev.filter(player => !player.readOnly && !player.name.trim()).length;
                 const fresh = names.slice(0, room).map((n, i) => ({

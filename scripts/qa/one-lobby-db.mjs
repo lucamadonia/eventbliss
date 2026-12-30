@@ -69,6 +69,24 @@ try {
   assert.equal((await join(extra)).members.length,6);
   assert.equal((await join(extra)).members.length,6);
   assert.equal((await read()).party.web_invite,invite);
+  const mood = (seat, choice=null, uid=null, match=after.results[0].match_id) => db.db.transaction(async tx=>{
+    await tx.query("select set_config('test.uid',$1,true),set_config('test.anonymous','false',true)",[uid ?? '']);
+    await tx.exec(uid?'SET LOCAL ROLE authenticated':'SET LOCAL ROLE anon');
+    return (await tx.query('select public.party_mood($1,$2,$3,$4) as answer',
+      [code,match,choice,seat?JSON.stringify(seat):null])).rows[0].answer;
+  });
+  const third = {...extra,player_id:player(),name:'Maxi',secret:hex()};
+  await join(third);
+  assert.deepEqual(await mood(anna,'quiet'),{mine:'quiet',trend:null});
+  assert.deepEqual(await mood(anna,'pause'),{mine:'quiet',trend:null});
+  await mood(extra,'action');
+  assert.equal((await mood(null,null,host)).trend,null);
+  assert.deepEqual(await mood(third,'quiet'),{mine:'quiet',trend:null});
+  assert.equal((await mood(null,null,host)).trend,'quiet');
+  assert.deepEqual(await mood(extra),{mine:'action',trend:null});
+  await assert.rejects(mood(null,'pause',stranger),/not_allowed/);
+  await assert.rejects(mood(anna,'same',null,randomUUID()),/not_available/);
+  console.log('PASS voluntary mood, threshold, one vote, privacy and match scope');
   console.log('PASS stable party, TV, QR, host consent, same name, competition, guest isolation, denial, expiry, points and reconnect');
 } catch (error) {
   console.error(error.message, error.where ?? '', error.stack?.split('\n').slice(-2));

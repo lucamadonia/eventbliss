@@ -212,8 +212,6 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
     setTeams(prev => prev.map(team => ({ ...team, players: (team.ids ?? []).map(id => next[Number(id)] ?? '') })) as [Team, Team]);
   }
 
-  const isOnlineOrParty = onlinePlayerNames.length >= 2 || partyPlayerNames.length >= 2;
-
   function handleImportNames(names: string[]) {
     // Replace entire roster with imported names (drop existing incl. placeholders).
     // Pad to minimum 2 with empty strings if fewer than 2 are supplied.
@@ -371,7 +369,7 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
         <StageHeader title={t('games.taboo.name')} subtitle={t('games.taboo.voiceHint')} />
         <PlayerSetup locked={!!online} players={playerNames.map((name, index) => ({ id: String(index), name }))}
           onAdd={addPlayer} onRemove={id => removePlayer(Number(id))} onRename={(id, name) => renamePlayer(Number(id), name)}
-          onImportNames={isOnlineOrParty ? undefined : handleImportNames} min={4} max={20} accent="#ff8572" label={t('games.setup.players')} />
+          onImportNames={handleImportNames} min={4} max={20} accent="#ff8572" label={t('games.setup.players')} />
         <div className="grid grid-cols-2 gap-4">{teams.map((team, index) => <StagePanel key={team.name} data-testid={`taboo-team-${index}`} tone="quiet" className="!rounded-xl !p-4 border-t-4" style={{ borderTopColor: index === 0 ? '#ff8572' : '#e6ce81' }}><p className="mb-3 text-sm font-bold">{team.name}</p><p className="text-sm leading-relaxed text-[var(--stage-muted)] break-words">{team.players.filter(Boolean).join(', ')}</p></StagePanel>)}</div>
         <button type="button" onClick={shuffleTeams} data-testid="taboo-shuffle-teams" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#ff8572]/50 px-4 text-sm font-bold text-[#ffb1a2]">
           <Shuffle className="h-4 w-4" /> {t('games.splitquiz.reshuffleTeams')}

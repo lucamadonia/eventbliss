@@ -48,6 +48,8 @@ import { AIFormSheet } from "@/components/formstudio/sheets/AIFormSheet";
 import { usePremium } from "@/hooks/usePremium";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
 import { ChevronRight } from "lucide-react";
+import { invitationQuestionId } from "@/lib/invitation-round";
+import { toast } from "sonner";
 import type { EventSettings } from "@/lib/survey-config";
 import {
   questionConfigForEventType,
@@ -132,6 +134,32 @@ export default function CreateEventFlow() {
   // then the event-type defaults apply (adjustable later in the dashboard).
   const isGuest = !user;
   const [skippedQuestions, setSkippedQuestions] = useState(false);
+  const templateKey = 'eventbliss:template:v1:' + user?.id;
+  const [saved, setSaved] = useState(false);
+  const hasQuiz = form.custom_questions.some(q=>q.id===invitationQuestionId);
+  const [hasTemplate, setHasTemplate] = useState(() => {
+    try { return !!user && !!localStorage.getItem(templateKey); } catch { return false; }
+  });
+  function saveTemplate() {
+    try {
+      localStorage.setItem(templateKey, JSON.stringify({
+        event_type:form.event_type, question_config:form.question_config, custom_questions:form.custom_questions,
+        options:{...form.options,date_range_blocks:[]},
+      }));
+      setSaved(true);
+      setHasTemplate(true);
+    } catch { toast.error(t('nativeSchedule.saveFailed')); }
+  }
+  function restoreTemplate() {
+    try {
+      const value=JSON.parse(localStorage.getItem(templateKey) ?? 'null');
+      if (!value?.event_type || !value.options || !value.question_config || !Array.isArray(value.custom_questions)) throw new Error();
+      setForm(prev=>({...prev,event_type:value.event_type,question_config:value.question_config,
+        custom_questions:value.custom_questions,options:value.options}));
+      setSkippedQuestions(false);
+      next();
+    } catch { setHasTemplate(false); }
+  }
   const [showAiSheet, setShowAiSheet] = useState(false);
   const { isPremium } = usePremium();
   // Kill-switch (missing row = Form Studio on). When off, the Form Studio AI
@@ -236,7 +264,7 @@ export default function CreateEventFlow() {
         // defaults untouched (configurable later in the dashboard).
         if (!skippedQuestions && data.event?.id) {
           try {
-            await supabase.functions.invoke("update-event-settings", {
+            const result = await supabase.functions.invoke("update-event-settings", {
               body: {
                 event_id: data.event.id,
                 // Guest has no JWT yet — authorize via the organizer token.
@@ -248,8 +276,9 @@ export default function CreateEventFlow() {
                 },
               },
             });
-          } catch (e) {
-            console.warn("Could not persist question config:", e);
+            if (result.error || result.data?.success === false) throw new Error('Question settings not saved');
+          } catch {
+            toast.error(t('evening.questionsFailed'));
           }
         }
         if (isGuest) {
@@ -257,6 +286,7 @@ export default function CreateEventFlow() {
           savePendingClaim({ slug: data.event.slug, token: data.organizer_token });
         }
         haptics.celebrate();
+        if (!isGuest) window.dispatchEvent(new Event('eventbliss:agenda-change'));
         setCreatedEvent({
           slug: data.event.slug,
           access_code: data.event.access_code,
@@ -335,6 +365,10 @@ export default function CreateEventFlow() {
             exit="exit"
             className="absolute inset-0 overflow-y-auto native-scroll px-5 pb-8"
           >
+            {stepKeys[step - 1] === "type" && user && hasTemplate &&
+              <button type="button" onClick={restoreTemplate} className="mb-4 flex min-h-12 w-full items-center gap-2 rounded-2xl bg-primary/10 px-4 text-start font-semibold text-primary">
+                <Sparkles size={18}/>{t('evening.repeat')}
+              </button>}
             {stepKeys[step - 1] === "type" && (
               <StepType
                 selected={form.event_type}
@@ -390,6 +424,18 @@ export default function CreateEventFlow() {
                 </motion.button>
                 )}
 
+                <label className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                  <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={hasQuiz}
+                    onChange={e=>{
+                      setSkippedQuestions(false);
+                      setSaved(false);
+                      update('custom_questions',e.target.checked ? [...form.custom_questions,{
+                        id:invitationQuestionId, type:'radio', required:false, label:t('evening.question'),
+                        options:[t('evening.sea'),t('evening.mountains')]
+                      }] : form.custom_questions.filter(q=>q.id!==invitationQuestionId));
+                    }} />
+                  <span><strong>{t('evening.quiz')}</strong><span className="mt-1 block text-xs text-muted-foreground">{t('evening.quizInfo')}</span></span>
+                </label>
                 <EventQuestionsStep
                   value={{ question_config: form.question_config, custom_questions: form.custom_questions, options: form.options }}
                   onChange={(v) => setForm((prev) => ({ ...prev, question_config: v.question_config, custom_questions: v.custom_questions, options: v.options }))}
@@ -399,7 +445,13 @@ export default function CreateEventFlow() {
               </div>
             )}
             {stepKeys[step - 1] === "review" && (
-              <StepReview form={form} />
+              <>
+                <StepReview form={form} />
+                {user && !skippedQuestions && <button type="button" onClick={saveTemplate}
+                  className="my-4 min-h-12 w-full rounded-2xl bg-primary/10 px-4 py-3 text-sm font-bold text-primary">
+                  {t(saved?'evening.saved':'evening.saveTemplate')}
+                </button>}
+              </>
             )}
             {isSuccess && createdEvent && (
               <StepSuccess

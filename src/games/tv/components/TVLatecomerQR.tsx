@@ -14,7 +14,8 @@ const EXPANDED_MS = 10_000;
  * und waechst nur wieder, wenn die Szene wechselt (zwischen Runden) oder
  * jemand neu dazukommt. Sitzt im 5-%-Sicherheitsrand (Overscan).
  */
-export default function TVLatecomerQR({ url, code, expandKey, players, onLateJoin }: {
+export default function TVLatecomerQR({ url, code, expandKey, players, onLateJoin, docked = false }: {
+  docked?: boolean;
   url: string;
   code: string;
   /** Wechselt der Wert (andere Szene), klappt die Karte wieder auf. */
@@ -57,21 +58,23 @@ export default function TVLatecomerQR({ url, code, expandKey, players, onLateJoi
       data-testid="tv-latecomer-qr"
       data-join-url={url}
       data-expanded={String(expanded)}
-      layout={!reduced}
+      data-docked={docked}
+      layout={!reduced && !docked}
       className="fixed z-40 flex items-center rounded-[28px] border border-white/10 bg-[#0d0915]/92 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]"
-      style={{ insetBlockEnd: '5vh', insetInlineEnd: '5vw', gap: lu(expanded ? 2 : 1.2), padding: lu(expanded ? 1.6 : 0.9), paddingInlineEnd: lu(expanded ? 2.4 : 1.6) }}
+      style={{ insetBlockEnd: '5vh', insetInlineEnd: '5vw', gap: lu(expanded ? 2 : 1.2),
+        padding: lu(expanded && !docked ? 1.6 : 0.9), paddingInlineEnd: lu(expanded ? 2.4 : 1.6) }}
       initial={{ opacity: 0, y: reduced ? 0 : 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: partyEase.out }}
     >
-      <motion.div layout={!reduced} className="shrink-0 rounded-2xl bg-white" style={{ padding: lu(0.5) }}>
+      <motion.div layout={!reduced} className="shrink-0 bg-white" style={{ padding: lu(0.5), borderRadius: lu(.9) }}>
         <QRCodeSVG
           value={url}
           level="M"
           marginSize={4}
           fgColor="#060810"
           title={t('tvLobby.latecomerTitle', 'Noch dazukommen?')}
-          style={{ display: 'block', width: lu(expanded ? 16 : 9), height: lu(expanded ? 16 : 9), transition: 'width 320ms ease, height 320ms ease' }}
+          style={{ display: 'block', width: lu(docked ? 12 : expanded ? 16 : 9), height: lu(docked ? 12 : expanded ? 16 : 9) }}
         />
       </motion.div>
       <motion.div layout={!reduced} style={{ maxWidth: lu(30) }}>

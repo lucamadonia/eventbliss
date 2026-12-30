@@ -93,7 +93,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
   useEffect(() => { void preloadHeadUpCategories().then(() => setContentTick((n) => n + 1)); }, []);
   const [timerDuration, setTimerDuration] = useState(60);
   const [playerNames, setPlayerNames] = useState<string[]>(initialPlayers);
-  const isOnlineOrParty = onlinePlayerNames.length >= 2 || partyPlayerNames.length >= 2;
+
   const handleImportNames = (names: string[]) => {
     const roster = [...names];
     while (roster.length < 2) roster.push('');
@@ -377,7 +377,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
                 onAdd={() => setPlayerNames([...playerNames, ''])}
                 onRemove={(id) => setPlayerNames(playerNames.filter((_, j) => j !== Number(id)))}
                 onRename={(id, name) => { const n = [...playerNames]; n[Number(id)] = name; setPlayerNames(n); }}
-                onImportNames={isOnlineOrParty ? undefined : handleImportNames}
+                onImportNames={handleImportNames}
                 min={2}
                 max={12}
                 accent="#df8eff"

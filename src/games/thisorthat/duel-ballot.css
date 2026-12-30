@@ -1,13 +1,104 @@
-.game-stage.duel-shell {
+.game-stage.duel-shell, .native-fullscreen:has(.duel-play) {
   background: radial-gradient(ellipse at 70% 8%, #261945 0%, transparent 50%),
     radial-gradient(ellipse at 10% 85%, #101e41, transparent 45%), #0d0e21;
+}
+.game-stage.duel-shell {
   padding: max(10px, env(safe-area-inset-top)) clamp(15px, 5vw, 36px) max(16px, env(safe-area-inset-bottom));
   color: #faf9ff;
   font-family: 'Plus Jakarta Sans Variable', 'Inter Variable', sans-serif;
 }
-.game-stage.duel-shell::before { display: none; }
+.game-stage.duel-shell::before, .game-stage.duel-play::after { display: none; }
+.game-stage.duel-setup {
+  padding-bottom: 0;
+  padding-left: max(clamp(15px, 5vw, 36px), env(safe-area-inset-left));
+  padding-right: max(clamp(15px, 5vw, 36px), env(safe-area-inset-right));
+}
+.duel-setup-actions {
+  padding: 18px 0 max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--stage-bg) 18px);
+}
+.duel-rounds { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* The TV trigger lives outside GameStage. Leave the slider clear even when
+   the connected trigger includes a room code. The dialog keeps its position. */
+body:has(.duel-shell) .tv-connect-trigger {
+  inset: calc(2px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) auto auto;
+  padding-bottom: 0;
+}
+body:has(.duel-shell) .tv-connect-trigger > button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+body:has(.duel-shell) .tv-connect-trigger > button > span { display: none; }
+.native-fullscreen:has(.duel-shell):not(:has(.online-game-surface)) {
+  padding-top: calc(56px + env(safe-area-inset-top));
+}
+.native-fullscreen .game-stage.duel-shell { padding-top: 10px; }
+.native-fullscreen .duel-setup > main { padding-top: 12px; }
+
+/* Keep the iPhone status area outside the scroller and reserve the first
+   position in the room bar for the native back button. */
+.native-fullscreen:has(.duel-shell) {
+  padding-top: env(safe-area-inset-top);
+  background-color: #0d0e21;
+}
+.native-fullscreen:has(.duel-shell) > .native-scroll { padding-top: 0; }
+.native-fullscreen .online-game-surface:has(.duel-shell) { min-height: 0; }
+.native-fullscreen:has(.duel-shell) > button.fixed {
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  padding-top: 0;
+  margin: 4px 8px;
+  width: 44px;
+  justify-content: center;
+  z-index: 95;
+  background: #28263f;
+}
+.native-fullscreen:has(.duel-shell) .game-connection-bar {
+  padding: 0 max(8px, env(safe-area-inset-right)) 0 calc(64px + env(safe-area-inset-left));
+}
+.native-fullscreen:has(.duel-shell) .party-game-controls { padding-left: calc(60px + env(safe-area-inset-left)); }
+@media (max-width: 429px) {
+  .native-fullscreen:has(.duel-shell) .game-connection-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-height: 480px) {
+  .duel-setup-actions { padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .duel-setup-actions > button { min-height: 44px; padding-block: 8px; }
+}
 .online-game-surface > .contents > .game-stage.duel-shell { padding-top: 10px; }
 .online-game-surface > .contents > .game-stage.duel-shell[data-host=true] { min-height: calc(100dvh - 109px - env(safe-area-inset-top)); }
+/* The native frame paints one backdrop, including the status and home indicator
+   areas. Allocate the remaining height after the actual (possibly wrapping)
+   host controls and room bar. Only the game should scroll if content is tall. */
+.native-fullscreen:has(.duel-play) > .native-scroll,
+.native-fullscreen .online-game-surface:has(.duel-play) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overscroll-behavior-y: none;
+}
+.native-fullscreen .online-game-surface:has(.duel-play),
+.native-fullscreen > .native-scroll .game-stage.duel-shell.duel-play {
+  background: transparent;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+.native-fullscreen:has(.duel-play) .party-game-controls,
+.native-fullscreen:has(.duel-play) .game-connection-bar { background: transparent; }
+.native-fullscreen .game-stage.duel-play {
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  padding-left: max(clamp(15px, 5vw, 36px), env(safe-area-inset-left));
+  padding-right: max(clamp(15px, 5vw, 36px), env(safe-area-inset-right));
+}
+.native-fullscreen .duel-header button[aria-hidden=true] { display: none; }
 .duel-header, .duel-voting, .duel-verdict { width: min(100%, 980px); margin-inline: auto; }
 .duel-header { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .duel-header button { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-start: -8px; }
@@ -124,6 +215,29 @@
   .duel-tally { margin-top: 12px; }
   .duel-divider { width: 46px; height: 46px; font-size: 18px; }
   .duel-radio { width: 24px; height: 24px; }
+}
+@media (max-width: 380px), (max-height: 480px) {
+  .native-fullscreen:has(.duel-play) .party-game-controls { gap: 6px; padding-block: 4px; padding-right: max(8px, env(safe-area-inset-right)); }
+  .native-fullscreen:has(.duel-play) .party-game-controls button { padding-inline: 8px; font-size: 13px; }
+}
+@media (max-height: 695px) {
+  .native-fullscreen .duel-play .duel-header { min-height: 30px; }
+  .native-fullscreen .duel-play .duel-option { min-height: 102px; }
+  .native-fullscreen .duel-play .duel-sticker { max-width: 18dvh; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .native-fullscreen .duel-play .duel-prompt { padding-block: 3px 8px; }
+  .native-fullscreen .duel-play .duel-prompt h1 { font-size: 22px; }
+  .native-fullscreen .duel-play .duel-option {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  .native-fullscreen .duel-play .duel-option-copy { flex: 1; gap: 8px; }
+  .native-fullscreen .duel-play .duel-word { font-size: clamp(17px, 3vw, 26px); }
+  .native-fullscreen .duel-play .duel-sticker { width: 35%; max-width: 25dvh; }
+  .native-fullscreen .duel-play .duel-tally { margin-top: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .duel-option { transition: transform .16s ease, opacity .2s ease, filter .2s ease; }

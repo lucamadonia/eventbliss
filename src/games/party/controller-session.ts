@@ -38,6 +38,16 @@ let webSeat: WebSeat | undefined;
 export const currentWebPlayer = () => webSeat ? accountId : undefined;
 /** This device's room identity; a seat with another id belongs to the account's other phone. */
 let devicePlayerId = '';
+export async function partyMood(code: string, matchId: string, choice: string | null = null) {
+  if (state.data?.party.code !== code) throw new Error('Party changed');
+  const { supabase } = await import('@/integrations/supabase/client');
+  const { data, error } = await supabase.rpc('party_mood' as never, {
+    p_code: code, p_match: matchId, p_choice: choice,
+    p_web: webSeat ? { secret: webSeat.secret, player_id: devicePlayerId } : null,
+  } as never);
+  if (error || !data) throw new Error('Mood unavailable');
+  return data as { mine: string | null; trend: string | null };
+}
 let poll: ReturnType<typeof setInterval> | undefined;
 let refreshPending: Promise<ControllerPartyData> | null = null;
 let generation = 0;

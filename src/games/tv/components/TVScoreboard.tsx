@@ -1,5 +1,7 @@
 import { memo, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { scoreRank } from '../tv-ranking';
+import { partySpring, partyDuration, partyEase } from '@/lib/party-motion';
 import { Trophy, Users, X } from 'lucide-react';
 import { tvType, tvActiveRing } from '../tv-tokens';
 import { lu } from './tv-lobby-scale';
@@ -70,6 +72,7 @@ interface Props {
 }
 
 function TVScoreboardImpl({ players: rawPlayers, activeId, target, layout = 'strip', sort = 'score', party, className }: Props) {
+  const reduced = useReducedMotion();
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   // Memoised so an active party night does not defeat the memo() below and
   // re-render the whole roster on the TV's per-second tick.
@@ -95,17 +98,18 @@ function TVScoreboardImpl({ players: rawPlayers, activeId, target, layout = 'str
         const dimmed = status === 'out';
         const pct = target ? Math.max(0, Math.min(1, (p.score ?? 0) / target)) : 0;
 
-        const rank = sort === 'score' && hasScores ? i + 1 : null;
+        const rank = sort === 'score' && hasScores ? scoreRank(ordered, i) : null;
         const showRank = rank !== null && (p.score ?? 0) > 0;
 
         return (
           <motion.div
             key={p.id}
-            layout
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: dimmed ? 0.55 : 1, y: 0 }}
-            transition={{ layout: { type: 'spring', stiffness: 360, damping: 30 }, delay: Math.min(i * 0.04, 0.3) }}
-            className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 ${isRail ? 'w-full' : ''}`}
+            layout={reduced ? false : 'position'}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: dimmed ? 0.55 : 1 }}
+            transition={{ layout: partySpring.settle, duration: partyDuration.micro, ease: partyEase.out }}
+            data-active={isActive}
+            className={`tv-score-chip flex items-center gap-3 rounded-2xl px-4 py-2.5 ${isRail ? 'w-full' : ''}`}
             style={{
               background: isLeader ? `linear-gradient(120deg, ${p.color}1f, #140e24 60%)` : '#140e24',
               border: `1.5px solid ${isActive ? p.color : isLeader ? `${p.color}66` : 'rgba(255,255,255,0.08)'}`,
@@ -140,10 +144,10 @@ function TVScoreboardImpl({ players: rawPlayers, activeId, target, layout = 'str
               <div className="flex items-center gap-2 mt-0.5">
                 {typeof p.score === 'number' && target ? (
                   <div className="h-1.5 w-16 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.1)' }}>
-                    <div className="h-full rounded-full origin-left" style={{ background: p.color, transform: `scaleX(${pct})` }} />
+                    <div className="tv-target h-full rounded-full origin-left" style={{ background: p.color, transform: `scaleX(${pct})` }} />
                   </div>
                 ) : null}
-                <span className="font-bold tabular-nums whitespace-nowrap" style={{ fontSize: lu(2.2), color: '#c9bfdc' }}>
+                <span key={p.score} className="tv-chip-score font-bold tabular-nums whitespace-nowrap" style={{ fontSize: lu(2.2), color: '#c9bfdc' }}>
                   {typeof p.score === 'number' ? (target ? `${p.score}/${target}` : p.score) : ''}
                   {p.subtitle ? `${typeof p.score === 'number' ? ' · ' : ''}${p.subtitle}` : ''}
                 </span>

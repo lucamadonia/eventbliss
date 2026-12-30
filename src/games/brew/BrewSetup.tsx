@@ -72,9 +72,9 @@ export function BrewSetup({ onStart, skin, onlinePlayers }: {
             max={8}
             accent={accent}
             label={t("games.brew.playersLabel")}
-            onImportNames={(names) =>
+            appendImport onImportNames={(names) =>
               setList((prev) => {
-                const room = Math.max(0, 8 - prev.length);
+                const room = Math.max(0, 8 - prev.filter(player => player.name.trim()).length);
                 const fresh = names.slice(0, room).map((n, i) => ({ id: `ev${Date.now()}-${i}`, name: n }));
                 const filled = prev.map((p) => p);
                 let take = 0;

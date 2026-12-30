@@ -27,10 +27,10 @@ function TvStatus({ linked, onOpen }: { linked: boolean; onOpen?: () => void }) 
 }
 export default function ConnectionStatus({connected,roomCode,playerCount,reconnecting=false,onPlayersClick,expanded=false,tv,onHelp}:ConnectionStatusProps) {
   const {t}=useTranslation();
-  return <div className="flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-[var(--stage-bg,#111820)] px-4 text-white font-sans" style={{paddingTop:'env(safe-area-inset-top)'}}>
+  return <div className="game-connection-bar flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-[var(--stage-bg,#111820)] px-4 pt-[env(safe-area-inset-top)] text-white font-sans">
     <div className="flex min-w-0 items-center gap-2.5">
       {reconnecting?<Loader2 className="h-4 w-4 animate-spin text-amber-200"/>:connected?<Wifi className="h-4 w-4 text-emerald-300"/>:<WifiOff className="h-4 w-4 text-amber-200"/>}
-      <span className="text-[11px] font-semibold tracking-wide text-white/75 max-[359px]:sr-only">{connected?t('tv.connected'):reconnecting?t('tv.connecting'):t('games.connectionPaused')}</span>
+      <span className="game-connection-label text-[11px] font-semibold tracking-wide text-white/75 max-[359px]:sr-only">{connected?t('tv.connected'):reconnecting?t('tv.connecting'):t('games.connectionPaused')}</span>
       <span className="font-mono text-xs font-bold tracking-widest text-[var(--stage-accent,#aad8ce)]">{roomCode}</span>
       {tv && <TvStatus linked={tv.linked} onOpen={tv.onOpen} />}
     </div>

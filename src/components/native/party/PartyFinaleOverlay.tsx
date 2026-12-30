@@ -21,6 +21,8 @@ import type { PartyAward, PartyAwardKey } from "@/games/tv/partyAwards";
 import type { PartyStanding } from "@/games/tv/party-types";
 
 import { PartyStandingsList } from "./PartyStandingsList";
+import { PartyRecapCard } from './PartyRecapCard';
+import { buildPartyRecap } from '@/games/party/party-recap';
 
 export interface PartyFinaleOverlayProps {
   open: boolean;
@@ -226,6 +228,7 @@ export function PartyFinaleOverlay({
                   </h3>
                   <PartyStandingsList standings={standings} compact />
                 </motion.section>
+                {history.length > 0 && <PartyRecapCard recap={buildPartyRecap(standings,history,Date.now())} />}
 
                 <motion.button
                   type="button"

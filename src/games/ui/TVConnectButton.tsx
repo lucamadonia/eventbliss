@@ -85,7 +85,7 @@ export function TVConnectButton({ tvCode, isActive, connected, showPartyRemote, 
   if (!showTrigger && !expanded) return null;
 
   return (
-    <div className={expanded ? "fixed bottom-24 left-4 z-[180]" : "fixed bottom-24 left-4 z-30"} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div className={`fixed bottom-24 left-4 pb-[env(safe-area-inset-bottom)] ${expanded ? 'z-[180]' : 'tv-connect-trigger z-30'}`}>
       <AnimatePresence mode="wait">
         {expanded ? (
           <motion.div

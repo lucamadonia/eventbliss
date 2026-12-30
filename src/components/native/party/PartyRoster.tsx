@@ -5,15 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { useHaptics } from '@/hooks/useHaptics';
 import type { ControllerMember, ControllerPartyData } from '@/games/party/controller-api';
 import {
-  addControllerGuest, bannedMembers, kickControllerPlayer, releaseControllerSeat, releaseOwnControllerSeat, removeControllerGuest,
+  addControllerGuest, getControllerState, bannedMembers, kickControllerPlayer, releaseControllerSeat, releaseOwnControllerSeat, removeControllerGuest,
   unbanControllerPlayer, updateControllerProfile, type PlayerProfile,
 } from '@/games/party/controller-session';
-import { MAX_PARTY_PLAYERS, suggestPlayerLook } from '@/games/party/session-schema';
+import { MAX_PARTY_PLAYERS, seatNameTaken, suggestPlayerLook } from '@/games/party/session-schema';
 import { listStagger, partyMotion, playerGlow, pressable } from '@/lib/party-motion';
 import { cn } from '@/lib/utils';
 import { KickPlayerSheet, type KickTarget } from './KickPlayerSheet';
 import { scheduleKick } from './kick-queue';
 import { PartySheet, SeatAvatar, SeatIcon } from './PartySheet';
+import { EventRosterImport } from '@/games/ui/EventRosterImport';
 import { PlayerProfileEditor } from './PlayerProfileEditor';
 
 interface Props {
@@ -65,6 +66,23 @@ export function PartyRoster({ data, myUserId, presence, participantIds, busy }: 
       <div className="flex items-end justify-between gap-3">
         <h2 id="roster-title" className="text-xl font-bold tracking-tight">{t('partyControllers.players', { count: members.length })}</h2>
       </div>
+
+      {isHost && data.party.status === 'lobby' && (
+        <EventRosterImport remaining={MAX_PARTY_PLAYERS - members.length} taken={members} busy={busy}
+          hint={t('partyPlay.roster.addGuestHint')}
+          onSelect={async names => {
+            // Each accepted guest updates the authoritative roster. Recheck after every request.
+            for (const name of names) {
+              const current = getControllerState().data;
+              if (!current || current.party.id !== data.party.id || current.party.host_user_id !== myUserId ||
+                  current.party.status !== 'lobby') throw new Error('stale_party');
+              const seats = current.members.filter(m => !m.banned && (current.party.host_plays || !m.is_host));
+              if (seatNameTaken(seats, name)) continue;
+              if (seats.length >= MAX_PARTY_PLAYERS) throw new Error('party_full');
+              if (!await addControllerGuest({ name, ...suggestPlayerLook(seats) })) throw new Error('stale_party');
+            }
+          }} />
+      )}
 
       <motion.ul className="space-y-2" variants={listStagger} initial="initial" animate="animate">
         <AnimatePresence initial={false}>

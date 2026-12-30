@@ -26,6 +26,7 @@ export async function createDB() {
     '20261121120000_controller_party_leave_mid_match.sql',
     '20261228180000_party_browser_guests.sql',
     '20261229210000_party_one_lobby.sql',
+    '20261230103000_party_mood.sql',
   ]) {
     await db.exec(await readFile(new URL(`../../supabase/migrations/${migration}`, import.meta.url), 'utf8'));
   }

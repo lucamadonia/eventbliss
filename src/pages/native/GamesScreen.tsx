@@ -83,7 +83,7 @@ export default function GamesScreen() {
   };
 
   return (
-    <div className="relative h-full flex flex-col bg-background safe-top">
+    <div className="games-screen relative h-full flex flex-col bg-background safe-top">
       {/* Header */}
       <div className="px-5 pt-4 pb-3">
         <p className="text-sm text-accent font-semibold uppercase tracking-wider">

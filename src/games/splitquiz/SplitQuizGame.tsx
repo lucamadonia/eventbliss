@@ -374,7 +374,6 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
     setPlayerNames(prev => prev.map((p, i) => i === idx ? name : p));
   }
 
-  const isOnlineOrParty = onlinePlayerNames.length >= 4 || partyPlayerNames.length >= 4;
   function handleImportNames(names: string[]) {
     if (online) return;
     // REPLACE the entire roster with the imported names (drop all existing players
@@ -708,7 +707,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
             onAdd={addPlayer}
             onRemove={(id) => removePlayer(Number(id))}
             onRename={(id, name) => updatePlayerName(Number(id), name)}
-            onImportNames={isOnlineOrParty ? undefined : handleImportNames}
+            onImportNames={handleImportNames}
             min={4}
             max={30}
             accent="#df8eff"

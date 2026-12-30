@@ -120,7 +120,7 @@ export function PixeljagdSetup({ onStart, onlinePlayers, contentReady, allowText
               : t('games.pixeljagd.playersLabel')}
             /* Aus dem Event uebernehmen: Wer schon eine Gaesteliste gepflegt
                hat, soll sie nicht zum zweiten Mal abtippen. */
-            onImportNames={(names) =>
+            appendImport onImportNames={(names) =>
               setList((prev) => importPixelPlayers(prev, names, index => `ev${Date.now()}-${index}`))
             }
           />

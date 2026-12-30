@@ -437,7 +437,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   }
 
   return (
-    <GameStage gameId="this-or-that" className="duel-shell flex flex-col" data-host={online?.isHost}>
+    <GameStage gameId="this-or-that" className="duel-shell duel-play flex flex-col" data-host={online?.isHost}>
       {blocker}
       <header className="duel-header">
         <button

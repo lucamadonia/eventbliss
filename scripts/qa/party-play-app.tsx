@@ -6,6 +6,8 @@ import '@/index.css';
 import { getTHISORTHAT_PAIRS } from '@/games/thisorthat/thisorthat-content';
 import i18n, { i18nInitPromise, loadLocale } from '@/i18n';
 import { BrowserPartyGate } from '@/components/native/party/BrowserPartyGate';
+import { NativeShell } from '@/components/native/NativeShell';
+import { NativeStackPage } from '@/components/native/NativeStackPage';
 import { ControllerPartyCoordinator } from '@/components/native/party/ControllerPartyCoordinator';
 import { ControllerGameControls } from '@/components/native/party/ControllerGameControls';
 import ControllerPartyLobby from '@/components/native/party/ControllerPartyLobby';
@@ -45,6 +47,8 @@ const games: Record<string, PartyGame> = {
   pantomime: lazy(() => import('@/games/pantomime/PantomimeGame')), brew: lazy(() => import('@/games/brew/BrewGame')),
 };
 const LocalGamesHub = lazy(() => import('@/pages/GamesHub'));
+const EventOverview = lazy(() => import('@/components/dashboard/OverviewTab').then(m => ({ default: m.OverviewTab })));
+const AgendaQA = lazy(() => import('./agenda-preview'));
 
 function GameRoute() {
   const { gameId: id } = useParams(); const room = useGameRoom(); const tv = useTVContext(); const navigate = useNavigate(); const loc = useLocation();
@@ -100,11 +104,19 @@ function RoutesUnderTest() {
   const content = <><output id="qa-route" className="sr-only">{location.pathname}</output><Suspense fallback={<p>Loading</p>}><Routes>
     <Route path="/" element={<HomeScreen />} />
     <Route path="/scan-qr" element={<QrScanScreen />} />
+    <Route path="/qa/agenda" element={<AgendaQA />} />
+    <Route path="/e/:slug/dashboard" element={<AgendaQA />} />
+    <Route path="/qa/event" element={<div className="p-4"><EventOverview canHost={!!window.controllerIdentity} event={{
+      id:'test-event', name:'Sommerfest', event_date:'2027-07-14', access_code:'PRIVATE', status:'planning',
+    } as import('@/hooks/useEvent').EventData} participants={[]} responseCount={0} slug="test-event" onTabChange={() => {}} /></div>} />
+    <Route path="/games" element={<LocalGamesHub />} />
     <Route path="/party" element={<PartyLobbyScreen />} />
     <Route path="/tv/:roomCode" element={<TVScreen />} />
     <Route path="/party/controllers" element={<ControllerPartyLobby />} />
     <Route path="/party/join/:code" element={<ControllerPartyLobby />} />
-    <Route path="/games/:gameId" element={window.controllerIdentity ? <GameRoute /> : <LocalGamesHub />} />
+    <Route path="/games/:gameId" element={window.controllerNativeShell
+      ? <NativeShell><NativeStackPage fullscreen><LocalGamesHub /></NativeStackPage></NativeShell>
+      : window.controllerIdentity ? <GameRoute /> : <LocalGamesHub />} />
     <Route path="/auth" element={<AuthStub />} />
     <Route path="/lobby/:gameId" element={<LobbyRoute />} />
     <Route path="*" element={<ControllerPartyLobby />} />

@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { lu } from './tv-lobby-scale';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
-import { useAmbientMotion } from '@/lib/useAmbientMotion';
 import { playableGames } from '@/lib/playable-games';
 import { buildRoute } from '../party-map';
 import { tvType } from '../tv-tokens';
@@ -70,7 +69,7 @@ export default function TVPartyMap({
   className,
 }: Props) {
   const { t } = useTranslation();
-  const ambient = useAmbientMotion();
+  const reduced = useReducedMotion();
   const roster = useTVRoster();
   const route = useMemo(() => buildRoute(playlist.length), [playlist.length]);
 
@@ -80,30 +79,32 @@ export default function TVPartyMap({
    * auf den der Abend hinlaeuft.
    */
   const from = Math.max(0, Math.min(fromProp ?? index - 1, playlist.length - 1));
-  const progress = useMotionValue(route.tAt(from));
-  const eased = useSpring(progress, { stiffness: 42, damping: 18, mass: 1.1 });
-  const [arrived, setArrived] = useState(index === 0);
-  const startedRef = useRef(false);
-
+  const target = route.tAt(index);
+  const eased = useSpring(reduced ? target : route.tAt(from), { stiffness: 42, damping: 18, mass: 1.1 });
+  const [arrived, setArrived] = useState(index === 0 || !!reduced);
   useEffect(() => {
-    if (!travel || startedRef.current) return;
-    startedRef.current = true;
-    if (!ambient) {
-      progress.set(route.tAt(index));
+    if (!travel || reduced) {
+      eased.jump(travel ? target : route.tAt(from));
       setArrived(true);
       return;
     }
-    const go = window.setTimeout(() => progress.set(route.tAt(index)), 420);
-    const done = window.setTimeout(() => setArrived(true), 1900);
+    if (eased.get() === target) { setArrived(true); return; }
+    setArrived(false);
+    const go = window.setTimeout(() => eased.set(target), 320);
+    const done = window.setTimeout(() => setArrived(true), 1500);
     return () => {
       window.clearTimeout(go);
       window.clearTimeout(done);
     };
-  }, [travel, ambient, index, progress, route]);
+  }, [travel, reduced, eased, target, route, from]);
 
-  // Position der Gruppe auf der Route — Kamera-Anker und Ort der Figuren.
-  const [head, setHead] = useState(() => route.pointAt(route.tAt(from)));
-  useEffect(() => eased.on('change', (v) => setHead(route.pointAt(v))), [eased, route]);
+  // Follow the path without rerendering the whole map on every animation frame.
+  const convoy = useTransform(eased, (v) => {
+    const p = route.pointAt(v);
+    const x = Math.max(12, Math.min(88, 100 * p.x / route.width));
+    const y = Math.max(6, 100 * p.y / route.height - 14);
+    return `translate3d(calc(${x}vw - 50%), calc(${y}vh - 50%), 0)`;
+  });
 
   /*
    * KEINE mitfahrende Kamera. Der erste Entwurf schob die Ansicht mit der
@@ -138,7 +139,7 @@ export default function TVPartyMap({
           <div
             key={layer.src}
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${layer.src})`, opacity: layer.opacity }}
+            style={{ backgroundImage: `url(${layer.src})`, opacity: layer.opacity, mixBlendMode: 'screen' }}
             aria-hidden
           />
         ))}
@@ -146,7 +147,7 @@ export default function TVPartyMap({
         <svg
           className="absolute inset-0 h-full w-full"
           viewBox={`0 0 ${route.width} ${route.height}`}
-          preserveAspectRatio="xMidYMid slice"
+          preserveAspectRatio="none"
           aria-hidden
         >
           <defs>
@@ -155,13 +156,6 @@ export default function TVPartyMap({
               <stop offset="55%" stopColor={ACCENT[1]} />
               <stop offset="100%" stopColor={ACCENT[2]} />
             </linearGradient>
-            <filter id="routeGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="16" result="b" />
-              <feMerge>
-                <feMergeNode in="b" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
 
           {/* Der Weg, der noch vor euch liegt. */}
@@ -180,7 +174,6 @@ export default function TVPartyMap({
             stroke="url(#routeLit)"
             strokeWidth={14}
             strokeLinecap="round"
-            filter="url(#routeGlow)"
             pathLength={1}
             style={{ strokeDasharray: dash }}
           />
@@ -195,7 +188,7 @@ export default function TVPartyMap({
           // Mitwachsen statt feste Pixel: Bei dreizehn Spielen stehen sieben
           // Felder je Reihe, im kleinen Vorschaufenster waeren 148px zu gross.
           // Dieselbe Technik, die `tv-tokens.ts` fuer die Schrift benutzt.
-          const size = active ? 'clamp(96px, 9.9vw, 190px)' : 'clamp(74px, 7.7vw, 148px)';
+          const size = active ? lu(15) : lu(11.5);
           return (
             <div
               key={`${item.gameId}-${i}`}
@@ -217,16 +210,9 @@ export default function TVPartyMap({
                     : '0 12px 40px -18px rgba(0,0,0,0.9)',
                   filter: done ? 'grayscale(0.8) brightness(0.55)' : undefined,
                 }}
-                initial={{ scale: 0.7, opacity: 0 }}
-                animate={{
-                  scale: active && arrived && ambient ? [1, 1.06, 1] : 1,
-                  opacity: 1,
-                }}
-                transition={
-                  active && arrived && ambient
-                    ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }
-                    : { type: 'spring', stiffness: 220, damping: 22, delay: i * 0.05 }
-                }
+                initial={reduced ? false : { transform: 'scale(.92)', opacity: 0 }}
+                animate={{ transform: 'scale(1)', opacity: 1 }}
+                transition={{ type: 'spring', duration: .5, bounce: .2, delay: reduced ? 0 : Math.min(i, 7) * .05 }}
               >
                 {art ? (
                   <img src={art} alt="" className="h-full w-full object-cover" />
@@ -247,7 +233,7 @@ export default function TVPartyMap({
                 style={{
                   fontSize: lu(1.9),
                   color: active ? '#ffffff' : 'rgba(255,255,255,0.45)',
-                  maxWidth: size + 60,
+                  maxWidth: playlist.length > 6 ? '12vw' : '15vw',
                 }}
               >
                 {item.name}
@@ -256,48 +242,33 @@ export default function TVPartyMap({
           );
         })}
 
-        {/* Die Gruppe auf dem Weg. */}
-        <div
-          className="absolute z-20"
-          style={{
-            /*
-             * Waagerecht im Bild HALTEN statt starr zentrieren. Das erste Feld
-             * liegt bei 7,5 % der Breite; sechs Avatare sind zusammen rund
-             * 312px breit und ragten damit ueber den linken Rand hinaus —
-             * dasselbe rechts beim letzten Feld.
-             */
-            left: `clamp(9rem, ${(head.x / route.width) * 100}%, calc(100% - 9rem))`,
-            // Etwas ueber der Linie: sonst stehen die Figuren mitten im
-            // Medaillon des aktiven Feldes und sind nicht zu sehen.
-            top: `calc(${(head.y / route.height) * 100}% - 5.5rem)`,
-            transform: 'translate(-50%, -50%)',
-          }}
-        >
-          <div className="flex items-center -space-x-3">
+        <motion.div className="absolute left-0 top-0 z-20 w-fit" style={{ transform: convoy }}>
+          <div className="flex items-center" dir="ltr">
             {standings.slice(0, 6).map((s, i) => (
               <motion.div
                 key={s.id}
                 className="flex items-center justify-center rounded-full"
                 style={{
-                  width: 62,
-                  height: 62,
+                  width: lu(6.6),
+                  height: lu(6.6),
+                  marginLeft: i ? lu(-1.1) : 0,
                   background: '#0d0915',
                   border: `3px solid ${s.color}`,
                   boxShadow: `0 0 26px -4px ${s.color}`,
-                  fontSize: 30,
+                  fontSize: lu(3.5),
                   zIndex: 10 - i,
                   // Die Fuehrung laeuft ein Stueck voraus.
-                  marginTop: s.rank === 1 ? -14 : 0,
+                  marginTop: s.rank === 1 ? lu(-1.5) : 0,
                 }}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
+                initial={reduced ? false : { scale: .92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 18, delay: i * 0.06 }}
               >
                 {avatarFor(roster, s)}
               </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Was als Naechstes dran ist. */}
@@ -313,7 +284,7 @@ export default function TVPartyMap({
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: arrived ? 0 : 30, opacity: arrived ? 1 : 0 }}
           transition={{ type: 'spring', stiffness: 200, damping: 24 }}
-          className="text-center"
+          className="tv-map-next text-center"
         >
           <div
             className="font-black"
@@ -324,8 +295,8 @@ export default function TVPartyMap({
           <div className="font-black text-white" style={{ fontSize: tvType.title }}>
             {current?.name}
           </div>
-          {leader && (
-            <div style={{ fontSize: tvType.label, color: leader.color }}>
+          {leader && standings.filter(p => p.rank === 1).length === 1 && (
+            <div style={{ fontSize: lu(2.4), color: '#ffe1a0' }}>
               {t('tv.partyNight.leaderLine', { name: leader.name, points: leader.points })}
             </div>
           )}

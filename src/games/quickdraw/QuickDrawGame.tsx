@@ -177,7 +177,7 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
   const addPlayer = () => { if (players.length >= 10) return; const i = players.length; setPlayers(p => [...p, { id: `p${nextId.current++}`, name: t('games.quickdraw.defaultPlayer', { n: i + 1 }), color: getPlayerColor(i), score: 0 }]); };
   const removePlayer = (id: string) => { if (players.length <= 2) return; setPlayers(p => p.filter(x => x.id !== id)); };
   const updateName = (id: string, name: string) => setPlayers(p => p.map(x => x.id === id ? { ...x, name } : x));
-  const isOnlineOrParty = resolvedNames.length >= 2;
+
   const handleImportNames = (names: string[]) => {
     setPlayers(() => {
       const roster: Player[] = [];
@@ -473,7 +473,7 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
 
       {/* ---- SETUP ---- */}
       {view === 'setup' && <SetupScreen players={players} locked={!!online}
-        importNames={isOnlineOrParty ? undefined : handleImportNames}
+        importNames={handleImportNames}
         onAdd={addPlayer} onRemove={removePlayer} onRename={updateName}
         teamMode={teamMode} onTeamMode={setTeamMode} teams={teams}
         onShuffleTeams={() => setTeamOf(previous => shuffleTeams(players.map(player => player.id), Math.random, previous))}

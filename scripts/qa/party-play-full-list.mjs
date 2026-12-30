@@ -175,10 +175,9 @@ try {
   await verifyTV();
   if (tv) {
     await tv.wait('tv-finale-board', { timeout: 24000 });
-    const scoreboard = await tv.page.$$eval('[data-testid="tv-finale-board"] > div > div', (rows) =>
+    const scoreboard = await tv.page.$$eval('[data-testid="tv-finale-board"] [role="listitem"]', (rows) =>
       Object.fromEntries(rows.map((row) => {
-        const points = row.lastElementChild;
-        return [points.previousElementSibling.textContent, Number(points.textContent)];
+        return [row.querySelector('bdi').textContent, Number(row.dataset.points)];
       })),
     );
     for (const phone of all) {
@@ -191,7 +190,7 @@ try {
     const leaders = Object.keys(scoreboard).filter((name) => scoreboard[name] === Math.max(...Object.values(scoreboard)));
     if (leaders.length > 3) {
       for (const screen of [tv, ...all]) {
-        const shown = await screen.page.$$eval('[data-testid="joint-champion"] > span:last-child', (nodes) =>
+        const shown = await screen.page.$$eval('[data-testid="joint-champion"] > :is(span,bdi):last-child', (nodes) =>
           nodes.map((node) => node.textContent),
         );
         assert.deepEqual(shown.sort(), leaders.sort(), 'Joint winners missing on ' + screen.name);

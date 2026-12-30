@@ -56,7 +56,7 @@ export async function hostSetup(host, game, timeout = 20000, { rounds = 'min', m
   }
   // Generic labels plus the game's own translated start label (e.g. closeenough "Losraten").
   const own = await host.page.evaluate(id => { const k = `games.${id.replace(/-/g, '')}.start`; const v = window.qaT?.(k); return v && v !== k ? v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : null; }, game).catch(() => null);
-  const startRe = `^(start game|start|los geht|curtain up|spiel starten${own ? `|${own}` : ''})`;
+  const startRe = `^(start game|start|los geht|curtain up|spiel starten|partie starten${own ? `|${own}` : ''})`;
   const ok = await host.page.waitForFunction(re => [...document.querySelectorAll('button')].some(b => new RegExp(re, 'i').test(b.innerText.trim()) && !b.disabled) || document.querySelector('input[type=range]'), { timeout, polling: 200 }, startRe).then(() => true, () => false);
   if (!ok) return false;
   if (game === 'ohrwurm') {

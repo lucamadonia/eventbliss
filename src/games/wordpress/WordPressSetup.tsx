@@ -36,7 +36,6 @@ export function SetupScreen({ onStart, onlinePlayerNames = [], locked = false }:
 
   const canStart = players.length >= 1 && players.every(p => p.trim().length > 0);
 
-  const isOnlineOrParty = onlinePlayerNames.length >= 2;
   const handleImportNames = (imported: string[]) => {
     setPlayers(() => {
       const merged = imported.slice(0, 8);
@@ -69,7 +68,7 @@ export function SetupScreen({ onStart, onlinePlayerNames = [], locked = false }:
           onAdd={() => setPlayers([...players, ''])}
           onRemove={(id) => setPlayers(players.filter((_, idx) => idx !== Number(id)))}
           onRename={(id, name) => { const next = [...players]; next[Number(id)] = name; setPlayers(next); }}
-          onImportNames={isOnlineOrParty ? undefined : handleImportNames}
+          onImportNames={handleImportNames}
           min={1}
           max={8}
           accent="#d5f46a"

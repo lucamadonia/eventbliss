@@ -66,6 +66,7 @@ export default function TVSceneCountdown({ scene: incoming }: { scene: Scene | n
           exit={{ opacity: 0, transition: { duration: 0.25 } }}
         >
           <GameShowCountdown scene={scene} />
+          {digit !== null && <div key={digit} className="tv-count-beat" aria-hidden />}
         </motion.div>
       )}
     </AnimatePresence>

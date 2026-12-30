@@ -9,6 +9,8 @@ export interface EventWithParticipants {
   slug: string;
   event_type: string;
   event_date: string | null;
+  timezone?: string | null;
+  declined?: boolean;
   status: string;
   honoree_name: string;
   created_at: string;
@@ -27,12 +29,14 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
       .select(`
         event_id,
         role,
+        status,
         events (
           id,
           name,
           slug,
           event_type,
           event_date,
+          timezone,
           status,
           honoree_name,
           created_at,
@@ -45,7 +49,7 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
     // Get events created by user (includes archived/deleted that RLS may hide from participants)
     const createdRequest = supabase
       .from("events")
-      .select("id, name, slug, event_type, event_date, status, honoree_name, created_at, archived_at, deleted_at")
+      .select("id, name, slug, event_type, event_date, timezone, status, honoree_name, created_at, archived_at, deleted_at")
       .eq("created_by", userId);
 
     // The two lists do not depend on each other: ask for both at once.
@@ -64,6 +68,7 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
           ...event,
           participant_count: 0,
           is_organizer: p.role === "organizer",
+          declined: p.status === "declined",
         });
       }
     });
@@ -80,6 +85,7 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
       } else {
         const existing = eventMap.get(event.id)!;
         existing.is_organizer = true;
+        existing.declined = false;
         existing.archived_at = event.archived_at ?? existing.archived_at;
         existing.deleted_at = event.deleted_at ?? existing.deleted_at;
       }
@@ -115,13 +121,13 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
 
 export type MyEvent = EventWithParticipants;
 
-export function useMyEvents() {
+export function useMyEvents(enabled = true) {
   const { user } = useAuthContext();
   const userId = user?.id;
 
   const query = useQuery({
     queryKey: ["my-events", userId],
-    enabled: !!user,
+    enabled: !!user && enabled,
     queryFn: () => fetchMyEvents(userId!),
   });
 

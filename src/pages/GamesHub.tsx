@@ -16,6 +16,7 @@ import { playableGames, GAME_BADGE_KEY } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
 import { useHiddenGamesState } from "@/hooks/useHiddenGames";
 import { useGameRoom, gameRoomSession, type RoomPlayer } from '@/games/multiplayer/useGameRoom';
+import { backAtHostingEvent } from '@/games/multiplayer/event-game-invite';
 import { PartyNightFlow } from "@/components/native/party/PartyNightFlow";
 import { ControllerGameControls } from '@/components/native/party/ControllerGameControls';
 import { partyForRoute } from "@/games/ui/useGamePartySession";
@@ -89,10 +90,10 @@ interface GameCardData {
 type GamePresentation = Omit<GameCardData, "nameKey" | "descKey" | "players">;
 
 const GAME_PRESENTATION: GamePresentation[] = [
-  { id: "bomb", icon: Bomb, gradient: "from-[#ff7350] to-[#ff4444]", duration: "5-20", badge: "Hot", rating: 4.8, image: "/images/party/bomb.webp" },
-  { id: "headup", icon: Brain, gradient: "from-[#cf96ff] to-[#9b59b6]", duration: "5-20", rating: 4.7, image: "/images/party/headup.webp" },
+  { id: "bomb", icon: Bomb, gradient: "from-[#ff7350] to-[#ff4444]", duration: "5-20", badge: "Hot", rating: 4.8, image: "/images/games/bomb.webp" },
+  { id: "headup", icon: Brain, gradient: "from-[#cf96ff] to-[#9b59b6]", duration: "5-20", rating: 4.7, image: "/images/games/headup.webp" },
   { id: "taboo", icon: MessageSquareOff, gradient: "from-[#00e3fd] to-[#0099cc]", duration: "10-30", rating: 4.6, image: "/images/games/taboo.webp" },
-  { id: "category", icon: Timer, gradient: "from-amber-500 to-amber-600", duration: "5-15", rating: 4.5, image: "/images/party/category.webp" },
+  { id: "category", icon: Timer, gradient: "from-amber-500 to-amber-600", duration: "5-15", rating: 4.5, image: "/images/games/category.webp" },
   { id: "hochstapler", icon: UserX, gradient: "from-[#cf96ff] to-pink-500", duration: "10-25", badge: "Neu", rating: 4.9, image: "/images/games/hochstapler.webp" },
   { id: "drueck-das-wort", icon: Type, gradient: "from-emerald-500 to-green-600", duration: "3-10", rating: 4.3, image: "/images/games/drueck-das-wort.webp" },
   { id: "wo-ist-was", icon: SearchIcon, gradient: "from-cyan-400 to-cyan-600", duration: "5-15", rating: 4.4, image: "/images/games/wo-ist-was.webp" },
@@ -110,7 +111,7 @@ const GAME_PRESENTATION: GamePresentation[] = [
   { id: "hitbuzzer", icon: Bell, gradient: "from-[#FF2E88] to-[#df8eff]", duration: "10-25", badge: "Neu", rating: 4.8, image: "/images/games/hit-buzzer.webp" },
   { id: "pixeljagd", icon: Eye, gradient: "from-[#38BDF8] to-[#A78BFA]", duration: "10-20", badge: "Neu", rating: 4.7, image: "/images/games/pixeljagd.webp" },
   { id: "closeenough", icon: Target, gradient: "from-[#FBBF24] to-[#34D399]", duration: "10-25", badge: "Neu", rating: 4.8, image: "/images/games/closeenough.webp" },
-  { id: "pantomime", icon: Drama, gradient: "from-[#FBBF24] to-[#F472B6]", duration: "15-30", badge: "Neu", rating: 4.9, image: "/images/party/pantomime.webp" },
+  { id: "pantomime", icon: Drama, gradient: "from-[#FBBF24] to-[#F472B6]", duration: "15-30", badge: "Neu", rating: 4.9, image: "/images/games/pantomime.webp" },
   { id: "brew", icon: FlaskConical, gradient: "from-[#FF9F2E] to-[#9B5DE5]", duration: "10-20", badge: "Neu", rating: 4.9, image: "/images/games/brew.webp" },
 ];
 
@@ -313,6 +314,7 @@ const GamesHubInner = () => {
     // Allow the lobby -> game handoff, but release presence on actual exit.
     setTimeout(() => {
       if (getActivePartySession()?.playMode === 'controllers') return;
+      if (backAtHostingEvent(gameRoomSession.getSnapshot().room, window.location.pathname)) return;
       const code = new URLSearchParams(window.location.search).get('room');
       if (!window.location.pathname.startsWith('/games') || code !== gameRoomSession.getSnapshot().room?.roomCode) gameRoomSession.leaveRoom();
     }, 0);

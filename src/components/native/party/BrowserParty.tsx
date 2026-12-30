@@ -10,6 +10,7 @@ import { derivePartyStandings } from '@/games/party/standings';
 import { playableGames } from '@/lib/playable-games';
 import { usePartySession } from '@/hooks/usePartySession';
 import { ControllerPartyCoordinator } from './ControllerPartyCoordinator';
+import { PartyMoodPoll } from './PartyMoodPoll';
 import './party-show.css';
 
 interface Props {
@@ -103,6 +104,7 @@ export default function BrowserParty({ code, invite, setActive, children }: Prop
             disabled={busy} onClick={() => connected ? room.setReady(!ready) : void retryControllerConnection().catch(() => {})}>
             {connected ? <Check /> : <Wifi />}{connected ? ready ? t('partyPlay.ready.done') : t('partyPlay.ready.cta') : t('partyControllers.retry')}
           </button>}
+          {last && !finished && <PartyMoodPoll key={last.match_id} data={data} />}
           {(last || finished) && <ol aria-label={t('tv.partyNight.finalTable')} className="show-standings">{standings.map(p =>
             <li key={p.id} data-self={me.player_id === p.id}><span>{p.rank}</span> <bdi>{p.name}</bdi><strong>{p.points}</strong></li>)}</ol>}
           <button type="button" data-testid="browser-leave" className="show-exit" onClick={() => void leave()}><LogOut size={18}/>{t('partyControllers.leave')}</button>

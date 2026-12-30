@@ -3,7 +3,8 @@
  * Vertical timeline per day with expand-on-tap cards. Organisers add, edit
  * and delete activities on any day; everyone else reads the plan.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScheduleGames } from "@/components/dashboard/ScheduleGames";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
@@ -21,9 +22,11 @@ import NativeScheduleActivityForm, { type ActivityDraft, type ScheduleActivity }
 
 interface NativeEventScheduleProps {
   eventSlug: string;
+  eventName: string;
+  agendaDay?: string | null;
   /** Organisers plan; guests read. The database enforces the same rule. */
   canManage: boolean;
-  participants: { id: string; name: string }[];
+  participants: { id: string; name: string; status?: string }[];
   /** The event's currency for new activities. */
   currency: string;
   /** May this person enter expenses? Then a planned cost can be recorded as a real one. */
@@ -71,11 +74,12 @@ const fabVariant = {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-export default function NativeEventSchedule({ eventSlug, canManage, participants, currency, canRecordExpense, currentParticipantId }: NativeEventScheduleProps) {
+export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, canManage, participants, currency, canRecordExpense, currentParticipantId }: NativeEventScheduleProps) {
   const { t, i18n } = useTranslation();
   const haptics = useHaptics();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  useEffect(() => { if (agendaDay) setSelectedDate(agendaDay); }, [agendaDay]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   /** null = closed; "new" = add on `formDate`; otherwise the activity being edited. */
   const [formFor, setFormFor] = useState<ScheduleActivity | "new" | null>(null);
@@ -192,6 +196,7 @@ export default function NativeEventSchedule({ eventSlug, canManage, participants
       return;
     }
     await queryClient.invalidateQueries({ queryKey });
+    window.dispatchEvent(new Event('eventbliss:agenda-change'));
     setBusy(false);
     haptics.success();
     setSelectedDate(draft.dayDate);
@@ -209,6 +214,7 @@ export default function NativeEventSchedule({ eventSlug, canManage, participants
       return;
     }
     await queryClient.invalidateQueries({ queryKey });
+    window.dispatchEvent(new Event('eventbliss:agenda-change'));
     setBusy(false);
     setExpandedId(null);
     setFormFor(null);
@@ -267,6 +273,12 @@ export default function NativeEventSchedule({ eventSlug, canManage, participants
 
       {/* ------- Timeline ------- */}
       <div className="flex-1 overflow-y-auto native-scroll px-5 pb-28 pt-4">
+        {canManage && eventId && !loading && !isError && <div className="mb-4">
+          <ScheduleGames eventId={eventId} eventName={eventName} day={newActivityDate} currency={currency}
+            players={participants.filter(p => p.status !== 'declined').length}
+            activities={allActivities.map(a => ({day_date:a.dayDate, start_time:a.startTime, end_time:a.endTime, description:a.description}))}
+            onSaved={async day => { await queryClient.invalidateQueries({ queryKey }); setSelectedDate(day); }} />
+        </div>}
         {loading ? (
           <div className="flex flex-col gap-4 pt-2" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (

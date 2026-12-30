@@ -29,7 +29,7 @@ export function CategorySetup({
   const addPlayer = () => setNames(prev => [...prev, '']);
   const removePlayer = (i: number) => setNames(prev => prev.filter((_, idx) => idx !== i));
   const updateName = (i: number, v: string) => setNames(prev => prev.map((n, idx) => (idx === i ? v : n)));
-  const isOnlineOrParty = onlinePlayerNames.length >= 2;
+
   const handleImportNames = (imported: string[]) => {
     const next = imported.slice(0, 15);
     while (next.length < 2) next.push('');
@@ -45,7 +45,7 @@ export function CategorySetup({
         onAdd={addPlayer}
         onRemove={id => removePlayer(Number(id))}
         onRename={(id, name) => updateName(Number(id), name)}
-        onImportNames={isOnlineOrParty ? undefined : handleImportNames}
+        onImportNames={handleImportNames}
         min={2}
         max={15}
         accent="#f2bc66"

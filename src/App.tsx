@@ -301,7 +301,7 @@ const App = () => (
     <ThemeProvider
       attribute="class"
       defaultTheme="system"
-      themes={["light", "dark", "rose", "system"]}
+      themes={["light", "dark", "rose", "system", "midnight", "champagne", "sunset", "electric", "minimal"]}
       enableSystem={true}
     >
       <QueryClientProvider client={queryClient}>

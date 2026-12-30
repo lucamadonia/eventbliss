@@ -36,6 +36,7 @@ import { respondToPhone } from '@/games/party/controller-session';
 import { HostStartBar } from './HostStartBar';
 import { PartyBottomBarSpacer } from './PartyBottomBar';
 import { NextGameCard } from './NextGameCard';
+import { PartyMoodPoll } from './PartyMoodPoll';
 import { useNextGame } from './useNextGame';
 import { WaitingFor } from './WaitingFor';
 import { SeatAvatar } from './PartySheet';
@@ -254,6 +255,8 @@ export default function ControllerPartyLobby() {
       </button>}
       <PartyRoster data={data} myUserId={auth.user.id} presence={room.players} participantIds={room.room?.participantIds ?? []} busy={controller.busy} />
 
+      {me && data.results.length > 0 && data.party.status === 'lobby' &&
+        <PartyMoodPoll key={data.results.at(-1)?.match_id} data={data} host={isHost} />}
       {isHost && data.party.status === 'lobby' && <ControllerPlaylistPanel pickerRef={picker} data={data} busy={controller.busy} />}
       {party.session && data.results.length > 0 && <details className="rounded-2xl border border-white/10 p-4"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('nativeExtra.partyLobby.overallScore')}</summary><PartyStandingsList standings={derivePartyStandings(party.session.players, party.session.gameHistory)} /></details>}
       {party.session && nextIndex > finaleSeen && playlist.length > 0 && nextIndex >= playlist.length && <PartyFinaleOverlay open standings={derivePartyStandings(party.session.players, party.session.gameHistory)} history={party.session.gameHistory.map(entry => ({ ...entry, gameName: t(playableGames.find(game => game.id === entry.gameId)?.nameKey ?? entry.gameName) }))} gamesPlayed={nextIndex} playerCount={roster.length} onRematch={rematch} onDone={() => setFinaleSeen(nextIndex)} />}

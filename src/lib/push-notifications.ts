@@ -12,7 +12,8 @@ export async function initPushNotifications(): Promise<void> {
     // Keep the rest of the app usable until google-services.json is configured.
     if (isAndroid() && !(await FirebaseStatus.isConfigured()).configured) return;
 
-    const permResult = await PushNotifications.requestPermissions();
+    // Permission is requested in context when the user enables notifications.
+    const permResult = await PushNotifications.checkPermissions();
     if (permResult.receive !== 'granted') return;
 
     await PushNotifications.addListener('registration', () => {

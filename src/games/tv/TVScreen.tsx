@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
+import { Volume2 } from 'lucide-react';
+import './tv-broadcast.css';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import TVParticles from './TVParticles';
@@ -113,7 +115,7 @@ export default function TVScreen() {
   const { roomCode } = useParams<{ roomCode: string }>();
   // A different room must not inherit the previous roster, pending render
   // frame, drawing, redirect, or closing ceremony.
-  return <TVRoom key={roomCode} code={roomCode ?? ''} />;
+  return <MotionConfig reducedMotion="user"><TVRoom key={roomCode} code={roomCode ?? ''} /></MotionConfig>;
 }
 
 function TVRoom({ code }: { code: string }) {
@@ -263,8 +265,7 @@ function TVRoom({ code }: { code: string }) {
 
   // Determine the remaining per-game phases.
   const showGame = gameStarted && gameState && !idleLobby && !showLeaderboard && !showGameOver;
-  const showLobby = !gameStarted || (!showGame && !showLeaderboard && !showGameOver);
-  const showLobbyScene = showPartyIntro || (!showPartyFinale && !showPartyStandings && !showPartyReady && !showPartyRules && !showGameOver && !showLeaderboard && !showGame);
+  const showLobbyScene = showPartyIntro || (!showPartyFinale && !showPartyStandings && !showPartyMap && !showPartyReady && !showPartyRules && !showGameOver && !showLeaderboard && !showGame);
 
   /**
    * Beitrittslink fuer Nachzuegler im Spiel (T15). Die Spielzustaende tragen
@@ -297,6 +298,13 @@ function TVRoom({ code }: { code: string }) {
 
   // Audio
   const audio = useTVAudio();
+  const { enable, isEnabled } = audio;
+  // Unlock from the first user gesture without placing a click catcher over the controls.
+  useEffect(() => {
+    if (isEnabled) return;
+    window.addEventListener('click', enable, true);
+    return () => window.removeEventListener('click', enable, true);
+  }, [enable, isEnabled]);
   /**
    * Teilnehmerliste mit Symbolen fuer ALLE Ansichten: Wartebereich, Abend-
    * Tabelle und Spielzustand. So bleibt „🦊 Lena“ auch im Spiel „🦊 Lena“.
@@ -306,12 +314,13 @@ function TVRoom({ code }: { code: string }) {
     partyNight?.standings,
     Array.isArray(gameState?.players) ? (gameState.players as { id?: unknown; name?: unknown; avatar?: unknown; color?: unknown }[]) : null,
   ), [lobbyState.players, partyNight?.standings, gameState?.players]);
-  const handover = useMemo(() => (showGame ? parseTvHandover(gameState?.handover) : null), [showGame, gameState?.handover]);
+  const gameplayVisible = !!showGame && !showExplicitRules && (!partyActive || effectiveView === 'ingame');
+  const handover = useMemo(() => (gameplayVisible ? parseTvHandover(gameState?.handover) : null), [gameplayVisible, gameState?.handover]);
 
   // Toene + Titelkarten (Wartebereich, Szenen-Cues der Pilotspiele) — cinema/useTVCinema.
   // Phasenwechsel zur geplanten gemeinsamen Zeit (phaseStartsAt) — wie Host und Handys.
   const gatedGameState = useTVPhaseGate(gameState);
-  const { playSound: playLobbySound, cueApi, phaseCue, phaseStartsAt, cueGame } = useTVCinema(audio, gatedGameState, !!showGame && !showExplicitRules);
+  const { playSound: playLobbySound, cueApi, phaseCue, phaseStartsAt, cueGame } = useTVCinema(audio, gatedGameState, gameplayVisible);
   const prevPhaseRef = useRef<string>('');
   const prevBrewCueRef = useRef<number | null>(null);
 
@@ -323,12 +332,12 @@ function TVRoom({ code }: { code: string }) {
       prevPhaseRef.current = phase;
     } else if (phase && phase !== prev) {
       if (phase === 'leaderboard' || phase === 'roundEnd') audio.playChime();
-      else if (phase === 'gameOver') audio.playFanfare();
+      else if (phase === 'gameOver' && !partyActive) audio.playFanfare();
       else if (phase === 'reveal') audio.playReveal();
       else if (phase === 'voting') audio.playTick();
       prevPhaseRef.current = phase;
     }
-  }, [gameState?.phase, audio, cueGame]);
+  }, [gameState?.phase, audio, cueGame, partyActive]);
 
   // Timer tick sound
   useEffect(() => {
@@ -353,8 +362,10 @@ function TVRoom({ code }: { code: string }) {
   const activePlayer = Array.isArray(gameState?.players) && typeof activeIndex === 'number' ? gameState.players[activeIndex] : null;
   const glowColor = activePlayer && typeof activePlayer === 'object' && typeof activePlayer.color === 'string' ? activePlayer.color : undefined;
   const timeLeft = typeof gameState?.timeLeft === 'number' ? gameState.timeLeft as number : null;
-  const glowIntensity = showGameOver ? 'high' as const : (timeLeft !== null && timeLeft <= 5) ? 'medium' as const : 'low' as const;
-  const glowRainbow = showGameOver;
+  const glowIntensity = timeLeft !== null && timeLeft <= 5 ? 'medium' as const : 'low' as const;
+  const showResults = !showExplicitRules && !showPartyIntro && !showPartyRules && !showPartyReady && !showPartyMap
+    && (showPartyFinale || showPartyStandings || showLeaderboard || showGameOver);
+  const showJoin = !!latecomerJoin && !showExplicitRules && !showLobbyScene && !showPartyFinale;
 
   // Derive particle mood
   const particleMood = showGameOver ? 'celebrate' as const
@@ -365,37 +376,13 @@ function TVRoom({ code }: { code: string }) {
   return (
     <TVRosterContext.Provider value={roster}>
     {/* Ueberschriften ausgewogen umbrechen (text-wrap: balance) — nie ein einzelnes Wort allein in Zeile 2. */}
-    <div className="min-h-screen bg-[#060810] text-[#f1f3fc] overflow-hidden font-game [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance] [&_h3]:[text-wrap:balance]">
-      {/*
-        Eine einzige Klickflaeche fuer beides: solange der Ton nicht frei ist,
-        gibt der erste Klick ihn frei; danach blendet jeder Klick die
-        Nacht-Route ein und aus. Bewusst KEIN schwebender Knopf — die Hausregel
-        weiter unten (kein Chrome ueber dem Spielbild) gilt auch hier.
-      */}
-      {/*
-        Nur noch zum Ton-Freischalten — das erzwingt der Browser mit einer
-        Nutzergeste. Frueher schaltete dieselbe Flaeche blind die Nacht-Route
-        um: kein Knopf, keine Beschriftung. Wer nicht wusste, dass es sie gibt,
-        hat sie nie gefunden. Das Umschalten macht jetzt `TVViewBar`.
-      */}
+    <div data-tv-join={showJoin} data-tv-results={showResults} className="tv-broadcast min-h-screen bg-[#060810] text-[#f1f3fc] overflow-hidden font-game [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance] [&_h3]:[text-wrap:balance]">
       {!audio.isEnabled && (
-        <div
-          className="fixed inset-0 z-[200] cursor-pointer"
-          onClick={() => audio.enable()}
-        >
-          {/* Bewusst LINKS: Der Menue-Knopf sitzt unten rechts, beide zusammen
-                 ueberlappten sich sonst. */}
-            <div className="absolute bottom-6 left-6 px-5 py-3 rounded-full bg-[#151a21]/90 border border-[#df8eff]/30 backdrop-blur-lg">
-            <span className="text-lg text-[#a8abb3]">🔊 {t('tv.tapForSound')}</span>
-          </div>
-        </div>
+        <button type="button" className="tv-sound">
+          <Volume2 aria-hidden />{t('tv.tapForSound')}
+        </button>
       )}
 
-      {/*
-        Die Knopfreihe. Sie erscheint auf Maus- oder Tastenregung und blendet
-        sich nach vier Sekunden Ruhe aus — die Hausregel weiter unten (nichts
-        liegt dauerhaft ueber dem Spielbild) gilt auch fuer sie.
-      */}
       <TVViewBar
         enabled={partyActive}
         current={showExplicitRules ? 'rules' : effectiveView}
@@ -411,19 +398,22 @@ function TVRoom({ code }: { code: string }) {
           ...(partyNight?.playlist?.[partyNight.index] ? [] : (['rules'] as const)),
         ]}
       />
-      <TVParticles mood={particleMood} />
-      <TVGlowFrame color={glowColor || '#df8eff'} intensity={glowIntensity} rainbow={glowRainbow} />
-      {!showExplicitRules && <TVVFXLayer gameState={gameState} />}
+      {!showResults && <>
+        <TVParticles mood={particleMood} />
+        <TVGlowFrame color={glowColor || '#df8eff'} intensity={glowIntensity} />
+      </>}
+      {gameplayVisible && <TVVFXLayer gameState={gatedGameState ?? gameState} />}
       {!showExplicitRules && <TVSceneCountdown scene={wireScene} />}
       {/* T07: Gast am Host-Handy — generisch fuer jedes Spiel, das `handover` sendet. */}
       {/* T07: mit Fortschritt die Buehne (Design §9.3), sonst das schmale Band. */}
       {!showExplicitRules && <TVHandoverStage handover={handover?.progress ? handover : null} onCue={audio.playChime} />}
       {!showExplicitRules && <TVHandoverBanner handover={handover && !handover.progress ? handover : null} onCue={audio.playChime} />}
       <TVCueContext.Provider value={cueApi}>
-        {!showExplicitRules && <TVPhaseCard cue={phaseCue} phaseStartsAt={phaseStartsAt} />}
+        {gameplayVisible && <TVPhaseCard cue={phaseCue} phaseStartsAt={phaseStartsAt} />}
       </TVCueContext.Provider>
-      {latecomerJoin && !showExplicitRules && !showLobbyScene && !showPartyFinale && (
+      {showJoin && latecomerJoin && (
         <TVLatecomerQR
+          docked={showResults || showPartyReady || showPartyMap}
           url={latecomerJoin.url}
           code={latecomerJoin.code}
           expandKey={showGame ? `game:${String(gameState?.game ?? '')}:${String(gameState?.round ?? '')}` : `scene:${effectiveView}:${showLeaderboard}`}
@@ -445,13 +435,10 @@ function TVRoom({ code }: { code: string }) {
         <TVPartyProgressStrip playlist={partyNight!.playlist} index={partyNight!.index} />
       )}
 
-      {/* Replace the previous scene synchronously. Keeping an exiting lobby
-          mounted can leave the live game below its full-height layout while
-          nested animations finish. The keyed scene still fades in. */}
-        <motion.div
+      {/* Keep just one live scene. The accent sweep runs once per scene change, never on a clock tick. */}
+        <div
           data-tv-scene
-          // Volle Bildhoehe: Ansichten mit h-full/flex-1 brauchen eine feste Hoehe darueber.
-          className="relative h-screen w-full"
+          className="relative h-screen w-full tv-cut"
           key={
             showPartyFinale ? 'partyFinale'
             : showPartyStandings ? 'partyStandings'
@@ -466,22 +453,15 @@ function TVRoom({ code }: { code: string }) {
             : showGame ? 'game'
             : 'lobby'
           }
-          /* Kreuzblende mit einem Hauch Tiefe: Die Ansichten liegen ohnehin
-             uebereinander, und auf einer Kinoleinwand wirkt ein blosses
-             Aufblenden billig. Bewusst kurz — der Fernseher soll nicht
-             wirken, als haenge er. */
-          initial={{ opacity: 0, scale: 1.015 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
           {showExplicitRules ? (
             <Suspense fallback={TVFallback}><TVRules gameId="hitbuzzer" /></Suspense>
           ) : showPartyFinale ? (
-            <Suspense fallback={TVFallback}><TVPartyFinale key={finaleStartsRef.current ?? 'local'} party={partyNight!} startsAt={finaleStartsRef.current} /></Suspense>
+            <Suspense fallback={TVFallback}><TVPartyFinale audio={audio} key={finaleStartsRef.current ?? 'local'} party={partyNight!} startsAt={finaleStartsRef.current} /></Suspense>
           ) : showPartyStandings ? (
-            <Suspense fallback={TVFallback}><TVPartyStandings party={partyNight!} /></Suspense>
+            <Suspense fallback={TVFallback}><TVPartyStandings audio={audio} party={partyNight!} /></Suspense>
           ) : showPartyMap ? (
-            <Suspense fallback={TVFallback}><TVPartyMap playlist={partyNight!.playlist} index={partyNight!.index} standings={partyNight!.standings} travel /></Suspense>
+            <Suspense fallback={TVFallback}><TVPartyMap playlist={partyNight!.playlist} index={partyNight!.finishedThrough ?? partyNight!.index} standings={partyNight!.standings} travel /></Suspense>
           ) : showPartyReady ? (
             <Suspense fallback={TVFallback}><TVPartyReady party={partyNight!} /></Suspense>
           ) : showPartyRules ? (
@@ -502,7 +482,7 @@ function TVRoom({ code }: { code: string }) {
           ) : (
             <TVLobby lobby={lobbyState} notice={lobbyNotice} isConnected={isConnected} error={error} onSound={playLobbySound} setlist={partyNight?.playlist} />
           )}
-        </motion.div>
+        </div>
     </div>
     </TVRosterContext.Provider>
   );

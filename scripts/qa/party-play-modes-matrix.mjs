@@ -113,7 +113,7 @@ async function onlineMode() {
           for (const input of await p.page.$$('input[type=text], input:not([type])')) { const max = await input.evaluate(x => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(x, ''); x.dispatchEvent(new Event('input', { bubbles: true })); return x.maxLength; }); await input.type(max === 6 ? code : `P${i + 1}`); }
           await p.clickText('^(join|beitreten|los)', 8000); await p.until(async c => (await c.snapshot()).connection === 'connected', 'join failed', 20000);
           await p.until(async c => (await c.snapshot()).players.some(player => player.name === 'P' + (i + 1)), 'seat pending', 12000);
-          if (!await p.clickText("^I'm ready$|^Ich bin bereit", 8000)) throw new Error('Ready button missing for ' + p.name);
+          if (!await p.clickText("^I'm ready$|^Ich bin bereit|^Bereit melden$", 8000)) throw new Error('Ready button missing for ' + p.name);
           await host.until(async c => (await c.snapshot()).players.some(player => player.name === 'P' + (i + 1) && player.isReady), 'readiness pending for ' + p.name, 12000);
         }
         await host.until(async c => (await c.snapshot()).players.length === n, `room never reached ${n} players`, 20000);

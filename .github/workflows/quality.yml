@@ -42,6 +42,9 @@ jobs:
       - name: PostgreSQL party integration tests
         run: pnpm test:db
 
+      - name: Verify lobby transfers and private mood votes
+        run: node scripts/qa/one-lobby-db.mjs
+
       - name: Typecheck (tsc --noEmit)
         run: pnpm typecheck
 

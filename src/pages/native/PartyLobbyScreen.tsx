@@ -15,7 +15,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Minus, Trophy, Users, Tv, Crown, Gamepad2,
-  ChevronRight, RotateCcw, CalendarPlus, ListPlus, Play, Pencil,
+  ChevronRight, RotateCcw, ListPlus, Play, Pencil,
 } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
 import { SmartPartyButton, SmartPartyPlanner } from "@/components/native/party/SmartPartyPlanner";
@@ -37,7 +37,7 @@ import { partyTvLinkCode } from "@/games/party/tv-link";
 import { PartyStandingsList } from "@/components/native/party/PartyStandingsList";
 import { PartySheet } from "@/components/native/party/PartySheet";
 import { PlayerProfileEditor } from "@/components/native/party/PlayerProfileEditor";
-import { EventParticipantPicker } from "@/games/ui/EventParticipantPicker";
+import { LocalPartyImport } from "@/games/ui/EventRosterImport";
 import { buildPartyNightState, derivePartyStandings } from "@/games/party/standings";
 import { playableGames } from "@/lib/playable-games";
 import { spring, stagger, staggerItem, blissBloom } from "@/lib/motion";
@@ -87,7 +87,6 @@ function LocalPartyLobby() {
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMode, setPickerMode] = useState<PartyPickerMode>("setlist");
-  const [showEventPicker, setShowEventPicker] = useState(false);
   const [showFinalLeaderboard, setShowFinalLeaderboard] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -213,11 +212,6 @@ function LocalPartyLobby() {
     party.addPlayer(trimmed);
     setNewName("");
   }, [newName, haptics, party, duplicate]);
-
-  const handleImportNames = useCallback((names: string[]) => {
-    names.forEach((n) => party.addPlayer(n));
-    haptics.success();
-  }, [party, haptics]);
 
   const handleRemovePlayer = useCallback((id: string) => {
     haptics.light();
@@ -377,6 +371,7 @@ function LocalPartyLobby() {
             </h2>
           </div>
 
+          <div className="mb-3"><LocalPartyImport /></div>
           <motion.div className="space-y-2" variants={stagger} initial="initial" animate="animate">
             <AnimatePresence initial={false}>
               {players.map((player) => (
@@ -451,23 +446,9 @@ function LocalPartyLobby() {
               </motion.div>
 
               {duplicate && <p role="status" id="party-name-conflict" className="mt-2 text-sm text-amber-200">{t('partyHub.nameTaken')}</p>}
-              <button
-                type="button"
-                onClick={() => setShowEventPicker(true)}
-                className="cursor-pointer mt-2 w-full flex items-center justify-center gap-2 min-h-[44px] rounded-xl text-sm font-medium text-primary bg-primary/10 border border-primary/25"
-              >
-                <CalendarPlus className="w-4 h-4" aria-hidden />
-                {t('nativeExtra.partyNight.importFromEvent')}
-              </button>
             </>
           )}
         </section>
-
-        <EventParticipantPicker
-          open={showEventPicker}
-          onClose={() => setShowEventPicker(false)}
-          onSelect={handleImportNames}
-        />
 
         {/* Aktionen */}
         <div className="px-5 space-y-3">

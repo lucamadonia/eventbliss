@@ -11,6 +11,7 @@
  */
 import { lazy, Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { ControllerPartyCoordinator } from './party/ControllerPartyCoordinator';
+import { EventReminders } from './EventReminders';
 const ControllerPartyLobby = lazy(() => import('./party/ControllerPartyLobby'));
 import { Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -230,6 +231,7 @@ export function NativeApp() {
     <>
       {/* The main shell is always mounted once stage>=ready so transitions work */}
       {stage === "ready" && (
+        <EventReminders>
         <TVBroadcastProvider sessionCode={partyTvCode} showConnectButton={showTvPill}>
         <NativeShell>
           <ControllerPartyCoordinator />
@@ -403,6 +405,7 @@ export function NativeApp() {
           </PageTransition>
         </NativeShell>
         </TVBroadcastProvider>
+        </EventReminders>
       )}
 
       {/* The tour is optional, including on the first launch. */}

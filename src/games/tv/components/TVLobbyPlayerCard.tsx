@@ -1,15 +1,16 @@
 import { forwardRef, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Repeat2, Smartphone } from 'lucide-react';
+import { CheckCircle2, Clock, Crown, Repeat2, Smartphone, WifiOff } from 'lucide-react';
 import { partyMotion, playerGlow } from '@/lib/party-motion';
 import type { TVLobbyPlayer } from '../tv-lobby-state';
 import { LOBBY_ACCENTS, lu } from './tv-lobby-scale';
 
-export type LobbyCardSize = 'lg' | 'md' | 'sm';
+export type LobbyCardSize = 'lg' | 'md' | 'sm' | 'row';
 
 /** Alles, was ein Gast aus 3 m lesen muss, bleibt ≥ lu(1.9) (≈ tvType.label). */
 const SIZES: Record<LobbyCardSize, { avatar: number; emoji: number; name: number; chip: number; pad: number }> = {
+  row: { avatar: 3.6, emoji: 2.45, name: 2.05, chip: 1.95, pad: .5 },
   lg: { avatar: 12, emoji: 6.6, name: 3.4, chip: 2.1, pad: 2.2 },
   md: { avatar: 9.4, emoji: 5.2, name: 2.9, chip: 1.95, pad: 1.7 },
   sm: { avatar: 7, emoji: 3.9, name: 2.5, chip: 1.9, pad: 1.2 },
@@ -68,6 +69,7 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
           ? { key: 'ready', label: `✓ ${t('tvLobby.ready', 'bereit')}`, color: LOBBY_ACCENTS.cyan }
           : { key: 'waiting', label: t('tvLobby.notReady', 'noch nicht bereit'), color: '#c3c6cf' };
 
+    const StateIcon = !player.connected ? WifiOff : player.isHost ? Crown : guest ? Repeat2 : player.ready ? CheckCircle2 : Clock;
     return (
       <motion.div
         ref={ref}
@@ -83,14 +85,29 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
         animate="animate"
         exit="exit"
       >
+      {size === 'row' ? (
+        <div className="tv-seat tv-seat-row" style={{
+          background: `linear-gradient(105deg, ${player.color}28, #15112b 80%)`,
+          fontSize: lu(s.name), opacity: dim ? .65 : 1,
+        }}>
+          <span style={{ fontSize: lu(s.emoji) }} aria-hidden>{player.avatar}</span>
+          <bdi className="min-w-0 flex-1 truncate">{player.name}</bdi>
+          {(showSeat || !player.connected) && <span className="shrink-0" style={{ color: player.isHost && player.connected ? '#ffd770' : status.color }}>
+            <StateIcon aria-hidden size="1.1em" />
+            <span className="sr-only">{player.isHost && player.connected ? t('tvLobby.host', 'Host') : status.label}</span>
+          </span>}
+        </div>
+      ) : <>
       {/* Eigene Ebene fuers Dimmen: die Varianten oben besitzen `opacity`. */}
       <div
-        className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[28px] border border-white/[0.07] text-center"
+        className="tv-seat relative flex h-full flex-col items-center justify-center overflow-hidden border text-center"
         style={{
           paddingBlock: lu(s.pad),
           paddingInline: lu(0.65),
           gap: lu(s.pad * 0.5),
-          background: `radial-gradient(ellipse at 50% 25%, ${player.color}25, transparent 70%), linear-gradient(160deg, ${player.color}1e, #100e20 86%)`,
+          background: `radial-gradient(ellipse at 50% 30%, ${player.color}38, transparent 70%), linear-gradient(155deg,#262342, #131029 85%)`,
+          borderColor: player.connected && player.ready ? '#89e7e663' : '#ffffff24',
+          borderRadius: lu(2.8),
         }}
       >
         {!reduced && player.connected && player.ready && (
@@ -98,9 +115,9 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
             aria-hidden
             className="pointer-events-none absolute rounded-full"
             style={{ top: '36%', width: lu(s.avatar), height: lu(s.avatar), border: `2px solid ${player.color}` }}
-            initial={{ scale: 0.6, opacity: 0.85, y: '-50%' }}
-            animate={{ scale: 2.4, opacity: 0 }}
-            transition={{ duration: 0.85, ease: 'easeOut' }}
+            initial={{ transform: 'translateY(-50%) scale(.9)', opacity: .8 }}
+            animate={{ transform: 'translateY(-50%) scale(1.9)', opacity: 0 }}
+            transition={{ duration: 0.48, ease: [0.23,1,0.32,1] }}
           />
         )}
         {/* Platz-Symbol oben am Ende: 📱 eigenes Handy, 🔁 am Host-Handy.
@@ -130,7 +147,7 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
         )}
 
         {/* Gedimmt werden nur Symbol und Name — der Status darunter ist die eigentliche Nachricht. */}
-        <div className="flex w-full min-w-0 flex-col items-center" style={{ gap: lu(s.pad * 0.5), opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(0.85)' : undefined, transition: 'opacity 400ms ease, filter 400ms ease' }}>
+        <div className="flex w-full min-w-0 flex-col items-center" style={{ gap: lu(s.pad * 0.5), opacity: dim ? 0.45 : 1, transition: 'opacity 200ms ease' }}>
         <div
           className="relative grid shrink-0 place-items-center rounded-full"
           style={{
@@ -141,7 +158,7 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
             // Gaeste am Host-Handy: feiner gestrichelter Ring.
             outline: guest ? `2px dashed ${player.color}aa` : undefined,
             outlineOffset: guest ? lu(0.5) : undefined,
-            transition: 'background 600ms ease, box-shadow 600ms ease',
+            border: `1px solid ${player.color}aa`,
           }}
         >
           <AnimatePresence mode="popLayout" initial={false}>
@@ -178,14 +195,7 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={status.key} variants={pop} initial="initial" animate="animate" exit="exit" className="inline-flex max-w-full items-center" style={{ gap: lu(0.8) }}>
                   {status.key === 'waiting' && (
-                    // Langsamer Puls statt Spinner: wartet, ist aber nicht kaputt.
-                    <motion.span
-                      aria-hidden
-                      className="rounded-full bg-[#fbbf24]"
-                      style={{ width: lu(1), height: lu(1) }}
-                      animate={reduced ? undefined : { opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                    />
+                    <span aria-hidden className="rounded-full bg-[#fbbf24]" style={{ width: lu(1), height: lu(1) }} />
                   )}
                   <Chip color={status.color} size={s.chip}>{status.label}</Chip>
                 </motion.span>
@@ -194,6 +204,7 @@ const TVLobbyPlayerCard = forwardRef<HTMLDivElement, { player: TVLobbyPlayer; si
           </div>
         )}
       </div>
+      </>}
       </motion.div>
     );
   },

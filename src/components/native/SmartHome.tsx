@@ -91,7 +91,7 @@ export function BreakPick({
   const { isPremium, loading } = usePremium();
   const hidden = useHiddenGames();
   const gap = nextBreak(activities, now);
-  if (!gap || gap.minutes > 90 || people < 2 || people > 12 || loading)
+  if (!gap || gap.minutes > 90 || people < 2 || loading)
     return null;
   const [game] = smartPlan({
     people,

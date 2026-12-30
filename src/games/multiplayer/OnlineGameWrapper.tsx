@@ -339,7 +339,7 @@ export default function OnlineGameWrapper({
 
   return (
     // Fill the viewport in the stage colour: no white strip below short game screens.
-    <div className="relative online-game-surface font-sans min-h-[100dvh]" style={{ background: 'var(--stage-bg, #060810)', ...gameStageStyle(gameId) }}>
+    <div className="relative online-game-surface font-sans min-h-[100dvh] bg-[var(--stage-bg,#060810)]" style={gameStageStyle(gameId)}>
       <div className="sticky top-0 z-[90]">
       {/* Connection status bar */}
       <ConnectionStatus

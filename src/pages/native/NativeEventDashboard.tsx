@@ -8,7 +8,7 @@
  */
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { prefetchExpensesV2 } from "@/hooks/expenses";
 import NativeEventGuests from "./NativeEventGuests";
@@ -57,6 +57,7 @@ import { hiddenEventTabs } from "@/lib/app-switches";
 import { eventHeroImage, eventTypeMeta } from "@/lib/event-visuals";
 import appI18n from "@/i18n";
 import { GuestEventWarning } from "@/components/dashboard/GuestEventWarning";
+import { EventGameCard } from "@/components/dashboard/EventGameCard";
 import { supabase } from "@/integrations/supabase/client";
 import { AIAssistantTab } from "@/components/dashboard/AIAssistantTab";
 import { SettingsTab } from "@/components/dashboard/SettingsTab";
@@ -246,7 +247,7 @@ function countdownLabel(days: number | null, t: (key: string, opts?: Record<stri
   return t("nativeDashboard.countdown.inDays", { count: days });
 }
 
-function OverviewTab({ event, participants, activities, onSwitchTab, hiddenTabs }: { event: EventData; participants: Participant[]; activities: ActivityEntry[]; onSwitchTab: (tab: TabId) => void; hiddenTabs: string[] }) {
+function OverviewTab({ event, participants, activities, onSwitchTab, hiddenTabs, canHost }: { event: EventData; participants: Participant[]; activities: ActivityEntry[]; onSwitchTab: (tab: TabId) => void; hiddenTabs: string[]; canHost: boolean }) {
   const { t } = useTranslation();
   const haptics = useHaptics();
   const days = daysUntil(event.event_date);
@@ -311,6 +312,8 @@ function OverviewTab({ event, participants, activities, onSwitchTab, hiddenTabs 
           </div>
         </div>
       </motion.div>
+
+      {canHost && <motion.div variants={staggerItem}><EventGameCard key={event.id} event={event} /></motion.div>}
 
       {/* Quick Stats Row */}
       <motion.div variants={staggerItem} className="grid grid-cols-3 gap-2.5">
@@ -737,6 +740,11 @@ export default function NativeEventDashboard() {
   const { t } = useTranslation();
   const haptics = useHaptics();
   const [activeTab, setActiveTab] = useState<TabId>("uebersicht");
+  const { search, key: visit } = useLocation();
+  const agendaDay = new URLSearchParams(search).get('agenda');
+  useEffect(() => {
+    if (agendaDay && /^\d{4}-\d{2}-\d{2}$/.test(agendaDay)) setActiveTab('zeitplan');
+  }, [visit, agendaDay]);
   // Keep-alive: once a tab has been visited it stays mounted (display:none),
   // so switching back is instant — same pattern as the app's main TabsLayer.
   const visitedTabsRef = useRef<Set<TabId>>(new Set(["uebersicht"]));
@@ -841,11 +849,11 @@ export default function NativeEventDashboard() {
   const renderTabContent = (tabId: TabId) => {
     switch (tabId) {
       case "uebersicht":
-        return event ? <OverviewTab event={event} participants={participants} activities={activities} onSwitchTab={switchTab} hiddenTabs={hiddenTabs} /> : null;
+        return event ? <OverviewTab event={event} canHost={isOrganizer} participants={participants} activities={activities} onSwitchTab={switchTab} hiddenTabs={hiddenTabs} /> : null;
       case "gaeste":
         return <NativeEventGuests eventSlug={slug!} participants={participants} accessCode={event?.access_code} onRefetch={refetch} />;
       case "zeitplan":
-        return <NativeEventSchedule eventSlug={slug!} canManage={isOrganizer} participants={participants} currency={event.currency || "EUR"}
+        return <NativeEventSchedule eventSlug={slug!} eventName={event.name} agendaDay={agendaDay} canManage={isOrganizer} participants={participants} currency={event.currency || "EUR"}
           canRecordExpense={!expensesV2Off && (isOrganizer || permissions.can_add_expenses)} currentParticipantId={currentParticipant?.id} />;
       case "ideenboard":
         return event ? <IdeaBoardTab event={event} /> : null;

@@ -22,6 +22,7 @@ import {
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GradientButton } from "@/components/ui/GradientButton";
 import { ActivityCard } from "./ActivityCard";
+import { ScheduleGames } from "./ScheduleGames";
 import { ActivityForm } from "./ActivityForm";
 import { VisualScheduleCalendar } from "./VisualScheduleCalendar";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,6 +57,7 @@ interface Participant {
   id: string;
   name: string;
   role: string;
+  status?: string;
 }
 
 interface Activity {
@@ -449,6 +451,14 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
           )}
         </div>
       </div>
+
+      {canManage && selectedDate && <ScheduleGames eventId={event.id} eventName={event.name} day={selectedDate}
+        currency={event.currency || 'EUR'} players={participants.filter(p => p.status !== 'declined').length}
+        activities={activities} onSaved={async day => {
+          setSelectedDate(day);
+          setSelectedCategory('all');
+          await fetchActivities();
+        }} />}
 
       {/* Calendar View */}
       {viewMode === 'calendar' && (

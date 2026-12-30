@@ -28,6 +28,18 @@ export interface PartyRecap {
 
 const asPlayer = (row: PartyStanding): RecapPlayer => ({ id: row.id, name: row.name, avatar: row.avatar ?? '🎉', color: row.color });
 
+export function privateRecap(recap: PartyRecap, label: string): PartyRecap {
+  const anonymous = (): RecapPlayer => ({
+    id: '', name: label, color: '#9783ed', avatar: '⭐',
+  });
+  return {
+    ...recap,
+    podium: recap.podium.map(row => ({ ...row, ...anonymous(), name: label + ' ' + row.rank })),
+    games: recap.games.map(game => ({ ...game, winners: game.winners.map(anonymous) })),
+    closestWin: null, mostWins: null,
+  };
+}
+
 export function buildPartyRecap(standings: readonly PartyStanding[], history: readonly GameHistoryEntry[], fallbackDateMs: number): PartyRecap {
   const byId = new Map(standings.map(row => [row.id, asPlayer(row)]));
   const games: RecapGame[] = [];

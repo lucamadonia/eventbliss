@@ -189,7 +189,7 @@ export function OhrwurmSetup({ onStart, haptics, initialPlayers, lockRoster = fa
             onAdd={lockRoster ? () => {} : addPlayer}
             onRemove={lockRoster ? () => {} : removePlayer}
             onRename={lockRoster ? () => {} : renamePlayer}
-            onImportNames={lockRoster ? undefined : importNames}
+            appendImport onImportNames={lockRoster ? undefined : importNames}
             min={lockRoster ? players.length : MIN}
             max={lockRoster ? players.length : MAX}
             accent={OW.primary}
