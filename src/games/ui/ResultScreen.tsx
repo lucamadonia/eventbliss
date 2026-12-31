@@ -9,9 +9,9 @@ import { haptics } from "@/hooks/useHaptics";
 import { useGamePartySession } from "./useGamePartySession";
 import TVPartyPodium from "@/games/tv/components/TVPartyPodium";
 import type { PartyStanding } from "@/games/tv/party-types";
-import { getPlayerColor } from "./PlayerAvatars";
+import { getPlayerColor } from "./player-colors";
 import { rankPlayers } from '../engine/ranking';
-import { getGameTheme } from './GameStage';
+import { getGameTheme } from "./game-theme";
 
 interface ResultPlayer {
   name: string;

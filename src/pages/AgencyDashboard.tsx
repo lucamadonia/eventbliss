@@ -572,7 +572,7 @@ export default function AgencyDashboard() {
                   sidebarCollapsed ? "px-3 py-2.5 justify-center" : "px-3 py-2.5",
                   isActive
                     ? "bg-violet-600/15 text-violet-700 dark:text-violet-300 font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
                 )}
               >
                 {isActive && (
@@ -620,7 +620,7 @@ export default function AgencyDashboard() {
         <div className="hidden lg:block px-3 py-2 border-t border-border">
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer text-xs"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-primary/10 transition-colors cursor-pointer text-xs"
           >
             {sidebarCollapsed ? (
               <PanelLeft className="w-4 h-4" />
@@ -637,7 +637,7 @@ export default function AgencyDashboard() {
         <div className={cn("border-t border-border", sidebarCollapsed ? "p-2" : "p-4")}>
           <button
             className={cn(
-              "flex items-center gap-3 w-full text-left cursor-pointer rounded-xl hover:bg-accent transition-colors",
+              "flex items-center gap-3 w-full text-left cursor-pointer rounded-xl hover:bg-primary/10 transition-colors",
               sidebarCollapsed ? "justify-center p-2" : "p-2"
             )}
             onClick={() => navigate("/")}

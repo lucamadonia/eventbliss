@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { POUR_BEATS, pourDuration, arrivalAt } from "./BrewFX";
+import { POUR_BEATS, pourDuration, arrivalAt } from "./brew-fx-utils";
 
 /**
  * Die Taktzeiten sind die EINZIGE Quelle fuer drei Dinge: den Timer, der den

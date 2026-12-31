@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -74,7 +75,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>("");
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [isModelReady, setIsModelReady] = useState(false);
-  const [vitsModule, setVitsModule] = useState<any>(null);
+  const [vitsModule, setVitsModule] = useState<typeof import("@diffusionstudio/vits-web")>(null);
   
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
@@ -231,7 +232,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
     try {
       const wav = await vitsModule.predict({
         text: textToSpeak,
-        voiceId: selectedVoiceId,
+        voiceId: selectedVoiceId as Parameters<typeof vitsModule.download>[0],
       });
       
       const audioUrl = URL.createObjectURL(wav);
@@ -422,7 +423,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
     synthRef.current.speak(utterance);
   };
 
-  const handlePlay = useCallback(async () => {
+  const handlePlay = useEventCallback(async () => {
     const cleanedText = cleanTextForSpeech(text);
 
     // Voxtral cloud voice - call Mistral API via Supabase
@@ -437,7 +438,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
         setDownloadProgress(0);
 
         try {
-          await vitsModule.download(selectedVoiceId, (progress: { loaded: number; total: number }) => {
+          await vitsModule.download(selectedVoiceId as Parameters<typeof vitsModule.download>[0], (progress: { loaded: number; total: number }) => {
             const percent = Math.round((progress.loaded / progress.total) * 100);
             setDownloadProgress(percent);
           });
@@ -459,7 +460,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
       // Standard voice - use Web Speech API
       playWithWebSpeech(cleanedText);
     }
-  }, [text, isVoxtral, isNeural, isModelReady, vitsModule, selectedVoiceId, isPaused, volume, isMuted, t]);
+  });
 
   const handlePause = () => {
     if (audioRef.current && (isNeural || isVoxtral)) {

@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Senin EventBliss’in",
+    "choose": "Tema seç",
+    "hint": "Renkleri dene. Seçimin yalnızca bu cihazda geçerli olur. İstediğin zaman değiştirebilirsin.",
+    "apply": "Temayı uygula"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "Tüm konuklar",
+      "filterStatus": "Konuk durumuna göre filtrele",
+      "reset": "Filtreleri sıfırla",
+      "showInvited": "Davetlileri gör",
+      "openSchedule": "Programı aç",
+      "reviewExpenses": "Harcamaları gör",
+      "openForm": "Formu aç",
+      "openMessages": "Şablonları gör"
+    },
+    "areas": "Tüm bölümler",
+    "next": "Sıradaki etkinlik",
+    "open": "Etkinliği aç",
+    "actions": "{{name}} için işlemler",
+    "remove": "{{name}} etkinlikten çıkarılsın mı?",
+    "removed": "{{name}} çıkarıldı.",
+    "irreversible": "Bu işlem geri alınamaz.",
+    "copyError": "Kopyalanamadı. Tekrar deneyin.",
+    "more": "Daha fazla göster",
+    "readOnly": "Salt okunur",
+    "guestCount": "Davetli listesi",
+    "unavailable": "Veriler kullanılamıyor",
+    "responses": {
+      "forms": "Form yanıtları",
+      "form": "Form yanıtı",
+      "view": "Yanıtları gör",
+      "reset": "Filtreleri sıfırla",
+      "loadError": "Yanıtlar yüklenemedi.",
+      "now": "Şimdi",
+      "next": "Sıradaki",
+      "addActivity": "Etkinlik ekle",
+      "todayItems": "Günlük program",
+      "noMatch": "Bu filtreyle eşleşen etkinlik yok."
+    },
+    "expenses": {
+      "balance": "Bakiyen",
+      "credit": "{{amount}} alacaksın",
+      "debit": "{{amount}} ödeyeceksin",
+      "settled": "Hesap kapandı",
+      "unavailable": "Bakiye mevcut değil",
+      "transfers": "Açık ödemeler",
+      "entries": "Kayıtlar",
+      "recurring": "Düzenli",
+      "undo": "Geri al",
+      "shake": "Geri yüklemek için cihazı salla.",
+      "history": "Ödeme geçmişi",
+      "limit": "Kendi fikirlerin {{count}} / {{limit}}",
+      "deletePinError": "Fikir silinemedi.",
+      "partial": "Bazı bilgiler yüklenemedi.",
+      "shareFailure": "Harcama kaydedildi. Devam etmeden önce paylaşımı kontrol et.",
+      "includingPlanned": "Planlanan masraflar dahil",
+      "readOnly": "Salt okunur"
+    },
+    "messages": {
+      "copyText": "Metni kopyala",
+      "fallback": "Etkinlik şablonlarına ulaşılamıyor. Standart şablonlar gösteriliyor.",
+      "responses": "Gelen form yanıtları: {{value}}",
+      "visibility": "Herkese açık bölümler",
+      "visibilityHint": "Davetlilerin giriş yapmadan erişim koduyla neleri görebileceğini seç.",
+      "saveFailed": "Kaydedilemedi. Değişikliklerin korunuyor.",
+      "lockHint": "Seçimin tarihi hemen onaylar ve formu kapatır.",
+      "lockFailed": "Tarih onaylanamadı. Lütfen tekrar seç.",
+      "noDates": "Formda henüz tarih önerisi yok.",
+      "localTime": "Cihaz saati",
+      "teamHint": "Ekip ve erişim değişiklikleri hemen uygulanır.",
+      "teamAccess": "Panele erişim",
+      "permissions": "İzinler",
+      "removeTitle": "{{name}} kaldırılsın mı?",
+      "removeHint": "Bu kişi etkinlikten kalıcı olarak kaldırılır.",
+      "readOnly": "Etkinlik ayarlarını sadece organizatörler kaydedebilir.",
+      "visibilityEdit": "Düzenleme için giriş yapmak gerekir."
+    }
+  },
   "evening": {
     "questionsFailed": "Etkinlik oluşturuldu. Sorular kaydedilemedi. Paylaşmadan önce formu kontrol et.",
     "feeling": "Nasıl devam edelim?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "24 saatlik parti bileti",
+    "info": "Grubun için tüm oyunlar ve sınırsız listeler. Satın aldığında başlar, otomatik biter.",
+    "buy": "{{price}} karşılığında al",
+    "active": "{{date}} tarihine kadar geçerli",
+    "pending": "Onay bekleniyor. Tekrar satın alma.",
+    "check": "Durumu kontrol et",
+    "error": "Satın alma onaylanamadı. Mağazayı kontrol et."
+  },
   "agenda": {
+    "remote": "Yeni etkinlikler için de anlık hatırlatma al. Bunun için bu cihaz EventBliss’e kaydedilir.",
     "reminders": "Tüm etkinlikler için hatırlatmalar",
     "info": "Bu cihazda etkinlik günü saat 9'da ve her program öğesinin başında. Daha erken başlarsanız ilk saat geçerlidir. Etkinliğin yerel saati kullanılır.",
     "today": "Etkinliğin bugün!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Favorilere ekle",
     "categories": {
       "jga_games": "Bekarlığa Veda Oyunları",
       "family_games": "Aile Oyunları",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Zarif ve şık"
   },
   "common": {
+    "menu": "Menü",
     "retry": "Tekrar dene",
     "clear": "Temizle",
     "save": "Kaydet",
@@ -2833,6 +2925,7 @@
     "success": "Başarıyla katıldınız!"
   },
   "auth": {
+    "showPassword": "Parolayı göster",
     "login": "Giriş Yap",
     "register": "Kayıt Ol",
     "logout": "Çıkış Yap",
@@ -8535,7 +8628,7 @@
       "subtitle": "Parti Oyunları",
       "title": "Eğlenmeye hazır mısınız?",
       "unlockPremium": "Premium Aç",
-      "unlockPremiumSub": "17 oyunu sınırsız oyna",
+      "unlockPremiumSub": "{{total}} oyunu sınırsız oyna",
       "isUp": "sıra sende! 🎯",
       "categories": {
         "alle": "Tümü",
@@ -8875,60 +8968,55 @@
       "joinButton": "Katıl"
     },
     "onboarding": {
-      "slide1Title": "İlk fikirden son tura kadar",
-      "slide1Subtitle": "EventBliss planlamayı, konukları ve partiyi tek bir uygulamada buluşturur — organizasyonu gerçek bir heyecana dönüştürür.",
-      "slide2Title": "Bitmek bilmeyen grup sohbetlerine son",
-      "slide2Subtitle": "Doğrudan mesajlar, oylamalar ve katılım onayları tek yerde. Herkese neyin uyduğunu anında gör.",
-      "slide3Title": "Doğru profesyoneller elinin altında",
-      "slide3Subtitle": "Yakınındaki mekânları, catering hizmetlerini ve deneyimleri keşfet; tüm talepleri tek yerde tut.",
-      "slide4Title": "Her tutar. Her pay. Çözüldü.",
-      "slide4Subtitle": "EventBliss masrafları şeffafça bölüştürür, açık tutarları gösterir ve ödeme peşinde koşma derdini bitirir.",
       "skip": "Atla",
       "next": "İleri",
-      "getStarted": "İlk etkinliğimi oluştur",
-      "slide5Title": "23 oyun. Birlikte yaşanan tek parti gecesi.",
-      "slide5Subtitle": "Oyun listenizi oluşturun, oyunlar boyunca puan toplayın ve her telefonu bir kumandaya dönüştürün.",
-      "slide6Title": "Televizyonunuz bir yarışma sahnesine dönüşür",
-      "slide6Subtitle": "Rota, skorlar ve büyük anlar siz telefonlarınızdan oynarken TV’de canlı görünür.",
-      "slide7Title": "Sadece planlanmadı. Birlikte yaşandı.",
-      "slide7Subtitle": "İlk oylamadan ödül törenine kadar her şey birbirine bağlı kalır. EventBliss'i özel yapan da budur.",
-      "skipToStart": "Şimdi bir etkinlik oluştur",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "Planlandi",
-          "title": "Lizbon bekarliga veda",
-          "dateValue": "12–14 Eyl.",
-          "location": "Lizbon",
-          "locationLabel": "Yer"
-        },
-        "survey": {
-          "heading": "Anket",
-          "question": "Bu hafta sonu var misin?",
-          "optionYes": "Evet! 🎉",
-          "optionMaybe": "Belki",
-          "optionNo": "Hayir",
-          "respondedCount": "{{total}} kisiden {{count}} yanitladi"
-        },
-        "marketplace": {
-          "catPhoto": "Fotografcilik",
-          "catVenue": "Mekan",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Toplam",
-          "perPersonLabel": "Kisi basi",
-          "settledLabel": "Tum bakiyeler esitlendi",
-          "catTransport": "Ulasim",
-          "catFood": "Yemek",
-          "catFun": "Aktiviteler",
-          "catDrinks": "Icecekler"
-        },
-        "partyMode": {
-          "scoreLabel": "puan"
-        },
-        "podium": {
-          "heading": "Gecenin sonucu"
-        }
+      "demo": "Demo",
+      "tasks": "Görevler",
+      "task": "Terası ayırt",
+      "share": "kişi başı",
+      "browse": "Hizmetlere göz at",
+      "phones": "Kendi telefonlarınız · 1 QR kodu",
+      "shared": "Herkes için tek cihaz",
+      "names": "Özetteki isimler",
+      "plan": {
+        "label": "Planlama",
+        "title": "Terasta doğum günü",
+        "body": "Tarihi seç, görevleri dağıt ve ilkini burada tamamlandı olarak işaretle. Sıra pastada!"
+      },
+      "invite": {
+        "label": "Davet",
+        "title": "Deniz mi dağ mı?",
+        "body": "Konuklarına bir bağlantı gönder. Katılımı onaylayıp oy versinler. Partide çoğunluğun seçimini tahmin edin."
+      },
+      "location": {
+        "label": "Hizmetler",
+        "title": "Nerede kutlayalım?",
+        "body": "Düğün için bir bahçe ya da akşam yemeği için bir şef mi? Seçeneklere göz at ve doğrudan iletişime geç."
+      },
+      "schedule": {
+        "label": "Program",
+        "title": "Yemeğe 12 dakika var",
+        "body": "Boşluğa bir oyun ekle. Etkinlik günü her aktivite başlarken bir hatırlatma alabilirsin."
+      },
+      "costs": {
+        "label": "Masraflar",
+        "title": "Pizzayı kim ödedi?",
+        "body": "Kimin ödeme yaptığını gir, kimin kime ne kadar borcu olduğunu gör. Bir kişi daha eklemeyi dene."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "Bugün ne oynayalım?",
+        "body": "Sekiz kişi ve 30 dakika mı? Nasıl eğlenmek istediğinizi seçin, EventBliss oyun önersin. Listeyi karıştırın!"
+      },
+      "tv": {
+        "label": "Canlı parti",
+        "title": "Telefonun oyun kumandan",
+        "body": "Tek cihazı sırayla kullanın veya kendi telefonlarınızdan oynayın. Tek QR koduyla hesapsız katılın. TV isteğe bağlı."
+      },
+      "finale": {
+        "label": "Final",
+        "title": "Bir gece, tek sıralama",
+        "body": "Art arda oynayın ve toplam puanları görün. Özeti paylaşırken isimlerin görünüp görünmeyeceğine sen karar ver."
       }
     },
     "splash": {

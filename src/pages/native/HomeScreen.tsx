@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppSwitches } from "@/hooks/useAppSwitches";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useMyEvents } from "@/hooks/useMyEvents";
 import { useHaptics } from "@/hooks/useHaptics";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";

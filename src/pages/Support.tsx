@@ -200,7 +200,7 @@ const Support = () => {
 
       {/* Legal links */}
       <section id="legal" className="scroll-mt-24">
-        <h2 className="text-sm uppercase tracking-wider text-muted-foreground/80 font-semibold mb-3">
+        <h2 className="text-sm uppercase tracking-wider text-muted-foreground font-semibold mb-3">
           {t("support.legalLinks.title")}
         </h2>
         <div className="flex flex-wrap gap-2">

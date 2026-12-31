@@ -612,7 +612,7 @@ export default function HenDoCity() {
               {t.badgeLabel(city.region)}
             </Badge>
 
-            <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 leading-tight">
+            <h1 lang={lang} className="hyphens-auto [overflow-wrap:anywhere] text-[clamp(1.75rem,8vw,3rem)] md:text-7xl font-display font-bold mb-6 leading-tight">
               {t.titlePrefix} <AuroraText as="span">{city.name}</AuroraText>
               <span className="block text-2xl md:text-3xl mt-4 text-muted-foreground font-normal">
                 {vibe}

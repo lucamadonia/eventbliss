@@ -63,13 +63,13 @@ export function useMyBookings() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return [];
 
-      const { data, error } = await (supabase.from as any)("marketplace_bookings")
+      const { data, error } = await supabase.from("marketplace_bookings")
         .select("*, marketplace_services(slug), agencies(name, city)")
         .eq("customer_id", user.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
 
-      return (data || []).map((b: any): MarketplaceBooking => ({
+      return (data || []).map((b): MarketplaceBooking => ({
         ...b,
         service_slug: b.marketplace_services?.slug,
         agency_name: b.agencies?.name,
@@ -88,7 +88,7 @@ export function useAgencyBookings(agencyId: string | undefined) {
     queryKey: ["agency-bookings", agencyId],
     enabled: !!agencyId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_bookings")
+      const { data, error } = await supabase.from("marketplace_bookings")
         .select("*")
         .eq("agency_id", agencyId)
         .order("created_at", { ascending: false });
@@ -97,13 +97,13 @@ export function useAgencyBookings(agencyId: string | undefined) {
       if (!data?.length) return [];
 
       // Fetch service titles
-      const serviceIds = [...new Set(data.map((b: any) => b.service_id))];
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const serviceIds = [...new Set(data.map((b) => b.service_id))];
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("service_id, title").in("service_id", serviceIds).eq("locale", "de");
       const titleMap = new Map<string, string>();
       for (const t of translations || []) titleMap.set(t.service_id, t.title);
 
-      return data.map((b: any): MarketplaceBooking => ({
+      return data.map((b): MarketplaceBooking => ({
         ...b,
         service_title: titleMap.get(b.service_id) || "Service",
       }));
@@ -119,7 +119,7 @@ export function useConfirmBooking() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await (supabase.from as any)("marketplace_bookings")
+      const { error } = await supabase.from("marketplace_bookings")
         .update({ status: "confirmed", confirmed_at: new Date().toISOString() })
         .eq("id", bookingId);
       if (error) throw error;
@@ -155,7 +155,7 @@ export function useCancelBooking() {
 
       const newStatus = asAgency ? "cancelled_by_agency" : "cancelled_by_customer";
 
-      const { error } = await (supabase.from as any)("marketplace_bookings")
+      const { error } = await supabase.from("marketplace_bookings")
         .update({
           status: newStatus,
           cancelled_at: new Date().toISOString(),
@@ -171,7 +171,7 @@ export function useCancelBooking() {
       if (reasonCode) {
         try {
           const { data: { user } } = await supabase.auth.getUser();
-          await (supabase.from as any)("marketplace_booking_cancellations").insert({
+          await supabase.from("marketplace_booking_cancellations").insert({
             booking_id: bookingId,
             cancelled_by: asAgency ? "agency" : "customer",
             cancelled_by_user_id: user?.id ?? null,
@@ -202,7 +202,7 @@ export function useEventBookings(eventId: string | undefined) {
     queryKey: ["event-bookings", eventId],
     enabled: !!eventId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_bookings")
+      const { data, error } = await supabase.from("marketplace_bookings")
         .select("*, marketplace_services(slug), agencies(name)")
         .eq("event_id", eventId)
         .order("booking_date", { ascending: true });
@@ -211,13 +211,13 @@ export function useEventBookings(eventId: string | undefined) {
       if (!data?.length) return [];
 
       // Fetch service titles
-      const serviceIds = [...new Set(data.map((b: any) => b.service_id))];
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const serviceIds = [...new Set(data.map((b) => b.service_id))];
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("service_id, title").in("service_id", serviceIds).eq("locale", "de");
       const titleMap = new Map<string, string>();
       for (const t of translations || []) titleMap.set(t.service_id, t.title);
 
-      return data.map((b: any): MarketplaceBooking => ({
+      return data.map((b): MarketplaceBooking => ({
         ...b,
         service_title: titleMap.get(b.service_id) || "Service",
         service_slug: b.marketplace_services?.slug,
@@ -231,7 +231,7 @@ export function useCompleteBooking() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await (supabase.from as any)("marketplace_bookings")
+      const { error } = await supabase.from("marketplace_bookings")
         .update({ status: "completed", completed_at: new Date().toISOString() })
         .eq("id", bookingId);
       if (error) throw error;

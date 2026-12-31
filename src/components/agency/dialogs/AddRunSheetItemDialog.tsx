@@ -106,7 +106,7 @@ export function AddRunSheetItemDialog({ open, onOpenChange, onSave, editingItem 
     if (calculatedDuration > 0 && calculatedDuration !== form.durationMinutes) {
       setForm((prev) => ({ ...prev, durationMinutes: calculatedDuration }));
     }
-  }, [calculatedDuration]);
+  }, [calculatedDuration, form.durationMinutes]);
 
   const handleSave = () => {
     onSave(form);

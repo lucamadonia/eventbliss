@@ -3,7 +3,8 @@ import '../headup/classic-stage.css';
 import { GameStage } from '../ui/GameStage';
 import { removeFromWordPress } from './removal';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
-import { useOnlineActions, useOnlineSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlineSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -15,7 +16,8 @@ import { useSeatHandover } from '../multiplayer/useGuestHandover';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { SetupScreen } from './WordPressSetup';
 import { PlayingScreen } from './WordPressPlaying';
@@ -146,7 +148,7 @@ export default function WordPressGame({ online }: { online?: OnlineGameProps } =
       recordEnd('drueck-das-wort', me?.score ?? 0, !!me && me.score === winner?.score);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, players, recordEnd]);
 
   const handleRestart = useCallback(() => {
     setPhase('setup');

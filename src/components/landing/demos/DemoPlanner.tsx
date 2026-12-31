@@ -19,31 +19,9 @@ const DemoPlanner = () => {
     { date: "17. Aug", label: t("landing.demo.planner.day3") },
   ];
   
-  const activitiesByDay = [
-    // Day 1
-    [
-      { time: "10:00", titleKey: "breakfast", category: "food", icon: Utensils, cost: 15, color: "from-amber-500 to-orange-500" },
-      { time: "12:00", titleKey: "escapeRoom", category: "activity", icon: Gamepad2, cost: 35, color: "from-purple-500 to-violet-500" },
-      { time: "15:00", titleKey: "harborTour", category: "activity", icon: Ship, cost: 25, color: "from-blue-500 to-cyan-500" },
-      { time: "19:00", titleKey: "dinner", category: "food", icon: Utensils, cost: 45, color: "from-amber-500 to-orange-500" },
-      { time: "21:00", titleKey: "barHopping", category: "nightlife", icon: Wine, cost: 50, color: "from-pink-500 to-rose-500" },
-    ],
-    // Day 2
-    [
-      { time: "11:00", titleKey: "brunch", category: "food", icon: Utensils, cost: 25, color: "from-amber-500 to-orange-500" },
-      { time: "14:00", titleKey: "goKart", category: "activity", icon: Gamepad2, cost: 40, color: "from-red-500 to-orange-500" },
-      { time: "18:00", titleKey: "cocktailWorkshop", category: "activity", icon: Wine, cost: 55, color: "from-purple-500 to-pink-500" },
-      { time: "21:00", titleKey: "clubNight", category: "nightlife", icon: Music, cost: 30, color: "from-violet-500 to-purple-500" },
-    ],
-    // Day 3
-    [
-      { time: "10:00", titleKey: "hangoverBreakfast", category: "food", icon: Utensils, cost: 20, color: "from-amber-500 to-orange-500" },
-      { time: "13:00", titleKey: "cityTour", category: "activity", icon: MapPin, cost: 15, color: "from-green-500 to-emerald-500" },
-      { time: "16:00", titleKey: "farewell", category: "transport", icon: PartyPopper, cost: 0, color: "from-primary to-accent" },
-    ],
-  ];
+
   
-  const currentActivities = activitiesByDay[activeDay] || [];
+  const currentActivities = activitiesByDay[activeDay] ?? emptyDay;
   
   // Animate total cost
   useEffect(() => {
@@ -260,3 +238,28 @@ const DemoPlanner = () => {
 };
 
 export { DemoPlanner };
+
+const activitiesByDay = [
+  // Day 1
+  [
+    { time: "10:00", titleKey: "breakfast", category: "food", icon: Utensils, cost: 15, color: "from-amber-500 to-orange-500" },
+    { time: "12:00", titleKey: "escapeRoom", category: "activity", icon: Gamepad2, cost: 35, color: "from-purple-500 to-violet-500" },
+    { time: "15:00", titleKey: "harborTour", category: "activity", icon: Ship, cost: 25, color: "from-blue-500 to-cyan-500" },
+    { time: "19:00", titleKey: "dinner", category: "food", icon: Utensils, cost: 45, color: "from-amber-500 to-orange-500" },
+    { time: "21:00", titleKey: "barHopping", category: "nightlife", icon: Wine, cost: 50, color: "from-pink-500 to-rose-500" },
+  ],
+  // Day 2
+  [
+    { time: "11:00", titleKey: "brunch", category: "food", icon: Utensils, cost: 25, color: "from-amber-500 to-orange-500" },
+    { time: "14:00", titleKey: "goKart", category: "activity", icon: Gamepad2, cost: 40, color: "from-red-500 to-orange-500" },
+    { time: "18:00", titleKey: "cocktailWorkshop", category: "activity", icon: Wine, cost: 55, color: "from-purple-500 to-pink-500" },
+    { time: "21:00", titleKey: "clubNight", category: "nightlife", icon: Music, cost: 30, color: "from-violet-500 to-purple-500" },
+  ],
+  // Day 3
+  [
+    { time: "10:00", titleKey: "hangoverBreakfast", category: "food", icon: Utensils, cost: 20, color: "from-amber-500 to-orange-500" },
+    { time: "13:00", titleKey: "cityTour", category: "activity", icon: MapPin, cost: 15, color: "from-green-500 to-emerald-500" },
+    { time: "16:00", titleKey: "farewell", category: "transport", icon: PartyPopper, cost: 0, color: "from-primary to-accent" },
+  ],
+];
+const emptyDay: typeof activitiesByDay[number] = [];

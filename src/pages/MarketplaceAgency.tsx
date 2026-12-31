@@ -161,7 +161,7 @@ function useAgencyBySlug(slug: string | undefined) {
     queryKey: ["agency-profile", slug],
     enabled: !!slug,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agencies")
+      const { data, error } = await supabase.from("agencies")
         .select("*")
         .eq("slug", slug)
         .single();
@@ -192,7 +192,7 @@ function useAgencyApprovedServices(agencyId: string | undefined) {
     queryKey: ["agency-approved-services", agencyId, preferredLocale],
     enabled: !!agencyId,
     queryFn: async () => {
-      const { data: services, error } = await (supabase.from as any)("marketplace_services")
+      const { data: services, error } = await supabase.from("marketplace_services")
         .select("*")
         .eq("agency_id", agencyId)
         .eq("status", "approved")
@@ -203,9 +203,9 @@ function useAgencyApprovedServices(agencyId: string | undefined) {
       if (!services || services.length === 0) return [];
 
       // Fetch translations: preferred locale + de + en fallback chain
-      const ids = services.map((s: any) => s.id);
+      const ids = services.map((s) => s.id);
       const localeSet = Array.from(new Set([preferredLocale, "de", "en"]));
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("*")
         .in("service_id", ids)
         .in("locale", localeSet);
@@ -217,7 +217,7 @@ function useAgencyApprovedServices(agencyId: string | undefined) {
         if (loc === "en") return 1;
         return 0;
       };
-      const txMap = new Map<string, any>();
+      const txMap = new Map<string, (typeof translations)[number]>();
       for (const tx of translations || []) {
         const existing = txMap.get(tx.service_id);
         if (!existing || priority(tx.locale) > priority(existing.locale)) {
@@ -225,7 +225,7 @@ function useAgencyApprovedServices(agencyId: string | undefined) {
         }
       }
 
-      return services.map((s: any) => {
+      return services.map((s) => {
         const tx = txMap.get(s.id);
         return {
           id: s.id,
@@ -293,7 +293,7 @@ export default function MarketplaceAgency() {
   );
 
   // Reviews: empty for now (no reviews table yet)
-  const reviews: any[] = [];
+  const reviews: { name:string; date:string; rating:number; service:string; comment:string }[] = [];
 
   if (agencyLoading) return <LoadingSkeleton />;
 
@@ -336,10 +336,10 @@ export default function MarketplaceAgency() {
   const createdYear = new Date(agency.created_at).getFullYear();
 
   // Compute aggregate stats from services
-  const totalBookings = services.reduce((sum: number, s: any) => sum + (s.booking_count || 0), 0);
+  const totalBookings = services.reduce((sum: number, s) => sum + (s.booking_count || 0), 0);
   const avgRating =
     services.length > 0
-      ? services.reduce((sum: number, s: any) => sum + (s.avg_rating || 0), 0) / services.length
+      ? services.reduce((sum: number, s) => sum + (s.avg_rating || 0), 0) / services.length
       : 0;
 
   return (
@@ -523,7 +523,7 @@ export default function MarketplaceAgency() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {services.map((svc: any, i: number) => (
+              {services.map((svc, i: number) => (
                 <motion.button
                   key={svc.slug}
                   onClick={() => navigate(`/marketplace/service/${svc.slug}`)}
@@ -616,7 +616,7 @@ export default function MarketplaceAgency() {
             </div>
           ) : (
             <div className="space-y-4">
-              {reviews.map((review: any, i: number) => (
+              {reviews.map((review, i: number) => (
                 <motion.div
                   key={i}
                   className="p-4 border"

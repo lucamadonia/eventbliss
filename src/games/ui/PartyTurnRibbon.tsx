@@ -1,3 +1,4 @@
+import { useSeatAvatar } from "./useSeatAvatar";
 /**
  * PartyTurnRibbon — „Wer ist dran?“ als Buehne oben am Handy (Design §9.1/9.2).
  *
@@ -20,15 +21,9 @@ import { SeatAvatar } from "@/components/native/party/PartySheet";
 import { resolveSeatAvatar } from "./seat-avatar-resolve";
 import { useControllerParty } from "../party/controller-session";
 
-export { resolveSeatAvatar };
+
 
 export type TurnRibbonKind = "me" | "pass" | "other";
-
-/** Hook form: resolves against the live controller-party roster. */
-export function useSeatAvatar(): (avatar: string | undefined, id: string) => string {
-  const members = useControllerParty().data?.members ?? [];
-  return (avatar, id) => resolveSeatAvatar(avatar, id, members);
-}
 
 export interface TurnRibbonPlayer {
   id: string;

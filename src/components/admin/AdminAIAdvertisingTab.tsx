@@ -233,7 +233,7 @@ export default function AdminAIAdvertisingTab() {
                   cx="50%"
                   cy="50%"
                   outerRadius={80}
-                  label={(entry: any) => entry.request_type}
+                  label={(entry) => entry.request_type}
                 >
                   {requestBreakdown.data.map((_, i) => (
                     <Cell key={i} fill={REQUEST_TYPE_COLORS[i % REQUEST_TYPE_COLORS.length]} />
@@ -261,7 +261,7 @@ export default function AdminAIAdvertisingTab() {
                 <YAxis stroke="rgba(255,255,255,0.5)" fontSize={11} unit="%" />
                 <Tooltip
                   contentStyle={{ background: "#1a0b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8 }}
-                  formatter={(v: any) => `${v}%`}
+                  formatter={(v) => `${v}%`}
                 />
                 <Bar dataKey="ctrPct" fill="#06b6d4" />
               </BarChart>
@@ -279,7 +279,7 @@ export default function AdminAIAdvertisingTab() {
           {t("admin.aiAds.sections.recentEvents", "Jüngste Ereignisse")}
         </h3>
         <div className="space-y-1.5 max-h-96 overflow-y-auto">
-          {(recentEvents.data || []).map((e: any) => (
+          {(recentEvents.data || []).map((e) => (
             <div
               key={e.id}
               className="flex items-center gap-2 p-2 rounded-lg hover:bg-white/5 text-xs transition-colors"

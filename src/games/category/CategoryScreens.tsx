@@ -8,7 +8,8 @@ import { useDrinkingMode } from '@/hooks/useDrinkingMode';
 import { haptics } from '@/hooks/useHaptics';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
 import { VERBAL, secondsLeft, type CategoryPlayer, type GameMode, type RoundResult, type SaidWord, type WordVerdict } from './category-rules';
-import { CategoryAvatar, CategoryCard, Label, Panel, SeatRow, TurnHero, WordCloud, colorOf } from './CategoryStage';
+import { CategoryAvatar, CategoryCard, Label, Panel, SeatRow, TurnHero, WordCloud } from "./CategoryStage";
+import { colorOf } from "./category-colors";
 
 const primaryButton = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#f2bc66] px-6 text-base font-extrabold text-[#101513] transition active:scale-[0.97] disabled:opacity-35';
 const secondaryButton = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-[#16101f] px-5 text-[0.95rem] font-semibold text-white/85 transition active:scale-[0.97] disabled:opacity-35';

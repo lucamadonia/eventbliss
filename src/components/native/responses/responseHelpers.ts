@@ -40,11 +40,28 @@ export interface ResponseRow {
 
 export type AttendanceFilter = "alle" | "yes" | "maybe" | "no";
 
+// Count submissions, never compare them to invitations or account memberships.
+export function attendanceTotals(rows: { attendance: string }[]) {
+  const counts = { yes: 0, maybe: 0, no: 0 };
+  for (const { attendance } of rows) {
+    if (attendance === "yes" || attendance === "maybe" || attendance === "no") counts[attendance]++;
+  }
+  return counts;
+}
+
+export function filterResponses<T extends Pick<ResponseRow, "attendance" | "participant"> & { de_city?: string | null }>(
+  rows: T[], filter: AttendanceFilter, search: string, locale: string,
+) {
+  const query = search.trim().toLocaleLowerCase(locale);
+  return rows.filter(row => (filter === "alle" || row.attendance === filter)
+    && (!query || row.participant.toLocaleLowerCase(locale).includes(query)
+      || row.de_city?.toLocaleLowerCase(locale).includes(query)));
+}
+
 export interface CategoryDef {
   key: keyof ResponseRow;
   i18nKey: string;
   icon: typeof MapPin;
-  gradient: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────
@@ -53,51 +70,34 @@ export const ATTENDANCE_CONFIG = {
   yes: {
     icon: CheckCircle,
     i18nKey: "confirmed",
-    dot: "bg-emerald-500",
-    text: "text-emerald-400",
+    text: "text-emerald-900 dark:text-emerald-200",
     bg: "bg-emerald-500/15",
     border: "border-emerald-500/30",
-    gradient: "from-emerald-500 to-teal-600",
   },
   maybe: {
     icon: HelpCircle,
     i18nKey: "maybe",
-    dot: "bg-amber-500",
-    text: "text-amber-400",
+    text: "text-amber-900 dark:text-amber-200",
     bg: "bg-amber-500/15",
     border: "border-amber-500/30",
-    gradient: "from-amber-500 to-orange-600",
   },
   no: {
     icon: XCircle,
     i18nKey: "declined",
-    dot: "bg-red-500",
-    text: "text-red-400",
+    text: "text-red-900 dark:text-red-200",
     bg: "bg-red-500/15",
     border: "border-red-500/30",
-    gradient: "from-red-500 to-rose-600",
   },
 } as const;
 
-export const AVATAR_COLORS = [
-  "from-violet-500 to-purple-600",
-  "from-cyan-500 to-blue-600",
-  "from-pink-500 to-rose-600",
-  "from-amber-500 to-orange-600",
-  "from-emerald-500 to-teal-600",
-  "from-indigo-500 to-violet-600",
-  "from-fuchsia-500 to-pink-600",
-  "from-sky-500 to-cyan-600",
-];
-
 export const CATEGORIES: CategoryDef[] = [
-  { key: "attendance",    i18nKey: "attendance",    icon: CheckCircle,  gradient: "from-emerald-500 to-teal-600" },
-  { key: "budget",        i18nKey: "budget",        icon: DollarSign,   gradient: "from-amber-500 to-orange-600" },
-  { key: "destination",   i18nKey: "destination",   icon: MapPin,       gradient: "from-cyan-500 to-blue-600" },
-  { key: "duration_pref", i18nKey: "duration_pref", icon: CalendarDays, gradient: "from-violet-500 to-purple-600" },
-  { key: "travel_pref",   i18nKey: "travel_pref",   icon: Car,          gradient: "from-pink-500 to-rose-600" },
-  { key: "fitness_level", i18nKey: "fitness_level",  icon: Dumbbell,     gradient: "from-indigo-500 to-violet-600" },
-  { key: "alcohol",       i18nKey: "alcohol",        icon: Wine,         gradient: "from-fuchsia-500 to-pink-600" },
+  { key: "attendance",    i18nKey: "attendance",    icon: CheckCircle },
+  { key: "budget",        i18nKey: "budget",        icon: DollarSign },
+  { key: "destination",   i18nKey: "destination",   icon: MapPin },
+  { key: "duration_pref", i18nKey: "duration_pref", icon: CalendarDays },
+  { key: "travel_pref",   i18nKey: "travel_pref",   icon: Car },
+  { key: "fitness_level", i18nKey: "fitness_level", icon: Dumbbell },
+  { key: "alcohol",       i18nKey: "alcohol",       icon: Wine },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────
@@ -233,12 +233,4 @@ export function countValues(arr: string[]): Record<string, number> {
     if (key) counts[key] = (counts[key] || 0) + 1;
   });
   return counts;
-}
-
-export function getAvatarColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }

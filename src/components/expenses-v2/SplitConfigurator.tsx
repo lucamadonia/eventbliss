@@ -315,7 +315,7 @@ export function SplitConfigurator({
                 >
                   {(p.name ?? "?").slice(0, 1).toUpperCase()}
                   {!isExcluded && (
-                    <Check className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 text-white rounded-full p-0.5" />
+                    <Check className="absolute -bottom-1 -right-1 w-4 h-4 bg-success text-success-foreground rounded-full p-0.5" />
                   )}
                 </button>
               );

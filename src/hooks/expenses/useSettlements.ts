@@ -16,7 +16,7 @@ export function useBalances(eventId: string | undefined) {
     enabled: !!eventId,
     queryFn: async (): Promise<ParticipantBalance[]> => {
       if (!eventId) return [];
-      const { data, error } = await (supabase.from as any)("expense_balance_view")
+      const { data, error } = await supabase.from("expense_balance_view")
         .select("*")
         .eq("event_id", eventId);
       if (error) throw error;
@@ -33,7 +33,7 @@ export function useSimplifiedDebts(eventId: string | undefined) {
     enabled: !!eventId,
     queryFn: async (): Promise<SimplifiedDebt[]> => {
       if (!eventId) return [];
-      const { data, error } = await (supabase.rpc as any)("simplified_debts", {
+      const { data, error } = await supabase.rpc("simplified_debts", {
         p_event_id: eventId,
       });
       if (error) throw error;
@@ -52,7 +52,7 @@ export function useSettlements(eventId: string | undefined) {
     enabled: !!eventId,
     queryFn: async (): Promise<ExpenseSettlement[]> => {
       if (!eventId) return [];
-      const { data, error } = await (supabase.from as any)("expense_settlements")
+      const { data, error } = await supabase.from("expense_settlements")
         .select("*")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false });
@@ -74,7 +74,7 @@ export function useSettleDebt() {
 
       // Insert with payer-side confirmation timestamp. Payee confirms in a
       // follow-up action (or auto-confirms if they are the initiator).
-      const { data, error } = await (supabase.from as any)("expense_settlements")
+      const { data, error } = await supabase.from("expense_settlements")
         .insert({
           event_id: input.eventId,
           from_participant_id: input.fromParticipantId,
@@ -108,7 +108,7 @@ export function useConfirmSettlementByPayee(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ settlementId }: { settlementId: string }) => {
-      const { error } = await (supabase.from as any)("expense_settlements")
+      const { error } = await supabase.from("expense_settlements")
         .update({ confirmed_by_payee_at: new Date().toISOString() })
         .eq("id", settlementId);
       if (error) throw error;

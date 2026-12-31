@@ -190,17 +190,17 @@ function cleanDestinationLabel(raw: string | undefined | null): string | null {
 }
 
 const markdownComponents = {
-  h1: ({ children }: any) => <h3 className="text-lg font-black text-foreground mt-4 mb-2">{children}</h3>,
-  h2: ({ children }: any) => <h3 className="text-base font-bold text-foreground mt-4 mb-2">{children}</h3>,
-  h3: ({ children }: any) => <h4 className="text-sm font-bold text-foreground mt-3 mb-1.5">{children}</h4>,
-  strong: ({ children }: any) => <strong className="text-foreground font-bold">{children}</strong>,
-  ul: ({ children }: any) => <ul className="space-y-1.5 my-2 pl-5 list-disc marker:text-primary/70">{children}</ul>,
-  ol: ({ children }: any) => <ol className="space-y-1.5 my-2 pl-5 list-decimal marker:text-primary/70">{children}</ol>,
-  li: ({ children }: any) => <li className="text-muted-foreground/95 leading-relaxed">{children}</li>,
-  p:  ({ children }: any) => <p className="text-muted-foreground/95 mb-2.5 leading-relaxed">{children}</p>,
+  h1: ({ children }: { children?: React.ReactNode }) => <h3 className="text-lg font-black text-foreground mt-4 mb-2">{children}</h3>,
+  h2: ({ children }: { children?: React.ReactNode }) => <h3 className="text-base font-bold text-foreground mt-4 mb-2">{children}</h3>,
+  h3: ({ children }: { children?: React.ReactNode }) => <h4 className="text-sm font-bold text-foreground mt-3 mb-1.5">{children}</h4>,
+  strong: ({ children }: { children?: React.ReactNode }) => <strong className="text-foreground font-bold">{children}</strong>,
+  ul: ({ children }: { children?: React.ReactNode }) => <ul className="space-y-1.5 my-2 pl-5 list-disc marker:text-primary/70">{children}</ul>,
+  ol: ({ children }: { children?: React.ReactNode }) => <ol className="space-y-1.5 my-2 pl-5 list-decimal marker:text-primary/70">{children}</ol>,
+  li: ({ children }: { children?: React.ReactNode }) => <li className="text-muted-foreground/95 leading-relaxed">{children}</li>,
+  p:  ({ children }: { children?: React.ReactNode }) => <p className="text-muted-foreground/95 mb-2.5 leading-relaxed">{children}</p>,
   hr: () => <hr className="my-4 border-border/40" />,
-  blockquote: ({ children }: any) => <blockquote className="border-l-4 border-primary/50 pl-4 my-3 italic text-muted-foreground/80">{children}</blockquote>,
-  code: ({ children }: any) => <code className="px-1.5 py-0.5 rounded bg-muted/50 text-primary font-mono text-xs">{children}</code>,
+  blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote className="border-l-4 border-primary/50 pl-4 my-3 italic text-muted-foreground/80">{children}</blockquote>,
+  code: ({ children }: { children?: React.ReactNode }) => <code className="px-1.5 py-0.5 rounded bg-muted/50 text-primary font-mono text-xs">{children}</code>,
 };
 
 // ---------------------------------------------------------------------------

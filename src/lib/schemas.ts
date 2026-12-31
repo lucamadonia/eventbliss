@@ -13,37 +13,37 @@ const activityValues = ACTIVITY_OPTIONS.map(a => a.value) as unknown as [string,
 export const responseSchema = z.object({
   // Pflichtfelder
   participant: z.enum(participantValues, {
-    required_error: "Bitte wähle deinen Namen aus",
+    error: "Bitte wähle deinen Namen aus",
   }),
   
   attendance: z.enum(["yes", "maybe", "no"], {
-    required_error: "Bitte gib an, ob du dabei sein kannst",
+    error: "Bitte gib an, ob du dabei sein kannst",
   }),
   
   duration_pref: z.enum(["day", "weekend", "either"], {
-    required_error: "Bitte wähle deine bevorzugte Dauer",
+    error: "Bitte wähle deine bevorzugte Dauer",
   }),
   
   date_blocks: z.array(z.enum(dateBlockKeys))
     .min(1, "Bitte wähle mindestens einen Terminblock aus"),
   
   budget: z.enum(["80-150", "150-250", "250-400", "400+"], {
-    required_error: "Bitte wähle dein Budget",
+    error: "Bitte wähle dein Budget",
   }),
   
   destination: z.enum(["de_city", "barcelona", "lisbon", "either"], {
-    required_error: "Bitte wähle eine Destination",
+    error: "Bitte wähle eine Destination",
   }),
   
   travel_pref: z.enum(["daytrip", "one_night", "two_nights", "either"], {
-    required_error: "Bitte wähle deine Reisebereitschaft",
+    error: "Bitte wähle deine Reisebereitschaft",
   }),
   
   preferences: z.array(z.enum(activityValues))
     .min(1, "Bitte wähle mindestens eine Aktivität"),
   
   fitness_level: z.enum(["chill", "normal", "sporty"], {
-    required_error: "Bitte wähle dein Fitness-Level",
+    error: "Bitte wähle dein Fitness-Level",
   }),
   
   group_code: z.string()
@@ -106,7 +106,7 @@ export const dynamicResponseSchema = z.object({
   de_city: z.string().max(100, "Maximal 100 Zeichen").optional(),
 });
 
-export type DynamicResponseFormData = z.infer<typeof dynamicResponseSchema>;
+export type DynamicResponseFormData = z.infer<ReturnType<typeof makeDynamicResponseSchema>>;
 
 /**
  * The translate function the schema needs, kept to the minimum shape so this

@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { tvPanel, tvType } from '../../tv-tokens';
 import { riseIn, staggerChildren } from '../../cinema/scene';
-import { OW } from './OhrwurmHero';
+import { OW } from "./ohrwurm-hero-utils";
 
 /**
  * Timeline der aktiven Person (neueste Jahre oben). Ab sieben Karten wird sie

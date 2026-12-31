@@ -4,7 +4,7 @@ import { CalendarPlus, Check, Clock, Gamepad2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { PartySheet } from '@/components/native/party/PartySheet';
 import { useHiddenGames } from '@/hooks/useHiddenGames';
-import { usePremium } from '@/hooks/usePremium';
+import { usePartyAccess } from '@/hooks/usePartyAccess';
 import { supabase } from '@/integrations/supabase/client';
 import { visibleGames } from '@/lib/app-switches';
 import { useBackGuard } from '@/lib/back-guard';
@@ -25,7 +25,7 @@ interface Props {
 export function ScheduleGames({eventId,eventName,currency,day,activities,players,onSaved}: Props) {
   const { t, i18n } = useTranslation();
   const hidden = useHiddenGames();
-  const { isPremium, loading } = usePremium();
+  const { isPremium, loading } = usePartyAccess();
   const games = visibleGames(playableGames, hidden);
   const [open,setOpen] = useState(false);
   const [date,setDate] = useState(day);
@@ -109,7 +109,7 @@ export function ScheduleGames({eventId,eventName,currency,day,activities,players
       footer={<div className="space-y-2">
         {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
         <button type="button" data-testid="schedule-save" disabled={busy || loading || !chosen} onClick={() => void save()}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#d6b7ff] p-3 text-sm font-bold text-[#200d3b] disabled:opacity-50">
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[hsl(var(--on-dark))] p-3 text-sm font-bold text-[hsl(var(--on-light))] disabled:opacity-50">
           <CalendarPlus size={18}/>{t('agenda.save')}{chosen && start != null && ' · ' + time + '–' + timeLabel(start+chosen.duration)}
         </button>
       </div>}>
@@ -128,18 +128,18 @@ export function ScheduleGames({eventId,eventName,currency,day,activities,players
         {validDay && <div className="flex flex-wrap gap-2">
           {gapsFor(date,group).map(gap => <button type="button" key={gap.start} data-testid={'gap-'+gap.start}
             onClick={()=>{setTime(timeLabel(gap.start));resetPick();}} aria-pressed={start===gap.start}
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3 text-sm aria-pressed:border-[#99fbee] aria-pressed:text-[#99fbee]">
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3 text-sm aria-pressed:border-[hsl(var(--on-dark))] aria-pressed:text-[hsl(var(--on-dark))]">
             <Clock size={15}/>{timeLabel(gap.start)}–{timeLabel(gap.end)} · {gap.end-gap.start} min
           </button>)}
         </div>}
         {!choices.length && !loading && <p role="status" className="rounded-xl bg-white/5 p-3 text-sm text-white/80">{t('agenda.none')}</p>}
         {choices.map(({game,duration}) => <button type="button" key={game.id} aria-pressed={pick===game.id}
           data-testid={'schedule-pick-'+game.id} onClick={()=>{setPick(game.id);setError('');}}
-          className="flex w-full items-center gap-3 rounded-2xl border border-white/10 p-2 text-start aria-pressed:border-[#d6b7ff] aria-pressed:bg-[#d6b7ff]/10">
+          className="flex w-full items-center gap-3 rounded-2xl border border-white/10 p-2 text-start aria-pressed:border-[hsl(var(--on-dark))] aria-pressed:bg-white/10">
           <img alt="" src={game.image} className="h-14 w-12 rounded-lg object-cover" loading="lazy" />
           <span className="flex-1"><strong className="block text-sm">{t(game.nameKey)}</strong>
             <span className="text-xs text-white/70">≈ {duration} min · {game.minPlayers}–{game.maxPlayers} {t('eventGame.players')}</span></span>
-          {pick===game.id && <Check size={18} className="text-[#99fbee]"/>}
+          {pick===game.id && <Check size={18} className="text-[hsl(var(--on-dark))]"/>}
         </button>)}
       </div>
     </PartySheet>

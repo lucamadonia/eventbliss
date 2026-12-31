@@ -16,7 +16,8 @@ import { GameEndOverlay } from '../social/GameEndOverlay';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { usePhaseGate } from '../party/usePhaseGate';
 import { generateTask, useBombTimer, useTickSound } from './bomb-clock';
@@ -372,7 +373,7 @@ export default function BombGame({ online }: { online?: OnlineGameProps }) {
       recordEnd('bomb', Math.max(0, bestScore), !!me && me.penalties === winner?.penalties);
     }
     if (state.phase === 'setup') recordedRef.current = false;
-  }, [state.phase]);
+  }, [online, recordEnd, state.phase, state.players, state.totalRounds]);
 
   const handleExplosionNext = () => {
     if (online && !online.isHost) return;

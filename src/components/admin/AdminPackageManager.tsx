@@ -108,14 +108,14 @@ export default function AdminPackageManager() {
   const { data: plans = [], isLoading } = useQuery({
     queryKey: ["admin-plan-configs"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_plan_configs")
+      const { data, error } = await supabase.from("marketplace_plan_configs")
         .select("*")
         .order("price_cents", { ascending: true });
       if (error) throw error;
-      return (data || []).map((p: any) => ({
+      return (data || []).map((p) => ({
         ...p,
         features: p.features || [],
-        is_custom: p.is_custom || false,
+        is_custom: !["starter", "professional", "enterprise"].includes(p.tier),
       })) as PlanConfig[];
     },
   });
@@ -124,13 +124,13 @@ export default function AdminPackageManager() {
   const { data: agenciesOnTiers = [] } = useQuery({
     queryKey: ["admin-agencies-on-tiers"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_marketplace_subscriptions")
+      const { data, error } = await supabase.from("agency_marketplace_subscriptions")
         .select("agency_id, tier");
       if (error) throw error;
 
       const enriched: AgencyOnTier[] = await Promise.all(
-        (data || []).map(async (sub: any) => {
-          const { data: agency } = await (supabase.from as any)("agencies")
+        (data || []).map(async (sub) => {
+          const { data: agency } = await supabase.from("agencies")
             .select("name")
             .eq("id", sub.agency_id)
             .maybeSingle();
@@ -149,7 +149,7 @@ export default function AdminPackageManager() {
   const { data: allAgencies = [] } = useQuery({
     queryKey: ["admin-all-agencies-list"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agencies")
+      const { data, error } = await supabase.from("agencies")
         .select("id, name")
         .order("name");
       if (error) throw error;
@@ -161,7 +161,7 @@ export default function AdminPackageManager() {
   const updatePlanMutation = useMutation({
     mutationFn: async (plan: PlanConfig) => {
       const { id, ...rest } = plan;
-      const { error } = await (supabase.from as any)("marketplace_plan_configs")
+      const { error } = await supabase.from("marketplace_plan_configs")
         .update(rest)
         .eq("id", id);
       if (error) throw error;
@@ -176,7 +176,7 @@ export default function AdminPackageManager() {
 
   const createPlanMutation = useMutation({
     mutationFn: async (plan: Omit<PlanConfig, "id">) => {
-      const { error } = await (supabase.from as any)("marketplace_plan_configs")
+      const { error } = await supabase.from("marketplace_plan_configs")
         .insert(plan);
       if (error) throw error;
     },
@@ -186,12 +186,12 @@ export default function AdminPackageManager() {
       setCreateOpen(false);
       setNewPlan(emptyPlan);
     },
-    onError: (err: any) => toast.error(`Fehler: ${err.message}`),
+    onError: (err) => toast.error(`Fehler: ${err.message}`),
   });
 
   const assignTierMutation = useMutation({
     mutationFn: async ({ agencyId, tier }: { agencyId: string; tier: string }) => {
-      const { error } = await (supabase.from as any)("agency_marketplace_subscriptions")
+      const { error } = await supabase.from("agency_marketplace_subscriptions")
         .upsert({ agency_id: agencyId, tier }, { onConflict: "agency_id" });
       if (error) throw error;
     },

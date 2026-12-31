@@ -1,3 +1,4 @@
+import { diffMove } from "./local-evening-roster-utils";
 import { useState } from 'react';
 import { Reorder, useDragControls, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowUp, GripVertical, Pencil, UserMinus, UserPlus } from 'lucide-react';
@@ -18,16 +19,6 @@ interface Props {
   onUpdate: (id: string, profile: PlayerProfile) => void;
   onRemove: (id: string) => void;
   onMove: (from: number, to: number) => void;
-}
-
-/** The single move that turns `before` into `after` (a drag step), or null. */
-export function diffMove(before: readonly string[], after: readonly string[]): [number, number] | null {
-  const first = before.findIndex((id, i) => id !== after[i]);
-  if (first < 0 || before.length !== after.length) return null;
-  // Moved down: the item at `first` reappears later; moved up: a later item now sits at `first`.
-  const movedDown = after[first] === before[first + 1];
-  const id = movedDown ? before[first] : after[first];
-  return [before.indexOf(id), after.indexOf(id)];
 }
 
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ff5ff]';

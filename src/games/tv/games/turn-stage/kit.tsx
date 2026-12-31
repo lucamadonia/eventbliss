@@ -1,3 +1,4 @@
+import { alpha } from "./kit-utils";
 /**
  * Gemeinsame Buehnenteile der Zug-Spiele auf dem Fernseher (Schnellzeichner,
  * Ohne Worte, Wer bin ich, Wahrheit oder Pflicht, Geschichten): Kopfzeile mit
@@ -12,22 +13,6 @@ import { lu } from '../../components/tv-lobby-scale';
 import { tvPanel } from '../../tv-tokens';
 
 export const TS = { text: '#f1f3fc', dim: '#a8abb3', bg: '#060810', panel: '#0d0915', raised: '#16101f', good: '#10b981', bad: '#ef4444', warn: '#f59e0b', gold: '#FFD23F', accent: '#df8eff', cyan: '#8ff5ff', pink: '#ff6b98' } as const;
-
-/**
- * Nur echte Emoji sind Spieler-Symbole. Manche Bruecken schicken als Rueckfall
- * den Anfangsbuchstaben — dann lieber das Emoji aus der Teilnehmerliste.
- */
-export function emojiOnly(avatar: unknown): string | undefined {
-  return typeof avatar === 'string' && /\p{Extended_Pictographic}/u.test(avatar) ? avatar : undefined;
-}
-
-/** Hex-Farbe oder Rueckfall (Glow/Verlaeufe rechnen mit #rrggbb). */
-export function hexOr(color: unknown, fallback: string): string {
-  return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
-}
-
-/** Alpha-Suffix fuer #rrggbb. */
-export const alpha = (a: number) => Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
 
 export function PhasePill({ label, color }: { label: string; color: string }) {
   const reduced = !!useReducedMotion();
@@ -68,7 +53,7 @@ export function Wash({ color, strength = 0.1, at = '50% 50%' }: { color: string;
   );
 }
 
-export const timerColor = (ratio: number) => (ratio > 0.5 ? TS.good : ratio > 0.2 ? TS.warn : TS.bad);
+const timerColor = (ratio: number) => (ratio > 0.5 ? TS.good : ratio > 0.2 ? TS.warn : TS.bad);
 
 /**
  * Zeit-Ring in `lu`-Groesse. Der Ring laeuft per strokeDashoffset, die Zahl

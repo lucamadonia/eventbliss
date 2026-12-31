@@ -11,6 +11,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "next-themes";
+import { currentDesign } from "@/lib/app-designs";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis,
   Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid,
@@ -57,7 +58,7 @@ const STATUS = { good: "#0ca30c", warning: "#fab219", critical: "#d03b3b" };
 
 function useChartTheme() {
   const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const dark = currentDesign(resolvedTheme).dark === true;
   return {
     dark,
     mode: (dark ? "dark" : "light") as "light" | "dark",

@@ -57,7 +57,7 @@ export default function AkquisePipelineKanban({ onOpenAgency }: Props) {
   const { data: allAgencies = [] } = useQuery({
     queryKey: ["agency-directory-kanban"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .select("id, name, city, country, outreach_status, priority, last_outreach_at")
         .order("updated_at", { ascending: false })
         .limit(200);

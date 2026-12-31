@@ -47,7 +47,7 @@ export function ShareClientLinkDialog({ eventId, agencyId, trigger }: ShareClien
     setGenerating(true);
     try {
       const { data, error } = await (supabase
-        .from("client_access_tokens" as any)
+        .from("client_access_tokens")
         .insert({
           event_id: eventId,
           agency_id: agencyId,
@@ -56,13 +56,13 @@ export function ShareClientLinkDialog({ eventId, agencyId, trigger }: ShareClien
           permissions,
           expires_at: expiresAt || null,
           is_active: true,
-        } as any)
+        })
         .select("token")
-        .single() as any);
+        .single());
 
       if (error) throw error;
 
-      const token = (data as any)?.token;
+      const token = (data)?.token;
       const link = `${getBaseUrl()}/client/${token}`;
       setGeneratedLink(link);
     } catch (err) {

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { toast } from "sonner";
 
 export interface AffiliateStats {
@@ -93,7 +93,7 @@ export function useAffiliateCommissions(affiliateId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("affiliate_commissions")
-        .select("*")
+        .select("*,voucher:vouchers(code)")
         .eq("affiliate_id", affiliateId!)
         .order("created_at", { ascending: false });
       
@@ -228,11 +228,11 @@ export function useUpdatePayoutStatus() {
       processed_by 
     }: { 
       id: string; 
-      status: string;
+      status: import("@/integrations/supabase/types").Tables<"affiliate_payouts">["status"];
       payout_reference?: string;
       processed_by?: string;
     }) => {
-      const updateData: any = { 
+      const updateData: import("@/integrations/supabase/types").TablesUpdate<"affiliate_payouts"> = {
         status,
         ...(payout_reference && { payout_reference }),
         ...(processed_by && { processed_by }),
@@ -329,7 +329,7 @@ export function useUpdateAffiliate() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; [key: string]: any }) => {
+    mutationFn: async ({ id, ...data }: { id: string } & import("@/integrations/supabase/types").TablesUpdate<"affiliates">) => {
       const { error } = await supabase
         .from("affiliates")
         .update(data)
@@ -362,7 +362,7 @@ export function useAssignVoucherToAffiliate() {
       custom_commission_type?: "percentage" | "fixed";
       custom_commission_rate?: number;
     }) => {
-      const insertData: any = {
+      const insertData: import("@/integrations/supabase/types").TablesInsert<"affiliate_vouchers"> = {
         affiliate_id,
         voucher_id,
       };

@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from 'react';
-import { usePremium } from '@/hooks/usePremium';
+import { usePartyAccess } from '@/hooks/usePartyAccess';
 import { GAME_TIERS, getFreePlaysUsed, recordFreePlay, type GameTier } from './gameConfig';
 
 export interface PremiumGateResult {
@@ -14,7 +14,7 @@ export interface PremiumGateResult {
 }
 
 export function usePremiumGate(gameId: string, roomHasPremium?: boolean): PremiumGateResult {
-  const { isPremium, loading } = usePremium();
+  const { isPremium, loading } = usePartyAccess();
 
   const config = useMemo(
     () => GAME_TIERS.find((g) => g.gameId === gameId),

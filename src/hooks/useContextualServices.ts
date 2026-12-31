@@ -317,7 +317,7 @@ export function useContextualServices({
       const perCat = Math.max(2, Math.ceil(limit / topCats.length));
 
       const fetches = topCats.map(async (cat) => {
-        let q = (supabase.from as any)("marketplace_services")
+        let q = supabase.from("marketplace_services")
           .select("id, slug, category, price_cents, price_type, avg_rating, review_count, cover_image_url, location_city, location_country, agency_id, agencies!inner(name, slug, logo_url, marketplace_tier)")
           .eq("status", "approved")
           .eq("category", cat);
@@ -348,9 +348,9 @@ export function useContextualServices({
         if (data.length === 0) return [];
 
         // Fetch localized titles — preferred locale + de + en
-        const ids = data.map((s: any) => s.id);
+        const ids = data.map((s) => s.id);
         const localeSet = Array.from(new Set([locale, "de", "en"]));
-        const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+        const { data: translations } = await supabase.from("marketplace_service_translations")
           .select("service_id, locale, title")
           .in("service_id", ids)
           .in("locale", localeSet);
@@ -368,7 +368,7 @@ export function useContextualServices({
         const catKeywords = matchedKeywordsForCategory(cat);
         const catScore = categoryScoreMap.get(cat) ?? 0;
 
-        return data.map((s: any) => {
+        return data.map((s) => {
           const meta = categoryMeta(s.category);
           const pricePerPerson = Math.round((s.price_cents ?? 0) / 100);
           return {

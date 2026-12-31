@@ -5,7 +5,7 @@
  * Deals und Aufgaben, hier alles rund um die inhaltliche Zusammenarbeit. Zwei
  * Dateien mit je einem Thema statt einer mit 700 Zeilen.
  *
- * Wie im Nachbarmodul die Lockerung `(supabase.from as any)`: die generierten
+ * Wie im Nachbarmodul die Lockerung `supabase.from`: die generierten
  * Typen kennen diese Tabellen nicht, weil sie seit Monaten nicht neu erzeugt
  * wurden. Ohne sie laeuft die Typherleitung des Query-Builders in TS2589.
  */
@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { buildTrialPatch } from "@/lib/subscription-plans";
 import type { BriefingFields } from "@/lib/influencer-briefing";
 
-const from = (table: string) => (supabase.from as any)(table);
+
 
 const KEY_DIRECTORY = ["admin-influencers"];
 const KEY_BRIEFING = ["admin-influencer-briefing"];
@@ -74,10 +74,10 @@ export async function logInfluencerActivity(
 ): Promise<void> {
   try {
     const { data: userData } = await supabase.auth.getUser();
-    await from("influencer_activity").insert({
+    await supabase.from("influencer_activity").insert({
       influencer_id: influencerId,
       action,
-      details,
+      details: details as import("@/integrations/supabase/types").Json,
       performed_by: userData.user?.id ?? null,
     });
   } catch (e) {
@@ -90,7 +90,7 @@ export function useInfluencerActivity(influencerId: number | undefined) {
     queryKey: [...KEY_ACTIVITY, influencerId],
     enabled: !!influencerId,
     queryFn: async (): Promise<ActivityRow[]> => {
-      const { data, error } = await from("influencer_activity")
+      const { data, error } = await supabase.from("influencer_activity")
         .select("*")
         .eq("influencer_id", influencerId)
         .order("created_at", { ascending: false })
@@ -122,7 +122,7 @@ export function useBriefing(influencerId: number | undefined) {
     queryKey: [...KEY_BRIEFING, influencerId],
     enabled: !!influencerId,
     queryFn: async (): Promise<BriefingRow | null> => {
-      const { data, error } = await from("influencer_briefings")
+      const { data, error } = await supabase.from("influencer_briefings")
         .select("*")
         .eq("influencer_id", influencerId)
         .maybeSingle();
@@ -140,7 +140,7 @@ export function useSaveBriefing() {
       fields: BriefingFields;
       templateId?: number | null;
     }) => {
-      const { error } = await from("influencer_briefings").upsert(
+      const { error } = await supabase.from("influencer_briefings").upsert(
         { influencer_id: influencerId, template_id: templateId ?? null, ...fields },
         { onConflict: "influencer_id" },
       );
@@ -160,7 +160,7 @@ export function useBriefingTemplates() {
   return useQuery({
     queryKey: KEY_TEMPLATES,
     queryFn: async (): Promise<BriefingTemplate[]> => {
-      const { data, error } = await from("influencer_briefing_templates").select("*").order("name");
+      const { data, error } = await supabase.from("influencer_briefing_templates").select("*").order("name");
       if (error) throw error;
       return (data || []) as BriefingTemplate[];
     },
@@ -171,9 +171,10 @@ export function useSaveBriefingTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (tpl: Partial<BriefingTemplate> & { name: string }) => {
-      const { error } = tpl.id
-        ? await from("influencer_briefing_templates").update(tpl).eq("id", tpl.id)
-        : await from("influencer_briefing_templates").insert(tpl);
+      const {id,...fields} = tpl;
+      const { error } = id
+        ? await supabase.from("influencer_briefing_templates").update(fields).eq("id", id)
+        : await supabase.from("influencer_briefing_templates").insert(fields);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -191,7 +192,7 @@ export function useBriefingAssets(influencerId: number | undefined) {
     queryKey: [...KEY_ASSETS, influencerId],
     enabled: !!influencerId,
     queryFn: async (): Promise<BriefingAsset[]> => {
-      const { data, error } = await from("influencer_briefing_assets")
+      const { data, error } = await supabase.from("influencer_briefing_assets")
         .select("*")
         .eq("influencer_id", influencerId)
         .order("created_at", { ascending: false });
@@ -213,7 +214,7 @@ export function useUploadAsset() {
       if (upErr) throw upErr;
 
       const { data: userData } = await supabase.auth.getUser();
-      const { error } = await from("influencer_briefing_assets").insert({
+      const { error } = await supabase.from("influencer_briefing_assets").insert({
         influencer_id: influencerId,
         file_name: file.name,
         storage_path: path,
@@ -238,7 +239,7 @@ export function useDeleteAsset() {
   return useMutation({
     mutationFn: async (asset: BriefingAsset) => {
       await supabase.storage.from("influencer-assets").remove([asset.storage_path]);
-      const { error } = await from("influencer_briefing_assets").delete().eq("id", asset.id);
+      const { error } = await supabase.from("influencer_briefing_assets").delete().eq("id", asset.id);
       if (error) throw error;
     },
     onSuccess: (_d, a) => qc.invalidateQueries({ queryKey: [...KEY_ASSETS, a.influencer_id] }),
@@ -264,7 +265,7 @@ export function useLinkableProfiles(search: string) {
   return useQuery({
     queryKey: ["admin-linkable-profiles", search],
     queryFn: async (): Promise<LinkableProfile[]> => {
-      let q = from("profiles").select("id, email, full_name").limit(20);
+      let q = supabase.from("profiles").select("id, email, full_name").limit(20);
       if (search.trim()) q = q.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
       const { data, error } = await q;
       if (error) throw error;
@@ -281,7 +282,7 @@ export function useLinkUser() {
       userId: string | null;
       alsoRole?: boolean;
     }) => {
-      const { error } = await from("influencer_directory")
+      const { error } = await supabase.from("influencer_directory")
         .update({ user_id: userId })
         .eq("id", influencerId);
       if (error) throw error;
@@ -289,7 +290,7 @@ export function useLinkUser() {
       // Die Rolle gibt KEIN Premium — das kommt aus dem Abo. Sie ist nur der
       // spaetere Portal-Schluessel, deshalb ein eigenes Haekchen.
       if (userId && alsoRole) {
-        const { error: roleError } = await from("user_roles")
+        const { error: roleError } = await supabase.from("user_roles")
           .insert({ user_id: userId, role: "influencer" });
         // Eine bereits vorhandene Rolle ist kein Fehler, den jemand sehen muss.
         if (roleError && !/duplicate|unique/i.test(roleError.message)) {
@@ -318,7 +319,7 @@ export function useLinkedSubscription(userId: string | null | undefined) {
     queryKey: ["admin-influencer-linked-sub", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await from("subscriptions")
+      const { data, error } = await supabase.from("subscriptions")
         .select("*")
         .eq("user_id", userId)
         .maybeSingle();
@@ -355,14 +356,14 @@ export function useGrantTrialToLinkedUser() {
           }
         : { ...buildTrialPatch(months), notes: `Influencer — Probe ${months} Monate` };
 
-      const { data: existing } = await from("subscriptions")
+      const { data: existing } = await supabase.from("subscriptions")
         .select("id")
         .eq("user_id", userId)
         .maybeSingle();
 
       const { error } = existing
-        ? await from("subscriptions").update(patch).eq("id", existing.id)
-        : await from("subscriptions").insert({ user_id: userId, ...patch });
+        ? await supabase.from("subscriptions").update(patch).eq("id", existing.id)
+        : await supabase.from("subscriptions").insert({ user_id: userId, ...patch });
       if (error) throw error;
 
       await logInfluencerActivity(influencerId, "subscription_granted", {

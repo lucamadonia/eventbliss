@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { upgradeControllerParty, useControllerParty } from '@/games/party/controller-session';
 import type { PartySession } from '@/games/party/session-schema';
 import { getActivePartySession } from '@/hooks/usePartySession';

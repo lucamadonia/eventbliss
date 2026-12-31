@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 
 export interface EventWithParticipants {
   id: string;
@@ -10,6 +10,8 @@ export interface EventWithParticipants {
   event_type: string;
   event_date: string | null;
   timezone?: string | null;
+  venue_name?: string | null;
+  venue_address?: string | null;
   declined?: boolean;
   status: string;
   honoree_name: string;
@@ -37,6 +39,8 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
           event_type,
           event_date,
           timezone,
+          venue_name,
+          venue_address,
           status,
           honoree_name,
           created_at,
@@ -49,7 +53,7 @@ async function fetchMyEvents(userId: string): Promise<EventWithParticipants[]> {
     // Get events created by user (includes archived/deleted that RLS may hide from participants)
     const createdRequest = supabase
       .from("events")
-      .select("id, name, slug, event_type, event_date, timezone, status, honoree_name, created_at, archived_at, deleted_at")
+      .select("id, name, slug, event_type, event_date, timezone, venue_name, venue_address, status, honoree_name, created_at, archived_at, deleted_at")
       .eq("created_by", userId);
 
     // The two lists do not depend on each other: ask for both at once.

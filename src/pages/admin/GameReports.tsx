@@ -86,7 +86,7 @@ export default function GameReports() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold">Meldungen aus den Spielen</h1>
-            <p className="text-sm text-white/40 mt-1">
+            <p className="text-sm text-white/75 mt-1">
               {rows.length} gesamt · {rows.filter((r) => r.status === "new").length} offen
             </p>
           </div>
@@ -110,7 +110,7 @@ export default function GameReports() {
                   <div key={k} className="text-xs text-white/70 flex items-center gap-2">
                     <span className="font-mono bg-white/10 px-1.5 py-0.5 rounded">{n}×</span>
                     <span>{game}</span>
-                    <span className="text-white/30 font-mono truncate">{content}</span>
+                    <span className="text-white/75 font-mono truncate">{content}</span>
                     {FIX_PAGE[game] && (
                       <Link to={content && (game === 'ohrwurm' || game === 'hitbuzzer') ? `${FIX_PAGE[game]}?song=${encodeURIComponent(content)}` : FIX_PAGE[game]} className="text-violet-300 hover:underline inline-flex items-center gap-1">
                         beheben <ExternalLink className="w-3 h-3" />
@@ -133,7 +133,7 @@ export default function GameReports() {
             <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
           </div>
         ) : sichtbar.length === 0 ? (
-          <p className="text-center text-white/30 py-16 text-sm">
+          <p className="text-center text-white/75 py-16 text-sm">
             Keine Meldungen. Das ist die gute Variante.
           </p>
         ) : (
@@ -155,7 +155,7 @@ export default function GameReports() {
                       {TYPE_LABEL[r.report_type] ?? r.report_type}
                     </span>
                   )}
-                  <span className="text-white/30">
+                  <span className="text-white/75">
                     {new Date(r.created_at).toLocaleString("de-DE")}
                   </span>
                   {r.content_id && (

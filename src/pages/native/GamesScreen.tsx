@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { spring, stagger, staggerItem } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { playableGames, GAME_BADGE_KEY, type PlayableGame } from "@/lib/playable-games";
@@ -50,7 +50,7 @@ export default function GamesScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
-  const { isPremium } = usePremium();
+  const { isPremium } = usePartyAccess();
   const [category, setCategory] = useState<Category>("alle");
   const party = usePartySession();
   const hiddenGames = useHiddenGames();
@@ -70,12 +70,12 @@ export default function GamesScreen() {
     [party, haptics, navigate, partyResume.index]
   );
 
+  const pickable = useMemo(() => visibleGames(playableGames, hiddenGames), [hiddenGames]);
   const filtered = useMemo(() => {
-    const pickable = visibleGames(playableGames, hiddenGames);
     return category === "alle"
       ? pickable
       : pickable.filter((g) => (g.categories as string[]).includes(category));
-  }, [category, hiddenGames]);
+  }, [category, pickable]);
 
   const playGame = (game: PlayableGame) => {
     haptics.medium();
@@ -111,7 +111,7 @@ export default function GamesScreen() {
                 className={cn(
                   "flex-shrink-0 flex items-center gap-1.5 px-4 h-9 rounded-full text-sm font-medium border transition-colors",
                   active
-                    ? "bg-primary text-white border-primary shadow-[0_0_20px_rgba(139,92,246,0.4)]"
+                    ? "bg-primary text-primary-foreground border-primary"
                     : "bg-foreground/5 text-muted-foreground border-border"
                 )}
               >
@@ -143,7 +143,7 @@ export default function GamesScreen() {
           className="w-full relative overflow-hidden rounded-2xl p-4 bg-gradient-to-r from-[#df8eff]/15 via-[#ff6b98]/10 to-[#f9ca24]/15 border border-[#df8eff]/25 flex items-center gap-3 text-left group"
         >
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#df8eff] to-[#ff6b98] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(223,142,255,0.3)]">
-            <PartyPopper className="w-5 h-5 text-white" />
+            <PartyPopper className="w-5 h-5 text-[#201338]" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-foreground">{t('nativeExtra.startParty')}</p>
@@ -190,7 +190,7 @@ export default function GamesScreen() {
                   {/* Gradient tint overlay for readability */}
                   <div
                     className={cn(
-                      "absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"
+                      "absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent"
                     )}
                   />
                   <div
@@ -208,8 +208,8 @@ export default function GamesScreen() {
                       className={cn(
                         "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide",
                         game.badge === "Hot"
-                          ? "bg-red-500 text-white"
-                          : "bg-emerald-500 text-white"
+                          ? "bg-red-700 text-white"
+                          : "bg-emerald-800 text-white"
                       )}
                     >
                       {t(GAME_BADGE_KEY[game.badge])}
@@ -229,7 +229,7 @@ export default function GamesScreen() {
                   <p className="text-base font-display font-bold text-white leading-tight drop-shadow-lg">
                     {t(game.nameKey)}
                   </p>
-                  <p className="text-[11px] text-white/80 leading-tight line-clamp-2 drop-shadow">
+                  <p className="text-xs text-white leading-tight line-clamp-2 drop-shadow">
                     {t(game.descKey)}
                   </p>
                 </div>
@@ -252,14 +252,14 @@ export default function GamesScreen() {
             whileTap={{ scale: 0.98 }}
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
-              <Star className="w-5 h-5 text-white" />
+              <Star className="w-5 h-5 text-amber-950" />
             </div>
             <div className="flex-1">
               <p className="text-sm font-semibold text-foreground">
                 {t('native.games.unlockPremium')}
               </p>
               <p className="text-xs text-muted-foreground">
-                {t('native.games.unlockPremiumSub')}
+                {t('native.games.unlockPremiumSub', { total: pickable.length })}
               </p>
             </div>
           </motion.button>

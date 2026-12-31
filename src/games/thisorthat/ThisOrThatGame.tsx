@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { takeReplay } from '../party/party-replay';
 import { personalResult } from '../social/result';
 import { validBallot } from './vote-rules';
@@ -20,10 +21,12 @@ import { serverClock } from '../party/scene-clock';
 import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useHaptics } from "@/hooks/useHaptics";
-import { useConfirmExit, ConfirmExitDialog } from "@/games/ui/useConfirmExit";
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
-import { PLAYER_COLORS, ThisOrThatSetup } from './ThisOrThatSetup';
+import { PLAYER_COLORS } from "./player-colors";
+import { ThisOrThatSetup } from "./ThisOrThatSetup";
 import { TotDebate, TotGameOver, TotReveal, TotVoting } from './ThisOrThatPanels';
 
 type Phase = 'setup' | 'voting' | 'reveal' | 'debate' | 'gameOver';
@@ -290,7 +293,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
       recordEnd('this-or-that', result.score, result.won);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online?.myPlayerId, phase, players, recordEnd]);
 
   const resetGame = () => {
     if (online && !online.isHost) return;
@@ -383,7 +386,7 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
   }, [removedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- Online: non-host syncs game-state ---- */
-  useEffect(() => {
+  const subscribePhase = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast('game-state', (data) => {
       if (typeof data.matchId === 'string') setMatchId(data.matchId);
@@ -402,7 +405,8 @@ export default function ThisOrThatGame({ online }: { online?: OnlineGameProps } 
         setPlayers(data.players as Player[]);
       }
     });
-  }, [online]);
+  });
+  useEffect(() => subscribePhase(), [online, subscribePhase]);
 
   /* ---- Online: non-host requests current state once on mount ---- */
   const requestedStateRef = useRef(false);

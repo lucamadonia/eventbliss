@@ -115,23 +115,23 @@ export function useAgencyServices(agencyId: string | undefined) {
     queryKey: ["agency-services", agencyId],
     enabled: !!agencyId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_services")
+      const { data, error } = await supabase.from("marketplace_services")
         .select("*")
         .eq("agency_id", agencyId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       if (!data?.length) return [] as AgencyService[];
 
-      const ids = data.map((s: any) => s.id);
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const ids = data.map((s) => s.id);
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("*").in("service_id", ids).eq("locale", "de");
 
-      const txMap = new Map<string, any>();
+      const txMap = new Map<string, (typeof translations)[number]>();
       for (const tx of translations || []) txMap.set(tx.service_id, tx);
 
-      return data.map((s: any): AgencyService => {
+      return data.map((s): AgencyService => {
         const tx = txMap.get(s.id);
-        return { ...s, title: tx?.title || "Ohne Titel", short_description: tx?.short_description, description: tx?.description, includes: tx?.includes || [], requirements: tx?.requirements || [] };
+        return { ...s, payment_method:s.payment_method === "on_site" ? "on_site" : "online", scheduling_mode:s.scheduling_mode as AgencyService["scheduling_mode"], title: tx?.title || "Ohne Titel", short_description: tx?.short_description, description: tx?.description, includes: tx?.includes || [], requirements: tx?.requirements || [] };
       });
     },
   });
@@ -142,18 +142,18 @@ export function useCreateService() {
   return useMutation({
     mutationFn: async (input: CreateServiceInput) => {
       const slug = slugify(input.title);
-      const { data, error } = await (supabase.from as any)("marketplace_services")
-        .insert({ agency_id: input.agency_id, slug, status: "draft", category: input.category, subcategory: input.subcategory, price_cents: input.price_cents, price_type: input.price_type, min_participants: input.min_participants, max_participants: input.max_participants, duration_minutes: input.duration_minutes, location_type: input.location_type || "flexible", location_address: input.location_address, location_city: input.location_city, cover_image_url: input.cover_image_url, gallery_urls: input.gallery_urls || [], advance_booking_days: input.advance_booking_days || 2, cancellation_policy: input.cancellation_policy || "moderate", auto_confirm: input.auto_confirm || false, payment_method: input.payment_method || "online", capacity_per_slot: input.capacity_per_slot ?? 10, groups_per_slot: input.groups_per_slot ?? 1, groups_per_guide: input.groups_per_guide ?? 1, buffer_before_minutes: input.buffer_before_minutes ?? 0, buffer_after_minutes: input.buffer_after_minutes ?? 15, scheduling_mode: input.scheduling_mode || "weekly_recurring", recurrence_interval: input.recurrence_interval ?? 1, recurrence_anchor_date: input.recurrence_anchor_date || null, booking_mode: input.booking_mode || "internal", external_booking_url: input.external_booking_url, external_provider: input.external_provider, external_provider_config: input.external_provider_config || {} })
+      const { data, error } = await supabase.from("marketplace_services")
+        .insert({ agency_id: input.agency_id, slug, status: "draft", category: input.category, subcategory: input.subcategory, price_cents: input.price_cents, price_type: input.price_type, min_participants: input.min_participants, max_participants: input.max_participants, duration_minutes: input.duration_minutes, location_type: input.location_type || "flexible", location_address: input.location_address, location_city: input.location_city, cover_image_url: input.cover_image_url, gallery_urls: input.gallery_urls || [], advance_booking_days: input.advance_booking_days || 2, cancellation_policy: input.cancellation_policy || "moderate", auto_confirm: input.auto_confirm || false, payment_method: input.payment_method || "online", capacity_per_slot: input.capacity_per_slot ?? 10, groups_per_slot: input.groups_per_slot ?? 1, groups_per_guide: input.groups_per_guide ?? 1, buffer_before_minutes: input.buffer_before_minutes ?? 0, buffer_after_minutes: input.buffer_after_minutes ?? 15, scheduling_mode: input.scheduling_mode || "weekly_recurring", recurrence_interval: input.recurrence_interval ?? 1, recurrence_anchor_date: input.recurrence_anchor_date || null, booking_mode: input.booking_mode || "internal", external_booking_url: input.external_booking_url, external_provider: input.external_provider, external_provider_config: input.external_provider_config as import("@/integrations/supabase/types").Json || {} })
         .select("id").single();
       if (error) throw error;
 
       // Insert DE translation
-      await (supabase.from as any)("marketplace_service_translations")
+      await supabase.from("marketplace_service_translations")
         .insert({ service_id: data.id, locale: "de", title: input.title, short_description: input.short_description, description: input.description, includes: input.includes || [], requirements: input.requirements || [] });
 
       // Insert one-off dates if provided (scheduling_mode 'specific_dates' or 'mixed')
       if (input.specific_dates?.length) {
-        await (supabase.from as any)("marketplace_service_dates")
+        await supabase.from("marketplace_service_dates")
           .insert(
             input.specific_dates.map((d) => ({
               service_id: data.id,
@@ -178,21 +178,21 @@ export function useCreateService() {
 export function useUpdateService() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, agencyId, ...fields }: { id: string; agencyId: string; [k: string]: any }) => {
+    mutationFn: async ({ id, agencyId, ...fields }: { id: string; agencyId: string } & Partial<CreateServiceInput>) => {
       const { title, short_description, description, includes, requirements, specific_dates, ...serviceFields } = fields;
       if (Object.keys(serviceFields).length > 0) {
-        const { error } = await (supabase.from as any)("marketplace_services").update(serviceFields).eq("id", id);
+        const { error } = await supabase.from("marketplace_services").update({...serviceFields, external_provider_config:serviceFields.external_provider_config as import("@/integrations/supabase/types").Json}).eq("id", id);
         if (error) throw error;
       }
       if (title !== undefined) {
-        await (supabase.from as any)("marketplace_service_translations")
+        await supabase.from("marketplace_service_translations")
           .upsert({ service_id: id, locale: "de", title, short_description, description, includes: includes || [], requirements: requirements || [] }, { onConflict: "service_id,locale" });
       }
       // If specific_dates array was provided, replace them (delete-all-then-insert)
       if (Array.isArray(specific_dates)) {
-        await (supabase.from as any)("marketplace_service_dates").delete().eq("service_id", id);
+        await supabase.from("marketplace_service_dates").delete().eq("service_id", id);
         if (specific_dates.length > 0) {
-          await (supabase.from as any)("marketplace_service_dates")
+          await supabase.from("marketplace_service_dates")
             .insert(specific_dates.map((d: { date: string; start_time: string; end_time: string; notes?: string }) => ({
               service_id: id,
               date: d.date,
@@ -216,7 +216,7 @@ export function useSubmitForReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, agencyId }: { id: string; agencyId: string }) => {
-      const { error } = await (supabase.from as any)("marketplace_services")
+      const { error } = await supabase.from("marketplace_services")
         .update({ status: "pending_review" }).eq("id", id);
       if (error) throw error;
       return { agencyId };
@@ -233,7 +233,7 @@ export function useDeleteService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, agencyId }: { id: string; agencyId: string }) => {
-      const { error } = await (supabase.from as any)("marketplace_services").delete().eq("id", id);
+      const { error } = await supabase.from("marketplace_services").delete().eq("id", id);
       if (error) throw error;
       return { agencyId };
     },

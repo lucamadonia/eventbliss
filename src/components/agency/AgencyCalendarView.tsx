@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { GlassCard } from "./ui/GlassCard";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 
 interface CalendarEvent {
   id: string;
@@ -86,8 +86,8 @@ export function AgencyCalendarView() {
         .eq("created_by", user!.id);
       if (!cancelled) {
         const mapped: CalendarEvent[] = (data ?? [])
-          .filter((e: any) => e.event_date)
-          .map((e: any) => ({
+          .filter((e) => e.event_date)
+          .map((e) => ({
             id: e.id,
             name: e.name || "Unnamed Event",
             date: e.event_date,

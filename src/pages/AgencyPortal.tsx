@@ -231,7 +231,7 @@ export default function AgencyPortal() {
           </div>
           
           <div className="flex items-center gap-3">
-            <Badge className="text-sm font-bold px-4 py-2 bg-gradient-to-r from-primary to-pink-500 text-white border-0">
+            <Badge className="text-sm font-bold px-4 py-2 gradient-primary text-primary-foreground border-0">
               {t("agencyPortal.activePartner", "Aktiver Partner")}
             </Badge>
           </div>

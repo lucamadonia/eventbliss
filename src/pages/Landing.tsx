@@ -201,6 +201,7 @@ const Landing = () => {
 
       {/* Floating Feedback Button */}
       <motion.button
+        aria-label={t("feedback.button")}
         onClick={() => setFeedbackOpen(true)}
         className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors"
         whileHover={{ scale: 1.05 }}
@@ -597,7 +598,7 @@ const Landing = () => {
                   <Link to="/agency/pricing">
                     <Button
                       size="lg"
-                      className="bg-gradient-to-r from-violet-600 via-pink-600 to-amber-500 hover:shadow-[0_16px_48px_rgba(236,72,153,0.5)] hover:scale-[1.03] text-white border-0 font-bold h-13 px-8 rounded-xl transition-all"
+                      className="gradient-primary text-primary-foreground hover:scale-[1.03] border-0 font-bold h-13 px-8 rounded-xl transition-all"
                     >
                       {t("agency.landingSection.cta", "Agentur-Pläne ansehen")}
                       <ArrowRight className="w-4 h-4 ml-2" />

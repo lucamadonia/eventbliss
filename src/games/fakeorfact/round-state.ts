@@ -1,5 +1,5 @@
 /** Answer keys and correctness remain host-only until the whole round is locked. */
-export function publicQuizRound<T extends { phase: string; currentFact: any; currentThree: any; playerVote: unknown; playerThreeVote: unknown; votes: any[] }>(state: T): T {
+export function publicQuizRound<T extends { phase: string; currentFact: object | null; currentThree: object | null; playerVote: unknown; playerThreeVote: unknown; votes: {playerId:string}[] }>(state: T): T {
   if (state.phase === 'reveal' || state.phase === 'gameOver') return state;
   return { ...state,
     currentFact: state.currentFact ? { ...state.currentFact, isTrue: null, explanation: '' } : null,

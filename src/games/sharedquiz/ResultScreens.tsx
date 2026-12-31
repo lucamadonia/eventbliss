@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Check, Lightbulb, RotateCcw, Trophy, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GameEndOverlay } from '../social/GameEndOverlay';
-import { getPlayerInitial } from '../ui/PlayerAvatars';
+import { getPlayerInitial } from "../ui/player-colors";
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { sharedRoundPoints } from './rules';
 import type { SharedQuizQuestion } from './sharedquiz-content';

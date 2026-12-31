@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { NativeOverlayPortal } from '@/components/native/NativeOverlayPortal';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useBackGuard } from '@/lib/back-guard';
 import { importChoices, selectedGuests, type EventSeat, type Participant } from './event-import';
 

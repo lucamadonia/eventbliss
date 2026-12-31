@@ -15,11 +15,13 @@ import PartyLobbyScreen from '@/pages/native/PartyLobbyScreen';
 import { gameRoomSession, useGameRoom } from '@/games/multiplayer/useGameRoom';
 import OnlineGameWrapper from '@/games/multiplayer/OnlineGameWrapper';
 import GameLobby from '@/games/multiplayer/GameLobby';
-import { TVBroadcastProvider, useTVContext } from '@/contexts/TVBroadcastContext';
+import { TVBroadcastProvider } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import TVScreen from '@/games/tv/TVScreen';
 import HomeScreen from '@/pages/native/HomeScreen';
 import QrScanScreen from '@/pages/native/QrScanScreen';
-import { AuthProvider, useAuthContext } from '@/components/auth/AuthProvider';
+import { AuthProvider } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { supabase } from '@/integrations/supabase/client';
 import { playableGames } from '@/lib/playable-games';
 import { normalizeGameId } from '@/games/ui/game-rules';
@@ -50,7 +52,7 @@ const LocalGamesHub = lazy(() => import('@/pages/GamesHub'));
 const EventOverview = lazy(() => import('@/components/dashboard/OverviewTab').then(m => ({ default: m.OverviewTab })));
 const AgendaQA = lazy(() => import('./agenda-preview'));
 
-function GameRoute() {
+export function GameRoute() {
   const { gameId: id } = useParams(); const room = useGameRoom(); const tv = useTVContext(); const navigate = useNavigate(); const loc = useLocation();
   const setOnlineRoom = tv?.setOnlineRoom;
   useEffect(() => {
@@ -68,13 +70,13 @@ function GameRoute() {
 }
 
 /** Online room ("Schnelle Runde"): the real GameLobby; start routes into the game like GamesHub. */
-function LobbyRoute() {
+export function LobbyRoute() {
   const { gameId } = useParams(); const navigate = useNavigate();
   return <GameLobby gameId={gameId!} gameName={gameId!} onBack={() => navigate('/party')} onStart={(_players: unknown, code: string, id: string) => navigate(`/games/${id}?room=${code}`)} />;
 }
 
 /** Mirrors NativeApp: party TV code, floating TV pill only on /games routes and never in a joystick party. */
-function ShellTV({ children }: { children: React.ReactNode }) {
+export function ShellTV({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const active = useSyncExternalStore(subscribePartySession, getActivePartySession, () => null);
   const party = partyForRoute(active, location.pathname, location.search);
@@ -83,13 +85,13 @@ function ShellTV({ children }: { children: React.ReactNode }) {
 }
 
 /** Stand-in for /auth: after the harness signs in, continue to ?redirect= like the real page. */
-function AuthStub() {
+export function AuthStub() {
   const auth = useAuthContext(); const [params] = useSearchParams(); const navigate = useNavigate();
   useEffect(() => { if (auth.user) navigate(params.get('redirect') || '/party/controllers', { replace: true }); }, [auth.user, navigate, params]);
   return <main data-testid="qa-auth-page"><h1>Sign in</h1><p>{params.get('redirect')}</p></main>;
 }
 
-function RoutesUnderTest() {
+export function RoutesUnderTest() {
   const navigate = useNavigate(); const location = useLocation(); const tvCtx = useTVContext();
   window.controllerQA = {
     tvCode: () => tvCtx?.displayCode ?? null, tvActive: () => !!tvCtx?.isActive, tvConnected: () => !!tvCtx?.hasViewer, leaveRoom: gameRoomSession.leaveRoom,

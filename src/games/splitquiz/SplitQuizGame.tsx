@@ -2,7 +2,8 @@ import { GameStage } from '../ui/GameStage';
 import { TeamRail } from './TeamRail';
 import { wagerPoints } from './rules';
 import { splitQuizSnapshotFor } from './private-state';
-import { useOnlineAuthority, useOnlineSnapshot, usePrivateSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, useOnlineSnapshot, usePrivateSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { removeFromSplitQuiz } from './roster-change';
 import { assignTeams } from './guest-teams';
@@ -13,7 +14,8 @@ import { planPhaseStart } from '../party/phase-gate';
 import { usePhaseGate } from '../party/usePhaseGate';
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameTimer } from '../engine/TimerSystem';
 import { useGameEnd } from '../social/useGameEnd';
@@ -28,7 +30,8 @@ import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 
@@ -416,10 +419,10 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
     startGame: { allow: (sender, args) => phase === "setup" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => startGame() },
     beginQuestion: { allow: (sender, args) => phase === "handoff" && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (...args) => beginQuestion() },
     confirmBet: { answer: true, allow: (sender, args) => phase === "betting" && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (...args) => confirmBet() },
-    handleAnswer: { answer: true, allow: (sender, args) => phase === "question" && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 4 && answerSplit[activeTeamIdx].includes(args[0]) && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (...args) => handleAnswer(args[0]) },
+    handleAnswer: { answer: true, allow: (sender, args) => phase === "question" && typeof args[0] === "number" && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 4 && answerSplit[activeTeamIdx].includes(args[0]) && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (value: Parameters<typeof handleAnswer>[0]) => handleAnswer(value) },
     nextAfterReveal: { allow: (sender, args) => phase === "reveal" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => nextAfterReveal() },
     playAgain: { allow: (sender, args) => phase === "gameOver" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => playAgain() },
-    chooseBet: { allow: (sender, args) => phase === "betting" && [1,2,3].includes(args[0]) && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (...args) => chooseBet(args[0]) },
+    chooseBet: { allow: (sender, args) => phase === "betting" && typeof args[0] === "number" && [1,2,3].includes(args[0]) && (activeTeamIdx === 0 ? teamA : teamB).players.includes(sender), run: (value: Parameters<typeof chooseBet>[0]) => chooseBet(value) },
   });
 
   usePrivateSnapshot(online, 'splitquiz-state', { phase, phaseStartsAt, teamA, teamB, currentRound, activeTeamIdx, currentQuestion, answerSplit, selectedAnswer, roundOutcomes, teamAnswered, totalRounds, bettingEnabled, currentBet, showBetting, playerNames, rosterIds, correctMap: playerCorrectMap.current }, (state, recipient) => splitQuizSnapshotFor(state, recipient), data => {
@@ -593,7 +596,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
       recordEnd('split-quiz', online ? myTeam?.score ?? 0 : winnerScore, !online || myTeam?.score === winnerScore);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, recordEnd, teamA, teamB]);
 
   /* ---- Restart ---- */
   function restart() {
@@ -728,7 +731,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
                     className="w-full text-left px-2 py-1.5 rounded-lg text-xs text-white bg-white/10 hover:bg-white/20 transition-colors flex items-center gap-2"
                     whileTap={{ scale: 0.95 }}
                   >
-                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style={{ backgroundColor: TEAM_A_COLOR }}>
+                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-slate-950" style={{ backgroundColor: TEAM_A_COLOR }}>
                       {nameFor(p).charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate">{nameFor(p)}</span>
@@ -750,7 +753,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
                     className="w-full text-left px-2 py-1.5 rounded-lg text-xs text-white bg-white/10 hover:bg-white/20 transition-colors flex items-center gap-2"
                     whileTap={{ scale: 0.95 }}
                   >
-                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style={{ backgroundColor: TEAM_B_COLOR }}>
+                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-slate-950" style={{ backgroundColor: TEAM_B_COLOR }}>
                       {nameFor(p).charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate">{nameFor(p)}</span>
@@ -793,8 +796,8 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
                   className={cn(
                     'px-3 py-1.5 rounded-full text-xs font-medium transition-all border',
                     selectedCategories.has(cat)
-                      ? 'bg-[#df8eff]/20 border-[#df8eff] text-[#df8eff]'
-                      : 'bg-[#1b2028]/40 border-[#44484f] text-[#a8abb3]/60'
+                      ? 'bg-[#df8eff]/20 border-[#df8eff] text-[#f4d9ff]'
+                      : 'bg-[#1b2028]/40 border-slate-500 text-slate-300'
                   )}
                 >
                   {t(`games.splitquiz.cat_${cat}`)}
@@ -805,7 +808,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
 
           {/* Betting toggle */}
           <div className="flex items-center justify-between py-2">
-            <span className="text-sm text-[#f1f3fc]">{t('games.splitquiz.bettingEnabled')}<span className="block text-xs text-white/50 mt-1">{t('games.splitquiz.wagerRisk')}</span></span>
+            <span className="text-sm text-[#f1f3fc]">{t('games.splitquiz.bettingEnabled')}<span className="block text-xs text-white/75 mt-1">{t('games.splitquiz.wagerRisk')}</span></span>
             <button
               onClick={() => setBettingEnabled(!bettingEnabled)}
               className={cn(
@@ -814,7 +817,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
               )}
             >
               <motion.div
-                className="w-5 h-5 bg-white rounded-full absolute top-0.5"
+                className="w-5 h-5 bg-white border-2 border-slate-900 rounded-full absolute top-0.5"
                 animate={{ left: bettingEnabled ? 26 : 2 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 30 }}
               />
@@ -825,7 +828,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
           <motion.button
             onClick={startGame}
             disabled={teamA.players.length < 1 || teamB.players.length < 1}
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#8ff5ff] text-white font-bold text-lg flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(223,142,255,0.3)] disabled:opacity-40"
+            className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#8ff5ff] text-slate-950 font-bold text-lg flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(223,142,255,0.3)] disabled:opacity-40"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -1289,20 +1292,6 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
             ))}
           </motion.div>
 
-          {/* MVP */}
-          {false && mvp && (
-            <motion.div
-              className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-3 text-center relative z-10"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.2 }}
-            >
-              <p className="text-xs text-yellow-400/70 uppercase tracking-wider">MVP</p>
-              <p className="text-lg font-bold text-yellow-300">{mvp}</p>
-              <p className="text-xs text-yellow-400/50">{t('games.splitquiz.mvpContributed', { count: playerCorrectMap.current[mvp] || 0 })}</p>
-            </motion.div>
-          )}
-
           {/* Stats */}
           <motion.div
             className="grid grid-cols-3 gap-3 relative z-10"
@@ -1341,7 +1330,7 @@ export default function SplitQuizGame({ players: initialPlayers, onClose, online
             )}
             <motion.button
               disabled={!!online && !online.isHost} onClick={playAgain}
-              className="flex-[1.5] py-3.5 rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#8ff5ff] text-white font-bold flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(59,130,246,0.4)] text-sm"
+              className="flex-[1.5] py-3.5 rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#8ff5ff] text-slate-950 font-bold flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(59,130,246,0.4)] text-sm"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
             >

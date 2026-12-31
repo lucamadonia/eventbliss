@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { ShieldAlert, ArrowRight, Loader2 } from "lucide-react";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { getPendingClaim, clearPendingClaim } from "@/lib/guest-claim";
 

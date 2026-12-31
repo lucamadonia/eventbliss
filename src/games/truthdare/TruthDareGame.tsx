@@ -1,7 +1,9 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage } from '../ui/GameStage';
 import './design.css';
 import { completeTruth } from './scoring';
-import { useOnlineAuthority, useOnlineSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, useOnlineSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -18,7 +20,8 @@ import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes
 import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
 import { useSeatHandover } from '../multiplayer/useGuestHandover';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useConfirmExit, ConfirmExitDialog } from "@/games/ui/useConfirmExit";
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
@@ -130,10 +133,10 @@ function TruthDareGameContent({ online }: { online?: OnlineGameProps } = {}) {
   const hostId = online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id;
   const route = useOnlineAuthority(online, 'truthdare', `${phase}:${currentRound}:${activeIdx}:${voterIdx}`, {
     doSpin: { allow: (sender) => phase === "spin" && sender === hostId, run: () => doSpin() },
-    handleChoice: { allow: (sender, args) => phase === "choice" && ["truth", "dare"].includes(args[0]) && sender === players[activeIdx]?.id, run: (...args) => handleChoice(args[0]), answer: true },
+    handleChoice: { allow: (sender, args) => phase === "choice" && typeof args[0] === "string" && ["truth", "dare"].includes(args[0]) && sender === players[activeIdx]?.id, run: (value: Parameters<typeof handleChoice>[0]) => handleChoice(value), answer: true },
     rerollCurrent: { allow: (sender) => phase === "reveal" && sender === players[activeIdx]?.id, run: () => rerollCurrent() },
     startVote: { allow: (sender) => phase === "reveal" && sender === players[activeIdx]?.id, run: () => startVote() },
-    castVote: { allow: (sender, args) => phase === "vote" && typeof args[0] === "boolean" && sender === voterOrder(players, activeIdx)[voterIdx]?.id, run: (...args) => castVote(args[0]), answer: true },
+    castVote: { allow: (sender, args) => phase === "vote" && typeof args[0] === "boolean" && sender === voterOrder(players, activeIdx)[voterIdx]?.id, run: (value: Parameters<typeof castVote>[0]) => castVote(value), answer: true },
     nextRound: { allow: (sender) => ["choice", "reveal"].includes(phase) && sender === players[activeIdx]?.id, run: () => nextRound() },
     playAgain: { allow: (sender) => phase === "gameOver" && sender === hostId, run: () => playAgain() },
   });
@@ -168,7 +171,7 @@ function TruthDareGameContent({ online }: { online?: OnlineGameProps } = {}) {
     const sliceAngle = 360 / players.length;
     setSpinAngle((prev) => prev + extraSpins * 360 + target * sliceAngle + sliceAngle / 2);
   };
-  useEffect(() => {
+  const scheduleSpin = useEventCallback(() => {
     if (!spinPending.current || phase !== 'spin' || (online && (!online.isHost || online.isConnected === false))) return;
     const started = Date.now();
     const timeout = setTimeout(() => {
@@ -180,7 +183,8 @@ function TruthDareGameContent({ online }: { online?: OnlineGameProps } = {}) {
       clearTimeout(timeout);
       spinRemaining.current = Math.max(0, spinRemaining.current - (Date.now() - started));
     };
-  }, [spinAngle, spinTarget, phase, online?.isHost, online?.isConnected]);
+  });
+  useEffect(() => scheduleSpin(), [spinAngle, spinTarget, phase, online?.isHost, online?.isConnected, scheduleSpin]);
 
   // Draw card
   const drawTruth = () => {
@@ -276,7 +280,7 @@ function TruthDareGameContent({ online }: { online?: OnlineGameProps } = {}) {
       recordEnd('wahrheit-pflicht', me?.score ?? 0, !!me && me.score === Math.max(...players.map(p => p.score)));
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, players, recordEnd]);
 
   // Preserve players and settings; reset scores and per-match counts.
   const playAgain = () => {

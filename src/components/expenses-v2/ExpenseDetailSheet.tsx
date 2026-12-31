@@ -15,7 +15,6 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useDeleteExpenseV2 } from "@/hooks/expenses";
 import { useHaptics } from "@/hooks/useHaptics";
 import type { Expense } from "@/lib/expenses-v2/types";
 import { CategoryIcon, type CategoryLike } from "./CategoryIcon";
@@ -27,6 +26,8 @@ interface Participant {
 }
 
 interface ExpenseDetailSheetProps {
+  onDelete?: (id: string) => void;
+  deleting: boolean;
   open: boolean;
   onClose: () => void;
   expense: Expense | null;
@@ -43,6 +44,8 @@ interface ExpenseDetailSheetProps {
  * Danger-zone: delete button with confirm.
  */
 export function ExpenseDetailSheet({
+  onDelete,
+  deleting,
   open,
   onClose,
   expense,
@@ -52,9 +55,8 @@ export function ExpenseDetailSheet({
   currency = "EUR",
 }: ExpenseDetailSheetProps) {
   const { t } = useTranslation();
-  const fmt = useExpenseFormat(currency);
+  const fmt = useExpenseFormat(expense?.currency || currency);
   const haptics = useHaptics();
-  const deleteExpense = useDeleteExpenseV2(expense?.event_id ?? "");
 
   const nameOf = useMemo(() => {
     const map = new Map(participants.map((p) => [p.id, p.name ?? "?"]));
@@ -68,17 +70,16 @@ export function ExpenseDetailSheet({
   const iAmPayer = payers.some((p) => p.participant_id === currentParticipantId);
 
   const handleDelete = async () => {
-    if (!confirm(t("expenses.v2.detail.deleteConfirm"))) return;
+    if (!onDelete || deleting || !confirm(t("expenses.v2.detail.deleteConfirm"))) return;
     await haptics.warning();
-    await deleteExpense.mutateAsync({ id: expense.id });
-    onClose();
+    onDelete(expense.id);
   };
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
         side="bottom"
-        className="bg-background border-t border-border text-foreground p-0 h-[92vh] max-h-[92vh] rounded-t-3xl flex flex-col"
+        className="event-sheet [&>button:last-child]:!hidden gap-0 [overflow-wrap:anywhere] bg-background border-t border-border text-foreground p-0 h-[92vh] max-h-[92vh] rounded-t-3xl flex flex-col"
       >
         <SheetTitle className="sr-only">
           {t("expenses.v2.detail.srTitle", { description: expense.description })}
@@ -93,7 +94,7 @@ export function ExpenseDetailSheet({
         <div className="px-5 py-3 flex items-center justify-between border-b border-border">
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-muted hover:bg-white/[0.1] flex items-center justify-center cursor-pointer"
+            className="size-[48px] shrink-0 rounded-full bg-muted hover:bg-white/[0.1] flex items-center justify-center cursor-pointer"
             aria-label={t("expenses.v2.common.close")}
           >
             <X className="w-4 h-4 text-muted-foreground" />
@@ -118,7 +119,7 @@ export function ExpenseDetailSheet({
             <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-1">
               {expense.description}
             </h1>
-            <div className="text-4xl sm:text-5xl font-black text-foreground tracking-[-0.02em] tabular-nums mt-3">
+            <div className="text-3xl sm:text-4xl font-semibold text-foreground tracking-[-0.02em] tabular-nums mt-3">
               {fmt.money(expense.amount, expense.currency ?? currency)}
             </div>
             {expense.original_currency && expense.original_currency !== expense.currency && (
@@ -128,19 +129,19 @@ export function ExpenseDetailSheet({
             )}
             <div className="flex items-center justify-center gap-2 mt-3 text-[11px] text-muted-foreground">
               <Calendar className="w-3 h-3" />
-              {fmt.longDate(expense.expense_date)}
+              {fmt.longDate(expense.expense_date ? expense.expense_date + "T12:00:00" : expense.created_at)}
             </div>
-            {expense.is_settled_cached ? (
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-300 text-[11px] font-semibold">
+            {shares.length > 0 && (expense.is_settled_cached ? (
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-[11px] font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
                 {t("expenses.v2.detail.allSharesSettled")}
               </div>
             ) : (
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-600 dark:text-amber-300 text-[11px] font-semibold">
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-900 dark:text-amber-300 text-[11px] font-semibold">
                 <Circle className="w-3 h-3" />
                 {t("expenses.v2.detail.openShares")}
               </div>
-            )}
+            ))}
           </div>
 
           {/* Payers */}
@@ -154,7 +155,7 @@ export function ExpenseDetailSheet({
                     key={p.id}
                     name={nameOf(p.participant_id)}
                     amount={p.amount}
-                    currency={currency}
+                    currency={expense.currency || currency}
                     tone="emerald"
                     isCurrentUser={p.participant_id === currentParticipantId}
                   />
@@ -178,7 +179,7 @@ export function ExpenseDetailSheet({
                     <div
                       key={s.id}
                       className={cn(
-                        "rounded-2xl border p-3 flex items-center gap-3",
+                        "rounded-2xl border p-3 flex flex-wrap items-center gap-3",
                         paid
                           ? "bg-emerald-500/[0.05] border-emerald-500/20"
                           : "bg-muted border-border",
@@ -188,17 +189,17 @@ export function ExpenseDetailSheet({
                         className={cn(
                           "w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold shrink-0",
                           s.participant_id === currentParticipantId
-                            ? "bg-violet-500/20 border-violet-400/40 text-violet-200"
+                            ? "bg-violet-500/20 border-violet-400/40 text-violet-900 dark:text-violet-200"
                             : "bg-muted border-border text-foreground",
                         )}
                       >
                         {nameOf(s.participant_id).slice(0, 1).toUpperCase()}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-foreground truncate flex items-center gap-1.5">
+                      <div className="flex-[1_1_6rem] min-w-0">
+                        <div className="text-sm text-foreground flex items-center gap-1.5">
                           {nameOf(s.participant_id)}
                           {s.participant_id === currentParticipantId && (
-                            <span className="text-[10px] text-violet-300 font-medium">
+                            <span className="text-[10px] text-violet-900 dark:text-violet-300 font-medium">
                               {t("expenses.v2.common.you")}
                             </span>
                           )}
@@ -212,22 +213,22 @@ export function ExpenseDetailSheet({
                           </div>
                         )}
                       </div>
-                      <div className="text-right flex-shrink-0">
+                      <div className="text-end ms-auto">
                         <div
                           className={cn(
                             "text-sm font-bold tabular-nums",
-                            paid ? "text-emerald-600 dark:text-emerald-300" : "text-foreground",
+                            paid ? "text-emerald-800 dark:text-emerald-300" : "text-foreground",
                           )}
                         >
                           {fmt.money(s.amount)}
                         </div>
                         {paid ? (
-                          <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5 justify-end">
+                          <div className="text-[10px] text-emerald-800 dark:text-emerald-400 font-semibold flex items-center gap-0.5 justify-end">
                             <CheckCircle2 className="w-2.5 h-2.5" />{" "}
                             {t("expenses.v2.common.settledLabel")}
                           </div>
                         ) : s.paid_amount > 0 ? (
-                          <div className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold tabular-nums">
+                          <div className="text-[10px] text-amber-900 dark:text-amber-400 font-semibold tabular-nums">
                             {t("expenses.v2.detail.amountPaid", { amount: fmt.money(s.paid_amount) })}
                           </div>
                         ) : (
@@ -281,7 +282,7 @@ export function ExpenseDetailSheet({
           <Section title={t("expenses.v2.detail.details")} icon={UserIcon}>
             <dl className="rounded-2xl bg-muted border border-border p-3 text-xs space-y-1.5">
               <Row k={t("expenses.v2.detail.createdAt")}>{fmt.dateTime(expense.created_at)}</Row>
-              {expense.updated_at !== expense.created_at && (
+              {expense.updated_at && expense.updated_at !== expense.created_at && (
                 <Row k={t("expenses.v2.detail.updatedAt")}>{fmt.dateTime(expense.updated_at)}</Row>
               )}
               <Row k={t("expenses.v2.detail.source")}>{labelCreatedVia(expense.created_via, t)}</Row>
@@ -293,15 +294,15 @@ export function ExpenseDetailSheet({
 
           {/* Danger zone — safe-area padding so the delete button clears the home indicator */}
           <div className="px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-2">
-            <Button
+            {onDelete && <Button
               onClick={handleDelete}
               variant="ghost"
-              disabled={deleteExpense.isPending}
-              className="w-full h-11 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20"
+              disabled={deleting}
+              className="w-full min-h-12 h-auto whitespace-normal text-rose-800 dark:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20"
             >
               <Trash2 className="w-4 h-4 mr-2" />
               {t("expenses.v2.detail.deleteExpense")}
-            </Button>
+            </Button>}
           </div>
         </div>
       </SheetContent>
@@ -345,27 +346,27 @@ function PersonRow({
   const { t } = useTranslation();
   const fmt = useExpenseFormat(currency);
   const tonal = {
-    emerald: "text-emerald-600 dark:text-emerald-300",
+    emerald: "text-emerald-800 dark:text-emerald-300",
     rose: "text-rose-600 dark:text-rose-300",
     slate: "text-foreground",
   }[tone];
   return (
-    <div className="rounded-2xl bg-muted border border-border p-3 flex items-center gap-3">
+    <div className="rounded-2xl bg-muted border border-border p-3 flex flex-wrap items-center gap-3">
       <div
         className={cn(
           "w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold shrink-0",
           isCurrentUser
-            ? "bg-violet-500/20 border-violet-400/40 text-violet-200"
+            ? "bg-violet-500/20 border-violet-400/40 text-violet-900 dark:text-violet-200"
             : "bg-muted border-border text-foreground",
         )}
       >
         {name.slice(0, 1).toUpperCase()}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm text-foreground truncate">
+      <div className="flex-[1_1_6rem] min-w-0">
+        <div className="text-sm text-foreground">
           {name}
           {isCurrentUser && (
-            <span className="ms-1.5 text-[10px] text-violet-300 font-medium">
+            <span className="ms-1.5 text-[10px] text-violet-900 dark:text-violet-300 font-medium">
               {t("expenses.v2.common.you")}
             </span>
           )}
@@ -378,9 +379,9 @@ function PersonRow({
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-3">
       <dt className="text-muted-foreground">{k}</dt>
-      <dd className="text-muted-foreground font-mono text-right truncate">{children}</dd>
+      <dd className="text-muted-foreground font-mono text-end">{children}</dd>
     </div>
   );
 }

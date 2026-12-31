@@ -66,28 +66,28 @@ export function useAIAdStatsAgency(rangeDays = 30): UseAIAdStatsAgencyResult {
     queryKey: ["ai-ad-overview", agencyId, rangeDays],
     enabled: !!agencyId,
     queryFn: async (): Promise<AIAdOverview> => {
-      const { data, error } = await (supabase.from as any)("marketplace_ai_events")
-        .select("event_type, service_id")
+      const { data, error } = await supabase.from("marketplace_ai_events")
+        .select("event_kind, service_id")
         .eq("agency_id", agencyId)
         .gte("created_at", since);
 
       if (error) throw error;
-      const rows = (data ?? []) as Array<{ event_type: string; service_id: string | null }>;
+      const rows = (data ?? []) as Array<{ event_kind: string; service_id: string | null }>;
 
-      const impressions = rows.filter((r) => r.event_type === "impression").length;
-      const clicks = rows.filter((r) => r.event_type === "click").length;
-      const bookings = rows.filter((r) => r.event_type === "booking").length;
+      const impressions = rows.filter((r) => r.event_kind === "impression").length;
+      const clicks = rows.filter((r) => r.event_kind === "click").length;
+      const bookings = rows.filter((r) => r.event_kind === "booking_attributed").length;
 
       // Attributed revenue: sum from booking rows
       let revenueCents = 0;
       if (bookings > 0) {
-        const { data: bookingRows } = await (supabase.from as any)("marketplace_ai_events")
-          .select("metadata")
+        const { data: bookingRows } = await supabase.from("marketplace_ai_events")
+          .select("marketplace_bookings(total_price_cents)")
           .eq("agency_id", agencyId)
-          .eq("event_type", "booking")
+          .eq("event_kind", "booking_attributed")
           .gte("created_at", since);
-        for (const br of (bookingRows ?? []) as Array<{ metadata: Record<string, unknown> | null }>) {
-          const cents = Number(br.metadata?.revenue_cents ?? 0);
+        for (const br of bookingRows ?? []) {
+          const cents = Number(br.marketplace_bookings?.total_price_cents ?? 0);
           if (!Number.isNaN(cents)) revenueCents += cents;
         }
       }
@@ -107,15 +107,15 @@ export function useAIAdStatsAgency(rangeDays = 30): UseAIAdStatsAgencyResult {
     queryKey: ["ai-ad-top-services", agencyId, rangeDays],
     enabled: !!agencyId,
     queryFn: async (): Promise<AIAdTopService[]> => {
-      const { data, error } = await (supabase.from as any)("marketplace_ai_events")
-        .select("service_id, event_type, section_title")
+      const { data, error } = await supabase.from("marketplace_ai_events")
+        .select("service_id, event_kind, section_title")
         .eq("agency_id", agencyId)
         .gte("created_at", since);
 
       if (error) throw error;
       const rows = (data ?? []) as Array<{
         service_id: string | null;
-        event_type: string;
+        event_kind: string;
         section_title: string | null;
       }>;
 
@@ -127,8 +127,8 @@ export function useAIAdStatsAgency(rangeDays = 30): UseAIAdStatsAgencyResult {
           impressions: 0,
           clicks: 0,
         };
-        if (r.event_type === "impression") entry.impressions += 1;
-        if (r.event_type === "click") entry.clicks += 1;
+        if (r.event_kind === "impression") entry.impressions += 1;
+        if (r.event_kind === "click") entry.clicks += 1;
         // keep the most descriptive title
         if (r.section_title && entry.title === r.service_id) entry.title = r.section_title;
         map.set(r.service_id, entry);
@@ -151,10 +151,10 @@ export function useAIAdStatsAgency(rangeDays = 30): UseAIAdStatsAgencyResult {
     queryKey: ["ai-ad-recent-feed", agencyId, rangeDays],
     enabled: !!agencyId,
     queryFn: async (): Promise<AIAdFeedRow[]> => {
-      const { data, error } = await (supabase.from as any)("marketplace_ai_events")
+      const { data, error } = await supabase.from("marketplace_ai_events")
         .select("created_at, request_type, section_title, city_hint, event_type_hint")
         .eq("agency_id", agencyId)
-        .eq("event_type", "impression")
+        .eq("event_kind", "impression")
         .order("created_at", { ascending: false })
         .limit(20);
 
@@ -168,7 +168,7 @@ export function useAIAdStatsAgency(rangeDays = 30): UseAIAdStatsAgencyResult {
     queryKey: ["ai-ad-top-keywords", agencyId, rangeDays],
     enabled: !!agencyId,
     queryFn: async (): Promise<AIAdKeyword[]> => {
-      const { data, error } = await (supabase.from as any)("marketplace_ai_events")
+      const { data, error } = await supabase.from("marketplace_ai_events")
         .select("matched_keywords")
         .eq("agency_id", agencyId)
         .gte("created_at", since);

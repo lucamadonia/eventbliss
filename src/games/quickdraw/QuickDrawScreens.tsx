@@ -14,11 +14,11 @@ import { hasShellBackButton } from '@/games/ui/shell-back';
 import { StageHeader } from '../ui/GameStage';
 import { PlayerSetup } from '../ui/PlayerSetup';
 import { TeamFormation } from '../ui/TeamFormation';
-import { getPlayerInitial } from '../ui/PlayerAvatars';
+import { getPlayerInitial } from "../ui/player-colors";
 import type { QuickDrawTeam } from './quickdraw-teams';
 
 export type QuickDrawMode = 'classic' | 'speed' | 'blind';
-export const QUICKDRAW_MODE_IDS: QuickDrawMode[] = ['classic', 'speed', 'blind'];
+const QUICKDRAW_MODE_IDS: QuickDrawMode[] = ['classic', 'speed', 'blind'];
 
 export interface QuickDrawPlayer {
   id: string;

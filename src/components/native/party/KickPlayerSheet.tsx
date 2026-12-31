@@ -11,7 +11,7 @@ import { PartySheet, SeatAvatar } from './PartySheet';
 export interface KickTarget { id: string; name: string; avatar: string; color: string }
 
 /** Which options the sheet offers (masterplan 6.6). */
-export function kickModes(opts: { playing: boolean; canBan: boolean; inMatch: boolean }): KickMode[] {
+function kickModes(opts: { playing: boolean; canBan: boolean; inMatch: boolean }): KickMode[] {
   return [
     ...(opts.playing && opts.inMatch ? ['match_only' as const] : []),
     'party' as const,

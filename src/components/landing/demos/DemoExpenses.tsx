@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bus, Utensils, Home, Gamepad2, Wine, Gift, Users, ArrowRight, Plus, TrendingUp, TrendingDown } from "lucide-react";
@@ -40,7 +41,7 @@ const DemoExpenses = () => {
     isNew: true 
   };
 
-  useEffect(() => {
+  const startDemo = useEventCallback(() => {
     // Initialize expenses
     setExpenses(initialExpenses);
     
@@ -81,7 +82,8 @@ const DemoExpenses = () => {
       clearInterval(timer);
       clearTimeout(newExpenseTimer);
     };
-  }, []);
+  });
+  useEffect(() => startDemo(), [startDemo]);
 
   const participantCount = 8;
   const perPerson = displayTotal / participantCount;

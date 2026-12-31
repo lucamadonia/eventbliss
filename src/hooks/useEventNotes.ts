@@ -19,7 +19,7 @@ export function useEventNotes(eventId: string | undefined) {
     if (!eventId) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("event_notes")
+      const { data, error } = await supabase.from("event_notes")
         .select("*")
         .eq("event_id", eventId)
         .order("is_pinned", { ascending: false })
@@ -43,7 +43,7 @@ export function useEventNotes(eventId: string | undefined) {
     async (content: string, authorName: string) => {
       if (!eventId) return;
       try {
-        const { error } = await (supabase.from as any)("event_notes").insert({
+        const { error } = await supabase.from("event_notes").insert({
           event_id: eventId,
           content,
           author_name: authorName,
@@ -63,7 +63,7 @@ export function useEventNotes(eventId: string | undefined) {
   const updateNote = useCallback(
     async (id: string, content: string) => {
       try {
-        const { error } = await (supabase.from as any)("event_notes")
+        const { error } = await supabase.from("event_notes")
           .update({ content })
           .eq("id", id);
         if (error) throw error;
@@ -80,7 +80,7 @@ export function useEventNotes(eventId: string | undefined) {
   const deleteNote = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("event_notes")
+        const { error } = await supabase.from("event_notes")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -99,7 +99,7 @@ export function useEventNotes(eventId: string | undefined) {
       try {
         const note = notes.find((n) => n.id === id);
         if (!note) return;
-        const { error } = await (supabase.from as any)("event_notes")
+        const { error } = await supabase.from("event_notes")
           .update({ is_pinned: !note.is_pinned })
           .eq("id", id);
         if (error) throw error;

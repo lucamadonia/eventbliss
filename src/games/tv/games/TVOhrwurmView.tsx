@@ -9,7 +9,8 @@ import { lu } from '../components/tv-lobby-scale';
 import TVScoreboard from '../components/TVScoreboard';
 import TVPlayerAvatar from '../cinema/TVPlayerAvatar';
 import { useTVCue } from '../cinema/tv-cue-context';
-import { OW, OhrwurmHero, type OhrwurmReveal } from './ohrwurm/OhrwurmHero';
+import { OW } from "./ohrwurm/ohrwurm-hero-utils";
+import { OhrwurmHero, type OhrwurmReveal } from "./ohrwurm/OhrwurmHero";
 import OhrwurmTimeline from './ohrwurm/OhrwurmTimeline';
 
 interface TVPlayer { id: string; name: string; color: string; avatar?: string; score: number; hooks: number }

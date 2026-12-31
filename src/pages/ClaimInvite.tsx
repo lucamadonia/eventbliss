@@ -146,7 +146,7 @@ const ClaimInvite = () => {
     const result = registerSchema.safeParse({ email, password, confirmPassword });
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
-      result.error.errors.forEach((err) => {
+      result.error.issues.forEach((err) => {
         fieldErrors[err.path[0] as string] = err.message;
       });
       setErrors(fieldErrors);

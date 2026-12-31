@@ -9,6 +9,7 @@ import type {
   PurchasesPackage,
 } from '@revenuecat/purchases-capacitor';
 import { isNative, isIOS, isAndroid } from './platform';
+import { PARTY_PASS_ID, subscriptionPlan } from '../../supabase/functions/_shared/party-pass';
 
 /** Entitlement ID configured in the RevenueCat dashboard. */
 export const PREMIUM_ENTITLEMENT_ID = 'premium';
@@ -117,29 +118,23 @@ export async function getPremiumOfferings(): Promise<PurchasesOffering | null> {
 /**
  * Find the RC package for one of our premium plans inside an offering.
  * Primary mapping: store product identifier (eventbliss_premium_*).
- * Fallback: predefined package type (MONTHLY / ANNUAL / LIFETIME).
+ * A package type alone cannot distinguish lifetime and a consumable.
  */
 export function findPremiumPackage(
   offering: PurchasesOffering,
   plan: PremiumPlan
 ): PurchasesPackage | null {
-  const productId = RC_PRODUCT_IDS[plan];
-  const byProduct = offering.availablePackages.find(
-    (pkg) =>
-      pkg.product.identifier === productId ||
-      // Android subscription products are reported as "productId:basePlanId"
-      pkg.product.identifier.startsWith(`${productId}:`)
-  );
-  if (byProduct) return byProduct;
+  return offering.availablePackages.find(pkg => subscriptionPlan(pkg.product.identifier) === plan) ?? null;
+}
 
-  switch (plan) {
-    case 'monthly':
-      return offering.monthly;
-    case 'yearly':
-      return offering.annual;
-    case 'lifetime':
-      return offering.lifetime;
-  }
+export function findPartyPass(offering: PurchasesOffering | null) {
+  return offering?.availablePackages.find(pkg => pkg.product.identifier === PARTY_PASS_ID && pkg.product.priceString);
+}
+
+export async function purchasePartyPass(pkg: PurchasesPackage, account: string): Promise<PurchaseResult> {
+  if (!account || pkg.product.identifier !== PARTY_PASS_ID || !(await ensureConfigured()) ||
+    (await Purchases.getAppUserID()).appUserID !== account) return { success: false };
+  return purchasePackage(pkg);
 }
 
 /**
@@ -168,12 +163,13 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseRe
  */
 export async function hasPremiumEntitlement(customerInfo?: CustomerInfo): Promise<boolean> {
   if (customerInfo) {
-    return PREMIUM_ENTITLEMENT_ID in (customerInfo.entitlements?.active ?? {});
+    const active = customerInfo.entitlements?.active?.[PREMIUM_ENTITLEMENT_ID];
+    return !!active && active.productIdentifier !== PARTY_PASS_ID;
   }
   if (!(await ensureConfigured())) return false;
   try {
     const { customerInfo: info } = await Purchases.getCustomerInfo();
-    return PREMIUM_ENTITLEMENT_ID in (info.entitlements?.active ?? {});
+    return hasPremiumEntitlement(info);
   } catch (e) {
     console.warn('[RevenueCat] getCustomerInfo failed:', e);
     return false;

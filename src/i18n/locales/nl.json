@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Jouw EventBliss",
+    "choose": "Thema kiezen",
+    "hint": "Probeer de kleuren uit. Je keuze geldt alleen voor dit apparaat en is altijd aan te passen.",
+    "apply": "Thema toepassen"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "Alle gasten",
+      "filterStatus": "Filter op gaststatus",
+      "reset": "Filters wissen",
+      "showInvited": "Genodigden bekijken",
+      "openSchedule": "Programma openen",
+      "reviewExpenses": "Uitgaven bekijken",
+      "openForm": "Formulier openen",
+      "openMessages": "Sjablonen bekijken"
+    },
+    "areas": "Alle onderdelen",
+    "next": "Volgend evenement",
+    "open": "Evenement openen",
+    "actions": "Acties voor {{name}}",
+    "remove": "{{name}} verwijderen uit het evenement?",
+    "removed": "{{name}} is verwijderd.",
+    "irreversible": "Dit kan niet ongedaan worden gemaakt.",
+    "copyError": "Kopiëren mislukt. Probeer opnieuw.",
+    "more": "Meer tonen",
+    "readOnly": "Alleen lezen",
+    "guestCount": "Gastenlijst",
+    "unavailable": "Gegevens niet beschikbaar",
+    "responses": {
+      "forms": "Formulierreacties",
+      "form": "Formulierreactie",
+      "view": "Reacties bekijken",
+      "reset": "Filters wissen",
+      "loadError": "Reacties laden is mislukt.",
+      "now": "Nu",
+      "next": "Hierna",
+      "addActivity": "Activiteit toevoegen",
+      "todayItems": "Dagprogramma",
+      "noMatch": "Geen activiteiten voor dit filter."
+    },
+    "expenses": {
+      "balance": "Je saldo",
+      "credit": "Je krijgt {{amount}} terug",
+      "debit": "Je betaalt {{amount}}",
+      "settled": "Vereffend",
+      "unavailable": "Saldo niet beschikbaar",
+      "transfers": "Openstaande betalingen",
+      "entries": "Posten",
+      "recurring": "Terugkerend",
+      "undo": "Ongedaan maken",
+      "shake": "Schud je apparaat om te herstellen.",
+      "history": "Betaalgeschiedenis",
+      "limit": "{{count}} van {{limit}} eigen ideeën",
+      "deletePinError": "Kon het idee niet verwijderen.",
+      "partial": "Sommige gegevens konden niet worden geladen.",
+      "shareFailure": "De uitgave is opgeslagen. Controleer de verdeling voordat je verdergaat.",
+      "includingPlanned": "Inclusief geplande kosten",
+      "readOnly": "Alleen lezen"
+    },
+    "messages": {
+      "copyText": "Tekst kopiëren",
+      "fallback": "De sjablonen van dit evenement zijn niet beschikbaar. Je ziet de standaardsjablonen.",
+      "responses": "Ontvangen formulierreacties: {{value}}",
+      "visibility": "Openbare onderdelen",
+      "visibilityHint": "Kies wat gasten met de toegangscode kunnen zien zonder in te loggen.",
+      "saveFailed": "Opslaan mislukt. Je wijzigingen staan er nog.",
+      "lockHint": "Je keuze bevestigt direct de datum en sluit het formulier.",
+      "lockFailed": "De datum is niet bevestigd. Kies de datum opnieuw.",
+      "noDates": "Er zijn nog geen datums voorgesteld in het formulier.",
+      "localTime": "Tijd op dit apparaat",
+      "teamHint": "Wijzigingen aan het team en de toegang gelden meteen.",
+      "teamAccess": "Toegang tot het dashboard",
+      "permissions": "Rechten",
+      "removeTitle": "{{name}} verwijderen?",
+      "removeHint": "De persoon wordt definitief uit het evenement verwijderd.",
+      "readOnly": "Alleen organisatoren kunnen deze evenementinstellingen opslaan.",
+      "visibilityEdit": "Aanmelden is vereist om wijzigingen aan te brengen."
+    }
+  },
   "evening": {
     "questionsFailed": "Evenement gemaakt. De vragen konden niet worden opgeslagen. Controleer het formulier voor het delen.",
     "feeling": "Hoe gaan we verder?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "Feestpas voor 24 uur",
+    "info": "Alle spellen en onbeperkte afspeellijsten voor je groep. Vanaf aankoop, zonder verlenging.",
+    "buy": "Koop voor {{price}}",
+    "active": "Actief tot {{date}}",
+    "pending": "Wachten op bevestiging. Koop de pas niet opnieuw.",
+    "check": "Status bekijken",
+    "error": "Aankoop niet bevestigd. Controleer je winkel."
+  },
   "agenda": {
+    "remote": "Ook pushmeldingen voor nieuwe afspraken ontvangen. Dit apparaat wordt hiervoor bij EventBliss geregistreerd.",
     "reminders": "Herinneringen voor alle evenementen",
     "info": "Op dit apparaat om 9 uur op de dag zelf en bij aanvang van elk onderdeel. Begin je eerder, dan geldt het eerste onderdeel. De lokale tijd van het evenement telt.",
     "today": "Je evenement is vandaag!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Als favoriet markeren",
     "categories": {
       "jga_games": "Vrijgezellenspellen",
       "family_games": "Familiespellen",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Elegant & stijlvol"
   },
   "common": {
+    "menu": "Menu",
     "retry": "Opnieuw proberen",
     "clear": "Wissen",
     "save": "Opslaan",
@@ -2833,6 +2925,7 @@
     "success": "Succesvol deelgenomen!"
   },
   "auth": {
+    "showPassword": "Wachtwoord tonen",
     "login": "Inloggen",
     "register": "Registreren",
     "logout": "Uitloggen",
@@ -8535,7 +8628,7 @@
       "subtitle": "Feestspellen",
       "title": "Klaar voor de lol?",
       "unlockPremium": "Premium ontgrendelen",
-      "unlockPremiumSub": "Speel alle 17 spellen onbeperkt",
+      "unlockPremiumSub": "Speel alle {{total}} spellen onbeperkt",
       "isUp": "is aan de beurt! 🎯",
       "categories": {
         "alle": "Alle",
@@ -8875,60 +8968,55 @@
       "joinButton": "Deelnemen"
     },
     "onboarding": {
-      "slide1Title": "Van het eerste idee tot de laatste ronde",
-      "slide1Subtitle": "EventBliss brengt planning, gasten en het feest samen in één app — zodat organiseren verandert in echte voorpret.",
-      "slide2Title": "Geen eindeloze groepschats meer",
-      "slide2Subtitle": "Privéberichten, stemmingen en aanmeldingen staan op één plek. Je ziet meteen wat voor iedereen werkt.",
-      "slide3Title": "De juiste professionals binnen handbereik",
-      "slide3Subtitle": "Ontdek locaties, catering en belevenissen in de buurt en houd elke aanvraag op één plek.",
-      "slide4Title": "Elk bedrag. Ieders deel. Geregeld.",
-      "slide4Subtitle": "EventBliss verdeelt de kosten helder, toont openstaande bedragen en bespaart je het najagen van betalingen.",
       "skip": "Overslaan",
       "next": "Volgende",
-      "getStarted": "Mijn eerste event maken",
-      "slide5Title": "23 spellen. Eén gezamenlijke feestavond.",
-      "slide5Subtitle": "Stel jullie setlist samen, verzamel punten over meerdere spellen en maak van elke telefoon een controller.",
-      "slide6Title": "Jullie tv wordt een gameshowpodium",
-      "slide6Subtitle": "De route, scores en grote momenten verschijnen live op tv terwijl iedereen op de telefoon speelt.",
-      "slide7Title": "Niet alleen gepland. Samen beleefd.",
-      "slide7Subtitle": "Van de eerste stemming tot de prijsuitreiking blijft alles verbonden. Dat maakt EventBliss bijzonder.",
-      "skipToStart": "Nu een event maken",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "Gepland",
-          "title": "Vrijgezellenfeest Lissabon",
-          "dateValue": "12–14 sep.",
-          "location": "Lissabon",
-          "locationLabel": "Locatie"
-        },
-        "survey": {
-          "heading": "Peiling",
-          "question": "Ben je er dit weekend bij?",
-          "optionYes": "Ja! 🎉",
-          "optionMaybe": "Misschien",
-          "optionNo": "Nee",
-          "respondedCount": "{{count}} van {{total}} hebben geantwoord"
-        },
-        "marketplace": {
-          "catPhoto": "Fotografie",
-          "catVenue": "Locatie",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Totaal",
-          "perPersonLabel": "Per persoon",
-          "settledLabel": "Alle saldi vereffend",
-          "catTransport": "Vervoer",
-          "catFood": "Eten",
-          "catFun": "Activiteiten",
-          "catDrinks": "Drankjes"
-        },
-        "partyMode": {
-          "scoreLabel": "punten"
-        },
-        "podium": {
-          "heading": "Eindstand"
-        }
+      "demo": "Demo",
+      "tasks": "Taken",
+      "task": "Dakterras reserveren",
+      "share": "per persoon",
+      "browse": "Bekijk aanbieders",
+      "phones": "Eigen telefoons · 1 QR-code",
+      "shared": "Eén toestel voor iedereen",
+      "names": "Namen in de terugblik",
+      "plan": {
+        "label": "Planning",
+        "title": "Jarig op het dakterras",
+        "body": "Kies een datum, verdeel de taken en vink hier de eerste af. Nu nog de taart!"
+      },
+      "invite": {
+        "label": "Uitnodiging",
+        "title": "Zee of bergen?",
+        "body": "Stuur een link zodat je gasten kunnen reageren en stemmen. Raad op het feest wat de meerderheid koos."
+      },
+      "location": {
+        "label": "Aanbieders",
+        "title": "Waar is het feest?",
+        "body": "Een tuin voor een bruiloft of een kok voor het diner? Bekijk de opties en neem direct contact op."
+      },
+      "schedule": {
+        "label": "Programma",
+        "title": "Nog 12 minuten tot het eten",
+        "body": "Plan een spel in de vrije tijd. Op de dag zelf kun je een herinnering krijgen bij de start van elk onderdeel."
+      },
+      "costs": {
+        "label": "Kosten",
+        "title": "Wie betaalt de pizza?",
+        "body": "Vul in wie betaald heeft en zie wie nog geld krijgt. Probeer het met één persoon erbij."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "Wat spelen we vanavond?",
+        "body": "Met z’n achten en 30 minuten de tijd? Kies de sfeer en EventBliss stelt spellen voor. Probeer een andere mix!"
+      },
+      "tv": {
+        "label": "Live feest",
+        "title": "Je telefoon als controller",
+        "body": "Geef één toestel door of speel op je eigen telefoon. Met één QR-code doet iedereen zonder account mee. Een tv is optioneel."
+      },
+      "finale": {
+        "label": "Finale",
+        "title": "Eén avond, één ranglijst",
+        "body": "Speel meerdere spellen en bekijk de totaalscore. Jij kiest of er namen in de gedeelde terugblik staan."
       }
     },
     "splash": {

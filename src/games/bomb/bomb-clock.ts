@@ -60,6 +60,7 @@ export function useTickSound(active: boolean, progress: number) {
   const ctxRef = useRef<AudioContext | null>(null);
   const intervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tockRef = useRef(false);
+  const tickStep = Math.round(progress * 10);
 
   useEffect(() => {
     if (!active) {
@@ -85,9 +86,9 @@ export function useTickSound(active: boolean, progress: number) {
         osc.type = 'square';
         osc.frequency.value = tock ? 230 : 300;            // lower = mechanical
         filt.type = 'lowpass';
-        filt.frequency.value = 900 + progress * 2600;       // opens up = more urgent
+        filt.frequency.value = 900 + tickStep * 260;       // opens up = more urgent
         // Sharp attack + fast exponential decay = a tight "tick".
-        const peak = 0.16 + progress * 0.22;
+        const peak = 0.16 + tickStep * 0.022;
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(peak, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
@@ -96,10 +97,10 @@ export function useTickSound(active: boolean, progress: number) {
       } catch { /* audio not available */ }
     };
 
-    const ms = Math.max(90, 620 - progress * 520);
+    const ms = Math.max(90, 620 - tickStep * 52);
     intervalRef.current = setInterval(playTick, ms);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [active, Math.round(progress * 10)]);
+  }, [active, tickStep]);
 }
 
 // ---------------------------------------------------------------------------

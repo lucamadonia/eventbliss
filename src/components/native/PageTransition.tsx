@@ -10,7 +10,7 @@ import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion, type TargetAndTransition } from "framer-motion";
 import { pageVariants, reducedPageVariants } from "@/lib/motion";
 import { useNavigationDirection } from "@/hooks/useNavigationDirection";
-import { TABS } from "./BottomTabBar";
+import { TABS } from "./bottom-tabs";
 import PageLoader from "@/components/ui/PageLoader";
 
 interface Props {

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowRight, ChevronRight, Eye } from 'lucide-react';
 import { StagePanel } from '../ui/GameStage';
-import { getPlayerInitial } from '../ui/PlayerAvatars';
+import { getPlayerInitial } from "../ui/player-colors";
 
 interface Player { id: string; name: string; color: string; score: number }
 

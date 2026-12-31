@@ -7,7 +7,7 @@ export function useOutreachPipeline() {
   const { data, isLoading } = useQuery({
     queryKey: ["outreach-pipeline"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .select("outreach_status");
       if (error) throw error;
       const counts: Record<string, number> = {};
@@ -26,7 +26,7 @@ export function useOutreachQueue(campaignId?: string) {
   return useQuery({
     queryKey: ["outreach-queue", campaignId],
     queryFn: async () => {
-      let query = (supabase.from as any)("agency_outreach_queue")
+      let query = supabase.from("agency_outreach_queue")
         .select("*, agency_directory(name, email, city)")
         .order("scheduled_at", { ascending: false });
 
@@ -53,7 +53,7 @@ export function useBulkUpdateStatus() {
       directoryIds: number[];
       newStatus: string;
     }) => {
-      const { error } = await (supabase.from as any)("agency_directory")
+      const { error } = await supabase.from("agency_directory")
         .update({ outreach_status: newStatus })
         .in("id", directoryIds);
       if (error) throw error;
@@ -65,7 +65,7 @@ export function useBulkUpdateStatus() {
         performed_by: user?.id || null,
       }));
 
-      const { error: actErr } = await (supabase.from as any)(
+      const { error: actErr } = await supabase.from(
         "agency_outreach_activity"
       ).insert(activityRows);
       if (actErr) throw actErr;
@@ -97,12 +97,12 @@ export function useAddToCampaign() {
         scheduled_at: new Date().toISOString(),
       }));
 
-      const { error: queueErr } = await (supabase.from as any)(
+      const { error: queueErr } = await supabase.from(
         "agency_outreach_queue"
       ).insert(queueRows);
       if (queueErr) throw queueErr;
 
-      const { error: dirErr } = await (supabase.from as any)(
+      const { error: dirErr } = await supabase.from(
         "agency_directory"
       )
         .update({ outreach_campaign_id: campaignId })

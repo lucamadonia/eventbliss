@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useNavigate, Navigate } from "react-router-dom";
 import { initDeepLinks } from "@/lib/deep-links";
 import { ThemeProvider } from "next-themes";
+import { designClasses } from "@/lib/app-designs";
 import { lazy, Suspense } from "react";
 
 // TV Screen (lazy loaded)
@@ -161,7 +162,7 @@ const AppContent = () => {
           <Route path="/e/:slug" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><EventSurvey /></Suspense></ErrorBoundary>} />
           <Route path="/e/:slug/dashboard" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><EventDashboard /></Suspense></ErrorBoundary>} />
           <Route path="/e/:slug/expenses" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><ExpensesGate /></Suspense></ErrorBoundary>} />
-          <Route path="/e/:slug/expenses-v2" element={<Navigate to="../expenses" replace />} />
+          <Route path="/e/:slug/expenses-v2" element={<Navigate to="../expenses" relative="path" replace />} />
           <Route path="/e/:slug/claim/:token" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><ClaimInvite /></Suspense></ErrorBoundary>} />
           <Route path="/client/:token" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><ClientPortal /></Suspense></ErrorBoundary>} />
           <Route path="/games" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><GamesHub /></Suspense></ErrorBoundary>} />
@@ -301,7 +302,8 @@ const App = () => (
     <ThemeProvider
       attribute="class"
       defaultTheme="system"
-      themes={["light", "dark", "rose", "system", "midnight", "champagne", "sunset", "electric", "minimal"]}
+      themes={designClasses}
+      disableTransitionOnChange
       enableSystem={true}
     >
       <QueryClientProvider client={queryClient}>

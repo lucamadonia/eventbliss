@@ -381,7 +381,7 @@ export function PartnerAgenciesSection({ cityFilter }: { cityFilter?: string }) 
           <span className="text-xs font-semibold text-muted-foreground truncate">
             {t("marketplace.partnerAgencies.title", "Partner-Agenturen")}
           </span>
-          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold tabular-nums">
+          <span className="shrink-0 px-2 py-0.5 rounded-full bg-primary/10 text-foreground text-xs font-bold tabular-nums">
             {agencies.length}
           </span>
         </span>

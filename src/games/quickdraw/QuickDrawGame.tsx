@@ -1,20 +1,23 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import '../headup/classic-stage.css';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
 import { normalizeGuess, sealedGuesses, completeDrawingRounds } from './guess-rules';
-import { useOnlineActions, useOnlinePrivateSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlinePrivateSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { removeFromQuickDraw } from './roster-change';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { RotateCcw, ArrowRight, Pencil, Eraser, Trash2, Undo2 } from 'lucide-react';
 import { useGameEnd } from '../social/useGameEnd';
 import { personalResult } from '../social/result';
 import { GameEndOverlay } from '../social/GameEndOverlay';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { getPlayerColor } from '../ui/PlayerAvatars';
+import { getPlayerColor } from "../ui/player-colors";
 import { useSeatHandover } from '../multiplayer/useGuestHandover';
 import { serverClock } from '../party/scene-clock';
 import { planPhaseStart } from '../party/phase-gate';
@@ -29,7 +32,8 @@ import { assignTeams, canPlay, flipTeam, shuffleTeams, type TeamMap } from '../p
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 
@@ -236,7 +240,7 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
     timerRef.current = setTimeout(tick, 1000);
   };
 
-  useEffect(() => {
+  const checkDrawingTime = useEventCallback(() => {
     if ((!online || online.isHost) && phase === 'drawing' && timeLeft === 0) {
       if (online?.isConnected === false) return;
       stopTimer();
@@ -244,17 +248,19 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
       setPhase('guessing');
       setCurrentGuesser(0);
     }
-  }, [timeLeft, phase]);
+  });
+  useEffect(() => checkDrawingTime(), [timeLeft, phase, checkDrawingTime]);
 
   /* ---- Blind mode: hide canvas after 5s ---- */
-  useEffect(() => {
+  const startDrawingClock = useEventCallback(() => {
     if (phase === 'drawing' && mode === 'blind' && isDrawer) {
       setCanvasHidden(false);
       const t = setTimeout(() => setCanvasHidden(true), 5000);
       return () => clearTimeout(t);
     }
     setCanvasHidden(false);
-  }, [phase, mode, isDrawer]);
+  });
+  useEffect(() => startDrawingClock(), [phase, mode, isDrawer, startDrawingClock]);
 
   /* ---- Canvas helpers ---- */
   const getCtx = () => canvasRef.current?.getContext('2d') ?? null;
@@ -370,15 +376,17 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
   // A connected but inactive participant cannot hold the round indefinitely.
   const [guessSeconds, setGuessSeconds] = useState(30);
   useEffect(() => { setGuessSeconds(30); }, [phase, currentGuesser, round]);
-  useEffect(() => {
+  const startGuessClock = useEventCallback(() => {
     if ((phase !== 'guessing' && phase !== 'drawerReveal') || guessSeconds <= 0 || (online && !online.isHost)) return;
     const pending = setTimeout(() => setGuessSeconds(s => Math.max(0, s - 1)), 1000);
     return () => clearTimeout(pending);
-  }, [phase, guessSeconds, currentGuesser]);
-  useEffect(() => {
+  });
+  useEffect(() => startGuessClock(), [phase, guessSeconds, currentGuesser, startGuessClock]);
+  const finishGuessing = useEventCallback(() => {
     if (phase === 'guessing' && guessSeconds === 0 && (!online || online.isHost) && online?.isConnected !== false) submitGuess('', true);
     if (phase === 'drawerReveal' && guessSeconds === 0 && (!online || online.isHost) && online?.isConnected !== false) startDrawing();
-  }, [phase, guessSeconds, online?.isConnected]);
+  });
+  useEffect(() => finishGuessing(), [phase, guessSeconds, online?.isConnected, finishGuessing]);
 
   useEffect(() => {
     if (phase === 'gameOver' && !gameRecordedRef.current) {
@@ -387,7 +395,7 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
       recordEnd('schnellzeichner', result.score, result.won);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online?.myPlayerId, phase, players, recordEnd]);
 
   /* ---- Next round ---- */
   function nextRound() {
@@ -426,14 +434,15 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
     setRemotePhaseStartsAt(typeof state.phaseStartsAt === 'number' ? state.phaseStartsAt : null);
     setPhase(state.phase); setPlayers(state.players); setMode(state.mode); setTeamMode(state.teamMode); setTeamOf(state.teamOf); setTeamNames(state.teamNames); setTotalRounds(state.totalRounds); setRound(state.round); setDrawerIdx(state.drawerIdx); setCurrentWord(state.currentWord); setTimeLeft(state.timeLeft); setDrawingDataURL(state.drawingDataURL); setGuesses(state.guesses); setCurrentGuesser(state.currentGuesser);
   });
-  useEffect(() => {
+  const subscribeDrawing = useEventCallback(() => {
     if (!online || isDrawer || gate.shown !== 'drawing' || !drawingDataURL) return;
     const picture = new Image(); let cancelled = false;
     picture.onload = () => { if (!cancelled) { const ctx = getCtx(); ctx?.clearRect(0, 0, 400, 400); ctx?.drawImage(picture, 0, 0, 400, 400); } };
     picture.src = drawingDataURL;
     return () => { cancelled = true; };
-  }, [online?.isOnline, isDrawer, gate.shown, drawingDataURL]);
-  useEffect(() => {
+  });
+  useEffect(() => subscribeDrawing(), [online?.isOnline, isDrawer, gate.shown, drawingDataURL, subscribeDrawing]);
+  const sendDrawing = useEventCallback(() => {
     if (gate.shown !== 'drawing' || !isDrawer) return;
     let cancelled = false;
     const pending = setTimeout(() => {
@@ -448,7 +457,8 @@ export default function QuickDrawGame({ online }: { online?: OnlineGameProps } =
       }
     }, 50);
     return () => { cancelled = true; clearTimeout(pending); };
-  }, [gate.shown, isDrawer, round]);
+  });
+  useEffect(() => sendDrawing(), [gate.shown, isDrawer, round, sendDrawing]);
   useEffect(() => { setGuessInput(''); }, [currentGuesser, round]);
 
   const sorted = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);

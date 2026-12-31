@@ -37,17 +37,18 @@ import { ArrowLeft } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useDrinkingMode } from "@/hooks/useDrinkingMode";
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { useBackGuard } from "@/lib/back-guard";
 import { useInitialRoster } from "../ui/useInitialRoster";
-import { getPlayerColor } from "../ui/PlayerAvatars";
+import { getPlayerColor } from "../ui/player-colors";
 import { ResultScreen } from "../ui/ResultScreen";
 import type { OnlineGameProps } from "../multiplayer/OnlineGameTypes";
 import { GLASS_SHAPES, glassMouthT, shapeForRecipe } from "./glass-shapes";
 import { BREW_PALETTES } from "./brew-palette";
-import { POUR_BEATS, pourDuration } from "./BrewFX";
+import { POUR_BEATS, pourDuration } from "./brew-fx-utils";
 import { PourFlight, type PourPlan } from "./PourFlight";
-import { DrawReveal, drawRevealDuration, type DrawnCard } from "./DrawReveal";
+import { DrawReveal, type DrawnCard } from "./DrawReveal";
+import { drawRevealDuration } from "./draw-reveal-utils";
 import { BrewAtmosphere } from "./BrewAtmosphere";
 import {
   INGREDIENTS,
@@ -217,7 +218,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
   useEffect(() => () => {
     if (finishTimerRef.current) gameTasks.clearTimeout(finishTimerRef.current);
     pourTimersRef.current.forEach((id) => gameTasks.clearTimeout(id));
-  }, []);
+  }, [gameTasks]);
 
   const penaltyTasks = useMemo(() => {
     const raw = t("games.brew.penaltyTasks", { returnObjects: true });
@@ -238,7 +239,8 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
    * Rezept" — der Bezugspunkt des ganzen Bildschirms war falsch.
    */
   const me = ownPlayer(players, isOnline ? brewViewerId(myId, handover.activeGuest) : null, active) ?? active;
-  const roster = useInitialRoster({ onlinePlayers: online?.players }) ?? [];
+  const initialRoster = useInitialRoster({ onlinePlayers: online?.players });
+  const roster = useMemo(() => initialRoster ?? [], [initialRoster]);
 
   // Zurück abfangen: der native Zurück-Button liegt über dem Pfeil im Kopf.
   useBackGuard(() => {
@@ -401,7 +403,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
       gameTasks.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 1600);
       setReshuffleSeq((n) => n + 1);
     }
-  }, [phase, penalty, winnerId, pourPlan, drawnCard, drawPile, discardPile, tray, active, reduceMotion, haptics, triggerPenalty, emitCue, t]);
+  }, [phase, penalty, winnerId, pourPlan, drawnCard, drawPile, discardPile, emitCue, haptics, tray, gameTasks, reduceMotion, triggerPenalty, active, t]);
 
   const doTakeFromCounter = useCallback((id: IngredientId, index: number) => {
     if (!withCounter || phase !== "playing" || penalty || counterTaken || winnerId || pourPlan || drawnCard) return;
@@ -488,7 +490,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
         pourDuration(used.length, leftover.length, !!reduceMotion),
       ));
     }
-  }, [phase, penalty, winnerId, pourPlan, drawnCard, tray, active, players, activeIdx, withTray, withCounter, advanceTurn, haptics, reduceMotion, emitCue]);
+  }, [phase, penalty, tray, active, winnerId, pourPlan, drawnCard, withTray, players, withCounter, haptics, emitCue, activeIdx, gameTasks, reduceMotion, advanceTurn]);
 
   const doEndTurn = useCallback(() => {
     if (withTray || phase !== "playing" || penalty || winnerId || drawnCard || pourPlan) return;
@@ -736,7 +738,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
       setPourPlan(null);
       void haptics.success();
     }, pourDuration(plan.used.length, plan.leftover.length, !!reduceMotion)));
-  }, [pourSeq, pourPlan, haptics, reduceMotion]);
+  }, [pourSeq, pourPlan, haptics, reduceMotion, gameTasks]);
 
   useEffect(() => {
     if (!isOnline || isHost) return;
@@ -746,7 +748,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
     const msg = t("games.brew.reshuffled");
     setToast(msg);
     gameTasks.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 1600);
-  }, [isOnline, isHost, reshuffleSeq, t]);
+  }, [isOnline, isHost, reshuffleSeq, t, gameTasks]);
 
   // Zutatenbilder des gewaehlten Gewands vorwaermen, sobald die Runde laeuft.
   useEffect(() => { if (phase === "playing") preloadIngredients(skin); }, [phase, skin]);
@@ -803,7 +805,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
     phase,
     phaseStartsAt,
     // Oeffentlich: „Max spielt am Host-Handy“ + Fortschritt — nie Stapel oder Karte.
-    handover: handover.tv,
+    handover: tvHandoverKey ? JSON.parse(tvHandoverKey) : undefined,
     skin,
     withTray,
     withCounter,
@@ -835,7 +837,7 @@ export default function BrewGame({ online }: { online?: OnlineGameProps } = {}) 
       id: p.id, name: p.name, color: p.color, score: p.score, brewBonus: p.brewBonus,
       glass: p.glass, recipeId: p.recipe.id, recipeNeeds: p.recipe.needs,
     })), roster),
-  }), [phase, phaseStartsAt, tvHandoverKey, roster.length, skin, withTray, withCounter, activeIdx, active, winnerId, counter, tray, cardsRemaining, bustSeq,
+  }), [phase, phaseStartsAt, tvHandoverKey, roster, skin, withTray, withCounter, activeIdx, active, winnerId, counter, tray, cardsRemaining, bustSeq,
     bustTrayCount, pourSeq, pourPlan, riskTier, trayHits, chainLevel, pourPreview.awarded,
     audioCue, audioCueSeq, drawnCard, players]);
 

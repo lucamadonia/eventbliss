@@ -45,7 +45,7 @@ export function SettledList({
   currency = "EUR",
 }: SettledListProps) {
   const { t } = useTranslation();
-  const { data: settlements = [], isLoading } = useSettlements(eventId);
+  const { data: settlements = [], isLoading, isError, refetch } = useSettlements(eventId);
   const confirm = useConfirmSettlementByPayee(eventId);
   const haptics = useHaptics();
 
@@ -63,6 +63,10 @@ export function SettledList({
       </div>
     );
   }
+
+  if (isError && !settlements.length) return <p role="alert">{t("expenses.loadError")}
+    <button className="event-filter" type="button" onClick={() => void refetch()}>{t("common.retry")}</button>
+  </p>;
 
   if (settlements.length === 0) {
     return (

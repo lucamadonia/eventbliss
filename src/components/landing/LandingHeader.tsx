@@ -8,7 +8,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { localizedCalculatorPath } from "@/lib/seo-routes";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { UserProfileMenu } from "@/components/landing/UserProfileMenu";
-import { useOptionalAuthContext } from "@/components/auth/AuthProvider";
+import { useOptionalAuthContext } from "@/components/auth/auth-context";
 import eventBlissLogo from "@/assets/eventbliss-logo.png";
 
 interface LandingHeaderProps {
@@ -65,11 +65,11 @@ export const LandingHeader = ({ onScrollToSection }: LandingHeaderProps) => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className="flex min-w-0 items-center">
             <img 
               src={eventBlissLogo} 
               alt="EventBliss" 
-              className="h-48 md:h-56 lg:h-64 w-auto"
+              className="h-12 w-40 object-cover sm:w-44 lg:w-52"
             />
           </Link>
 
@@ -117,13 +117,16 @@ export const LandingHeader = ({ onScrollToSection }: LandingHeaderProps) => {
           </div>
 
           {/* Mobile Menu Toggle */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:hidden">
             <ThemeSwitcher />
-            <LanguageSwitcher />
+            <div className="hidden sm:block"><LanguageSwitcher /></div>
             {!isLoading && isAuthenticated && <UserProfileMenu />}
             <Button
               variant="ghost"
               size="icon"
+              className="h-12 w-12"
+              aria-label={t("common.menu")}
+              aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -141,7 +144,8 @@ export const LandingHeader = ({ onScrollToSection }: LandingHeaderProps) => {
             exit={{ opacity: 0, height: 0 }}
             className="lg:hidden bg-background border-b border-border"
           >
-            <div className="container mx-auto px-4 py-4">
+            <div className="container mx-auto max-h-[calc(100dvh-5rem)] overflow-y-auto px-4 py-4">
+              <div className="mb-2 sm:hidden"><LanguageSwitcher /></div>
               <nav className="flex flex-col gap-2">
                 {navItems.map((item) => (
                   item.isRoute ? (

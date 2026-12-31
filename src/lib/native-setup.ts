@@ -4,6 +4,12 @@ import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { Capacitor } from "@capacitor/core";
 import { isAndroid, isNative } from "./platform";
 import { runBackGuards } from "./back-guard";
+import { currentDesign } from "./app-designs";
+
+export function updateStatusBar(design?: string) {
+  const { dark } = currentDesign(design);
+  return StatusBar.setStyle({ style: dark == null ? Style.Default : dark ? Style.Dark : Style.Light });
+}
 
 export async function initNativeSetup(): Promise<void> {
   if (!isNative()) return;
@@ -20,11 +26,7 @@ export async function initNativeSetup(): Promise<void> {
     // On Android the background call can reset icon contrast. Apply the
     // selected next-themes palette last, following the OS for "system".
     const theme = android ? localStorage.getItem("theme") : "dark";
-    await StatusBar.setStyle({
-      style: theme === "dark" ? Style.Dark
-        : theme === "light" || theme === "rose" ? Style.Light
-        : Style.Default,
-    });
+    await updateStatusBar(theme ?? "system");
   } catch (e) {
     console.warn("StatusBar setup failed:", e);
   }

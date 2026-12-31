@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles, Search, Plus, Minus, History, User, Loader2, Users, RefreshCw } from "lucide-react";
@@ -59,10 +60,11 @@ export function CreditsTab() {
   const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [adjustmentsLoading, setAdjustmentsLoading] = useState(true);
 
-  useEffect(() => {
+  const loadCredits = useEventCallback(() => {
     fetchAllUsers();
     fetchRecentAdjustments();
-  }, []);
+  });
+  useEffect(() => loadCredits(), [loadCredits]);
 
   const getAICreditsForPlan = (planKey: string): number => {
     if (planConfigs && planConfigs.length > 0) {

@@ -16,7 +16,7 @@
  */
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { ingredientPlate } from "./BrewFX";
+import { ingredientPlate } from "./brew-fx-utils";
 import { INGREDIENTS, ingredientKey, type IngredientId, type Skin } from "./brew-content";
 import { BREW_PALETTES, brewRadius, type BrewPalette } from "./brew-palette";
 import { IngredientIcon } from "./IngredientIcon";

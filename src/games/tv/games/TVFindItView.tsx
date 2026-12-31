@@ -13,7 +13,8 @@ import TVRoundHud, { TVHudChip } from './broadcast/TVRoundHud';
 import TVTimerRing from './broadcast/TVTimerRing';
 import TVFinalStandings from './broadcast/TVFinalStandings';
 import { emojiAvatar } from './broadcast/broadcast-utils';
-import { Board, DiffBoards, FI, GeoScene, OptionTiles } from './findit/FindItScenes';
+import { Board, DiffBoards, GeoScene, OptionTiles } from "./findit/FindItScenes";
+import { FI } from "./findit/find-it-scenes-utils";
 
 interface TVPlayer { id: string; name: string; color?: string; avatar?: string; score: number; streak?: number; bestStreak?: number }
 interface ViewState {

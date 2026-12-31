@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage, StageHeader } from '../ui/GameStage';
 import './expedition.css';
 import { createVisualScene, createVisualDifference, publicGeoPrompt, publicPanoramaDeck, type VisualScene as Scene, type VisualDiffScene as DiffScene } from './visual-content';
@@ -30,7 +31,8 @@ import { TurnPhases } from './TurnPhases';
 import { useFindItAssets } from './useFindItAssets';
 import { useFindItSync } from './useFindItSync';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useConfirmExit, ConfirmExitDialog } from "@/games/ui/useConfirmExit";
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 
@@ -200,7 +202,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
   });
 
   // ------- Setup handler -------
-  const handleSetupStart = useCallback((
+  const handleSetupStart = useEventCallback((
     setupPlayers: { id: string; name: string; color: string; avatar: string }[],
     modeId: string,
     settings: { timer: number; rounds: number },
@@ -234,7 +236,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
 
     // Start first round
     startRound(modeId as Mode, settings.timer);
-  }, []);
+  });
 
   // ------- Start a round -------
   const startRound = useCallback((m: Mode, studySec: number) => {
@@ -310,7 +312,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
       setPhase('answer');
       setTimeout(() => advanceQuestionRef.current(), 1500);
     }
-  }, [mode, currentPlayerIdx]);
+  }, [mode, setTimeout, currentPlayerIdx]);
   handleTimeoutRef.current = handleTimeout;
 
   // ------- Handle answer selection -------
@@ -347,7 +349,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
 
     setPhase('answer');
     setTimeout(() => advanceQuestionRef.current(), 1500);
-  }, [online, imagesAvailable, round, selectedAnswer, phase, currentScene, questionIdx, currentPlayerIdx, clockHeld]);
+  }, [online, imagesAvailable, selectedAnswer, locallyPaused, clockHeld, phase, currentScene?.questions, questionIdx, setTimeout, round, currentPlayerIdx]);
 
   // ------- Handle diff tap -------
   const handleDiffTap = useCallback((cellIdx: number) => {
@@ -374,7 +376,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
         i === currentPlayerIdx ? { ...p, score: Math.max(0, p.score - 10), wrong: p.wrong + 1 } : p
       ));
     }
-  }, [online, imagesAvailable, round, questionIdx, phase, currentDiff, foundDiffs, currentPlayerIdx, clockHeld]);
+  }, [online, imagesAvailable, phase, clockHeld, currentDiff, foundDiffs, round, questionIdx, currentPlayerIdx, setTimeout]);
 
   useEffect(() => {
     if (!online?.isHost) return;
@@ -420,7 +422,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
       setRound(nextRound);
       startRound(mode, studyTime);
     }, 1500);
-  }, [currentPlayerIdx, players.length, round, totalRounds, mode, studyTime, startRound]);
+  }, [currentPlayerIdx, players.length, round, totalRounds, setTimeout, startRound, mode, studyTime]);
   advanceRoundRef.current = advanceRound;
 
   // ------- Host: kicked/left players leave the roster and the turn order (G7) -------
@@ -445,7 +447,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
       recordEnd('wo-ist-was', result.score, result.won);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online?.myPlayerId, phase, players, recordEnd]);
 
   const handleKarteSetup = useCallback((settings: { region: string; difficulty: number; rounds: number; timer?: number }) => {
     const filtered = filterByRegion(GEO_LOCATIONS, settings.region);
@@ -463,7 +465,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
     setPhase('setup');
     setPlayers([]);
     setRound(0);
-  }, []);
+  }, [tasks]);
 
   // A rematch keeps settings and roster, but no previous match statistics.
   const rematch = useCallback(() => {
@@ -496,7 +498,7 @@ export default function FindItGame({ online }: { online?: OnlineGameProps }) {
     }
 
     startRound(mode, studyTime);
-  }, [online, players, mode, geoPool, totalRounds, studyTime, startRound, handleRestart]);
+  }, [online, players.length, tasks, mode, startRound, studyTime, handleRestart, geoPool, totalRounds]);
 
   useEffect(() => {
     if (!online?.isHost) return;

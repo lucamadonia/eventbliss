@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { type EventSettings } from "@/lib/survey-config";
 
 export interface EventData {
@@ -55,6 +55,8 @@ export interface UseEventResult {
   event: EventData | null;
   participants: Participant[];
   responseCount: number;
+  participantsKnown: boolean;
+  responseCountKnown: boolean;
   isLoading: boolean;
   error: string | null;
   errorKind: EventErrorKind | null;
@@ -65,7 +67,7 @@ class EventFetchError extends Error {
   constructor(message: string, readonly kind: EventErrorKind) { super(message); }
 }
 
-interface EventPayload { event: EventData; participants: Participant[]; responseCount: number }
+type EventPayload = Pick<UseEventResult, "participants" | "responseCount" | "participantsKnown" | "responseCountKnown"> & { event: EventData };
 
 /** Stable empty list: a new array per render would retrigger consumers' effects. */
 const NO_PARTICIPANTS: Participant[] = [];
@@ -102,7 +104,11 @@ async function fetchEvent(slug: string): Promise<EventPayload> {
     throw new EventFetchError(result?.error || "Failed to fetch event",
       !result || response.status >= 500 ? "network" : "not_found");
   }
-  return { event: result.event, participants: result.participants || NO_PARTICIPANTS, responseCount: result.response_count || 0 };
+  return {
+    event: result.event, participants: result.participants || NO_PARTICIPANTS, responseCount: result.response_count || 0,
+    participantsKnown: Array.isArray(result.participants),
+    responseCountKnown: typeof result.response_count === "number" && result.response_count >= 0,
+  };
 }
 
 /**
@@ -140,6 +146,8 @@ export function useEvent(slug: string | undefined): UseEventResult {
     event: query.data?.event ?? null,
     participants: query.data?.participants ?? NO_PARTICIPANTS,
     responseCount: query.data?.responseCount ?? 0,
+    participantsKnown: query.data?.participantsKnown ?? false,
+    responseCountKnown: query.data?.responseCountKnown ?? false,
     isLoading: valid && query.isPending,
     error,
     errorKind,

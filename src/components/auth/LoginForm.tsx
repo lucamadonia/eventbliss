@@ -38,7 +38,7 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }: LoginFormPro
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
       const fieldErrors: { email?: string; password?: string } = {};
-      result.error.errors.forEach((err) => {
+      result.error.issues.forEach((err) => {
         if (err.path[0] === "email") fieldErrors.email = err.message;
         if (err.path[0] === "password") fieldErrors.password = err.message;
       });
@@ -116,13 +116,15 @@ export function LoginForm({ onSwitchToRegister, onForgotPassword }: LoginFormPro
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className={errors.password ? "border-destructive pr-10" : "pr-10"}
+                className={errors.password ? "border-destructive pe-11" : "pe-11"}
                 autoComplete="current-password"
               />
               <button
                 type="button"
+                aria-label={t("auth.showPassword")}
+                aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute end-0 top-1/2 grid h-11 w-11 place-items-center -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

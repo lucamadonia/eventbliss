@@ -32,7 +32,7 @@ export function AffiliateCommissionsTab() {
   const filteredCommissions = useMemo(() => {
     if (!commissions) return [];
     
-    return commissions.filter((commission: any) => {
+    return commissions.filter((commission) => {
       const matchesStatus = statusFilter === "all" || commission.status === statusFilter;
       const matchesSearch = !searchQuery || 
         commission.voucher?.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -45,7 +45,7 @@ export function AffiliateCommissionsTab() {
   const totals = useMemo(() => {
     if (!filteredCommissions) return { total: 0, pending: 0, approved: 0, paid: 0 };
     
-    return filteredCommissions.reduce((acc: any, c: any) => {
+    return filteredCommissions.reduce((acc, c) => {
       const amount = Number(c.commission_amount);
       acc.total += amount;
       if (c.status === "pending") acc.pending += amount;
@@ -191,7 +191,7 @@ export function AffiliateCommissionsTab() {
         </motion.div>
       ) : (
         <div className="space-y-3">
-          {filteredCommissions.map((commission: any, index: number) => (
+          {filteredCommissions.map((commission, index: number) => (
             <motion.div
               key={commission.id}
               initial={{ opacity: 0, x: -20 }}

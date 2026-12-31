@@ -56,12 +56,12 @@ function usePublicBooking(bookingNumber: string | undefined, token: string | nul
     enabled: !!bookingNumber,
     queryFn: async (): Promise<PublicBooking | null> => {
       if (!bookingNumber) return null;
-      const { data, error } = await (supabase as any).rpc("get_public_booking", {
+      const { data, error } = await supabase.rpc("get_public_booking", {
         p_booking_number: bookingNumber,
         p_token: token,
       });
       if (error) throw error;
-      return (data as PublicBooking) || null;
+      return (data as unknown as PublicBooking) || null;
     },
     staleTime: 60_000,
   });
@@ -1002,7 +1002,7 @@ function InfoTile({
   value,
   mono,
 }: {
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
   label: string;
   value: string;
   mono?: boolean;

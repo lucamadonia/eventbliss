@@ -3,12 +3,14 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Play, Wifi, Check } from "lucide-react";
 import { playableGames } from '@/lib/playable-games';
-import { GameStage, getGameTheme, canonicalGameId, StageHeader, StageAction, StageFooter } from './GameStage';
+import { GameStage, StageHeader, StageAction, StageFooter } from "./GameStage";
+import { getGameTheme, canonicalGameId } from "./game-theme";
 import { cn } from "@/lib/utils";
-import { getPlayerColor, getPlayerInitial } from "./PlayerAvatars";
+import { getPlayerColor, getPlayerInitial } from "./player-colors";
 import { PlayerSetup, type PlayerSetupPlayer } from "./PlayerSetup";
 import { useInitialRoster } from "./useInitialRoster";
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from "./GameRulesModal";
+import { GameRulesModal, RulesHelpButton } from "./GameRulesModal";
+import { useAutoShowRules } from "./useAutoShowRules";
 import { PremiumImageChoiceCard } from "./PremiumImageChoiceCard";
 
 export interface GameMode {
@@ -85,7 +87,7 @@ export function GameSetup({
 
   // Vorbelegte Namen ueber i18n — hartkodiertes "Spieler N" erschien sonst
   // auch in einer englischen Oberflaeche.
-  const nameFor = (n: number) => t("games.setup.playerN", { n });
+  const nameFor = useCallback((n: number) => t("games.setup.playerN", { n }), [t]);
   const [localPlayers, setPlayers] = useState<SetupPlayer[]>(() => partyPlayers?.map(({ id, name }) => ({ id, name })) ?? [
     createPlayer(nameFor(1)),
     createPlayer(nameFor(2)),
@@ -109,7 +111,7 @@ export function GameSetup({
       if (prev.length >= maxPlayers) return prev;
       return [...prev, createPlayer(nameFor(prev.length + 1))];
     });
-  }, [maxPlayers]);
+  }, [maxPlayers, nameFor]);
 
   const removePlayer = useCallback(
     (id: string) => {
@@ -134,7 +136,7 @@ export function GameSetup({
       while (merged.length < minPlayers) merged.push(createPlayer(nameFor(merged.length + 1)));
       return merged;
     });
-  }, [maxPlayers, minPlayers]);
+  }, [maxPlayers, minPlayers, nameFor]);
 
   // Für den einheitlichen PlayerSetup-Block: echte Online-Spieler sind read-only
   // (ihr Name ist auf deren eigenem Gerät maßgeblich); lokale/Party-Spieler editierbar.

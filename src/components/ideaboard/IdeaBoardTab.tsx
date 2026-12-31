@@ -4,12 +4,10 @@
  * masonry grid of pins, and the add / detail / settings sheets.
  */
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { EventAction } from "@/components/dashboard/EventSurface";
 import { useTranslation } from "react-i18next";
-import { Plus, Settings, Sparkles, FileDown, LayoutGrid } from "lucide-react";
+import { Plus, Settings, Sparkles, FileDown, LayoutGrid, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-import { spring } from "@/lib/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useIdeaBoard, type BoardPin, type PinCategory } from "@/hooks/useIdeaBoard";
@@ -24,6 +22,7 @@ import { AiIdeasSheet } from "./AiIdeasSheet";
 import { MoodboardPrint } from "./MoodboardPrint";
 
 interface IdeaBoardTabProps {
+  active?: boolean;
   event: {
     id: string;
     name: string;
@@ -35,11 +34,10 @@ interface IdeaBoardTabProps {
 
 type CategoryFilter = "all" | PinCategory;
 
-export function IdeaBoardTab({ event }: IdeaBoardTabProps) {
+export function IdeaBoardTab({ event, active = true }: IdeaBoardTabProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const haptics = useHaptics();
-  const reduce = useReducedMotion();
   const b = useIdeaBoard(event.id);
 
   const [filter, setFilter] = useState<CategoryFilter>("all");
@@ -73,233 +71,136 @@ export function IdeaBoardTab({ event }: IdeaBoardTabProps) {
       return;
     }
     haptics.light();
-    // MoodboardPrint is always mounted (hidden off-print); print it now.
     window.print();
   };
 
-  const boardTitle = b.board?.title || t("ideaBoard.title", "Ideenboard");
+  const boardTitle = b.board?.title || t("ideaBoard.title");
 
-  /* ---- Loading ---- */
-  if (b.loading && !b.board) {
-    return (
-      <div className="flex flex-col gap-4 px-1 pb-28">
-        <div className="h-10 w-40 animate-pulse rounded-xl bg-white/10" />
-        <div className="flex gap-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-8 w-20 animate-pulse rounded-full bg-white/10" />
-          ))}
-        </div>
-        <div className="columns-2 gap-4 sm:columns-3">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="mb-4 animate-pulse rounded-2xl bg-white/10"
-              style={{ height: 120 + (i % 3) * 60 }}
-            />
-          ))}
-        </div>
+  const canContribute = isOrganizer || (b.board?.contribute_mode === "contribute" &&
+    (!!user && !user.is_anonymous || !!b.board.guests_can_pin));
+  const retry = <div role="alert" className="event-card flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+    {t("ideaBoard.error")}
+    <Button className="min-h-12" variant="outline" onClick={() => void b.reload()}>{t("ideaBoard.retry")}</Button>
+  </div>;
+
+  if (!b.board) {
+    if (b.error) return retry;
+    return <div role="status" className="space-y-4">
+      <span className="sr-only">{t("common.loading")}</span>
+      <div className="h-24 rounded-[22px] bg-muted motion-safe:animate-pulse" />
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {[0, 1, 2, 3].map(n => <div key={n} className="h-48 rounded-[22px] bg-muted motion-safe:animate-pulse" />)}
       </div>
-    );
+    </div>;
   }
-
-  /* ---- Error ---- */
-  if (b.error && !b.board) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <p className="text-sm text-white/60">
-          {t("ideaBoard.error", "Board konnte nicht geladen werden.")}
-        </p>
-        <Button variant="outline" onClick={() => b.reload()}>
-          {t("ideaBoard.retry", "Erneut versuchen")}
-        </Button>
-      </div>
-    );
+  if (!isOrganizer && b.board.contribute_mode === "private") {
+    return <p role="status" className="event-card flex items-center gap-2 p-4">
+      <LockKeyhole className="size-5" aria-hidden />{t("ideaBoard.settings.modePrivateHint")}
+    </p>;
   }
 
   return (
-    <div className="relative flex flex-col gap-5 pb-28">
-      {/* ---- Header ---- */}
-      <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={spring.soft}
-        className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#1b1b27] px-5 py-5"
-      >
-        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full border border-white/10 bg-white/[0.03]" />
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold text-white">{boardTitle}</h1>
-            <p className="mt-0.5 text-sm text-white/60">
-              {t("ideaBoard.pinCount", "{{count}} Ideen", { count: b.pins.length })}
-              {!b.isPremium && ` · ${b.myPinCount}/${b.freePinLimit}`}
-            </p>
-          </div>
-          {isOrganizer && b.board && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.light();
-                setSettingsOpen(true);
-              }}
-              aria-label={t("ideaBoard.settings.title", "Board-Einstellungen")}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20"
-            >
-              <Settings className="h-4 w-4" />
+    <div className="space-y-4 [overflow-wrap:anywhere]">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          <h2 className="text-xl font-semibold leading-tight tracking-tight">{boardTitle}</h2>
+          <p className="mt-1 text-sm text-foreground/75">
+            {b.error ? "—" : t("ideaBoard.pinCount", { count: b.pins.length })}
+            {canContribute && !b.error && !b.isPremium && " · " + t("eventStudio.expenses.limit", {
+              count: b.myPinCount, limit: b.freePinLimit,
+            })}
+            {!canContribute && " · " + t("eventStudio.expenses.readOnly")}
+          </p>
+        </div>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1 max-sm:w-full">
+          {canContribute && <EventAction className="flex-1 sm:flex-none" disabled={!!b.error}
+            onClick={() => { haptics.medium(); setAddOpen(true); }}>
+            {b.canAddPin ? <Plus className="size-5" aria-hidden /> : <LockKeyhole className="size-5" aria-hidden />}
+            {t("ideaBoard.addIdea")}
+          </EventAction>}
+          <div className="flex flex-wrap items-center">
+            {canContribute && <button type="button" className="grid size-12 place-items-center rounded-2xl hover:bg-muted"
+              onClick={handleAi} title={t("ideaBoard.aiIdeas")} aria-label={t("ideaBoard.aiIdeas")}>
+              <Sparkles className="size-5" aria-hidden />
+            </button>}
+            <button type="button" disabled={!!b.error} className="relative grid size-12 place-items-center rounded-2xl hover:bg-muted disabled:opacity-60"
+              onClick={handleExport} title={t("ideaBoard.pdfExport")}
+              aria-label={t("ideaBoard.pdfExport") + (b.isPremium ? "" : " · " + t("ideaBoard.premiumOnly"))}>
+              <FileDown className="size-5" aria-hidden />
+              {!b.isPremium && <LockKeyhole aria-hidden className="absolute end-1 top-1 size-3" />}
             </button>
-          )}
+            {isOrganizer && <button type="button" className="grid size-12 place-items-center rounded-2xl hover:bg-muted"
+              onClick={() => { haptics.light(); setSettingsOpen(true); }}
+              title={t("ideaBoard.settings.title")} aria-label={t("ideaBoard.settings.title")}>
+              <Settings className="size-5" aria-hidden />
+            </button>}
+          </div>
         </div>
+      </header>
 
-        {/* Action row */}
-        <div className="relative mt-4 flex items-center gap-2">
-          <Button
-            onClick={() => {
-              haptics.medium();
-              setAddOpen(true);
-            }}
-            className="flex-1 bg-violet-500 font-semibold text-white hover:bg-violet-400"
-          >
-            <Plus className="h-4 w-4" />
-            {t("ideaBoard.addIdea", "Idee hinzufügen")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={handleAi}
-            aria-label={t("ideaBoard.aiIdeas", "KI-Ideen")}
-            className="shrink-0 bg-white/10 text-white hover:bg-white/20"
-          >
-            <Sparkles className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={handleExport}
-            aria-label={t("ideaBoard.pdfExport", "PDF-Export")}
-            className="shrink-0 bg-white/10 text-white hover:bg-white/20"
-          >
-            <FileDown className="h-4 w-4" />
-          </Button>
-        </div>
-      </motion.div>
-
-      {/* Category tiles make the whole board visible without a horizontal hunt. */}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <FilterChip
-          active={filter === "all"}
-          label={t("ideaBoard.filterAll", "Alle")}
-          count={b.pins.length}
-          onClick={() => {
-            haptics.light();
-            setFilter("all");
-          }}
-        />
-        {CATEGORY_LIST.map((c) => (
-          <FilterChip
-            key={c.key}
-            active={filter === c.key}
-            category={c.key}
-            label={t(`ideaBoard.categories.${c.key}`, c.label)}
-            count={b.pins.filter((pin) => pin.category === c.key).length}
-            onClick={() => {
-              haptics.light();
-              setFilter(c.key);
-            }}
-          />
-        ))}
+      {b.error && retry}
+      <div className="event-rail" role="group" aria-label={t("ideaBoard.categoryLabel")}>
+        {(["all", ...CATEGORY_LIST.map(c => c.key)] as const).map(category => {
+          const all = category === "all";
+          const count = all ? b.pins.length : b.pins.filter(pin => pin.category === category).length;
+          return <button key={category} type="button" className="event-filter shrink-0" aria-pressed={filter === category}
+            onClick={() => { if (filter !== category) { haptics.select(); setFilter(category); } }}>
+            {all ? <LayoutGrid aria-hidden className="size-4" /> : <IdeaCategoryIcon category={category} className="size-4" />}
+            {all ? t("ideaBoard.filterAll") : t(`ideaBoard.categories.${category}`)}
+            {!b.error && <span className="text-xs tabular-nums">{count}</span>}
+          </button>;
+        })}
       </div>
 
-      {/* ---- Grid ---- */}
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5">
-            <LayoutGrid className="h-7 w-7 text-white/40" />
-          </span>
-          <div>
-            <p className="text-base font-semibold text-white">
-              {filter === "all"
-                ? t("ideaBoard.emptyTitle", "Noch keine Ideen")
-                : t("ideaBoard.emptyFilterTitle", "Nichts in dieser Kategorie")}
-            </p>
-            <p className="mt-1 text-sm text-white/50">
-              {t("ideaBoard.emptyBody", "Pinne die erste Inspiration für dein Event!")}
-            </p>
-          </div>
-          <div className="flex flex-col items-center gap-2.5">
-            <Button
-              onClick={() => {
-                haptics.medium();
-                setAddOpen(true);
-              }}
-              className="bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" />
-              {t("ideaBoard.addIdea", "Idee hinzufügen")}
-            </Button>
-            {b.pins.length === 0 && (
-              <Button
-                variant="ghost"
-                onClick={handleAi}
-                className="text-fuchsia-300 hover:bg-white/5 hover:text-fuchsia-200"
-              >
-                <Sparkles className="h-4 w-4" />
-                {t("ideaBoard.aiSeedCta", "Lass dir Ideen vorschlagen")}
-              </Button>
-            )}
-          </div>
+      {filtered.length === 0 ? !b.error && (
+        <div role="status" className="event-card p-6 text-center">
+          <h3 className="text-base font-semibold">
+            {t(filter === "all" ? "ideaBoard.emptyTitle" : "ideaBoard.emptyFilterTitle")}
+          </h3>
+          {filter !== "all" ? (
+            <button type="button" className="event-filter mt-4" onClick={() => setFilter("all")}>{t("common.reset")}</button>
+          ) : canContribute && <p className="mt-2 text-sm text-foreground/75">{t("ideaBoard.emptyBody")}</p>}
         </div>
       ) : (
-        <div className="columns-2 gap-4 px-1 sm:columns-3 lg:columns-4">
-          {/* mode="sync": popLayout pulls exiting cards to position:absolute,
-              which mis-measures inside CSS columns (keys are stable anyway). */}
-          <AnimatePresence mode="sync">
-            {filtered.map((pin, i) => (
-              <PinCard
-                key={pin.id}
-                pin={pin}
-                index={i}
-                canDelete={pin.created_by === user?.id || isOrganizer}
-                onOpen={() => {
-                  haptics.light();
-                  setDetailPin(pin);
-                }}
-                onReact={() => b.toggleReaction(pin.id)}
-                onDelete={() => b.deletePin(pin.id)}
-              />
-            ))}
-          </AnimatePresence>
+        <div className="columns-[9.5rem] gap-3 md:columns-3 lg:columns-4">
+          {filtered.map(pin => (
+            <PinCard
+              key={pin.id}
+              pin={pin}
+              canDelete={!!user && (pin.created_by === user.id || isOrganizer)}
+              onOpen={() => { haptics.light(); setDetailPin(pin); }}
+              onReact={() => b.toggleReaction(pin.id)}
+              onDelete={() => b.deletePin(pin.id)}
+            />
+          ))}
         </div>
       )}
 
       {/* ---- Sheets ---- */}
       <AddPinSheet
-        open={addOpen}
+        open={active && canContribute && addOpen}
         onOpenChange={setAddOpen}
         canAddPin={b.canAddPin}
         freePinLimit={b.freePinLimit}
         onAdd={b.addPin}
         onUpgrade={() => {
           setAddOpen(false);
-          toast(t("ideaBoard.upgradeSoon", "Premium-Upgrade kommt in Kürze ✨"));
+          toast(t("ideaBoard.upgradeSoon"));
         }}
       />
 
       <PinDetailSheet
-        pin={liveDetailPin}
+        key={detailPin?.id}
+        pin={active ? liveDetailPin : null}
         onClose={() => setDetailPin(null)}
         onReact={(id) => b.toggleReaction(id)}
-        // Cast the one boundary whose element type depends on not-yet-regenerated
-        // Supabase types for the new board tables (owned by the migration agent).
-        loadComments={
-          b.loadComments as unknown as (
-            pinId: string,
-          ) => Promise<{ id: string; body: string; user_id: string; created_at: string }[]>
-        }
+        loadComments={b.loadComments}
         addComment={b.addComment}
       />
 
-      {b.board && (
+      {isOrganizer && b.board && (
         <BoardSettingsSheet
-          open={settingsOpen}
+          open={active && settingsOpen}
           onOpenChange={setSettingsOpen}
           board={b.board}
           onSave={b.updateBoardSettings}
@@ -307,57 +208,18 @@ export function IdeaBoardTab({ event }: IdeaBoardTabProps) {
       )}
 
       <AiIdeasSheet
-        open={aiOpen}
+        open={active && canContribute && aiOpen}
         onOpenChange={setAiOpen}
         event={event}
         freePinLimit={b.freePinLimit}
         onPin={b.addPin}
         onUpgrade={() => {
           setAiOpen(false);
-          toast(t("ideaBoard.upgradeSoon", "Premium-Upgrade kommt in Kürze ✨"));
+          toast(t("ideaBoard.upgradeSoon"));
         }}
       />
 
-      {/* Hidden off-print; window.print() renders only this as the moodboard PDF. */}
-      <MoodboardPrint title={boardTitle} eventName={event.name} pins={b.pins} />
+      {active && <MoodboardPrint title={boardTitle} eventName={event.name} pins={b.pins} />}
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-function FilterChip({
-  active,
-  category,
-  label,
-  count,
-  onClick,
-}: {
-  active: boolean;
-  category?: PinCategory;
-  label: string;
-  count: number;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex min-h-24 min-w-0 flex-col items-start justify-between rounded-2xl border p-3 text-left transition-colors",
-        active
-          ? "border-violet-400/70 bg-violet-500/15 text-white"
-          : "border-white/10 bg-white/[0.035] text-white/70 hover:border-white/25 hover:bg-white/[0.07]",
-      )}
-      aria-pressed={active}
-    >
-      <span className="flex w-full items-start justify-between gap-1">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.07]">
-          {category ? <IdeaCategoryIcon category={category} className="h-5 w-5" /> : <LayoutGrid className="h-5 w-5 text-violet-300" />}
-        </span>
-        <span className="text-[11px] tabular-nums text-white/50">{count}</span>
-      </span>
-      <span className="w-full truncate text-xs font-semibold">{label}</span>
-    </button>
   );
 }

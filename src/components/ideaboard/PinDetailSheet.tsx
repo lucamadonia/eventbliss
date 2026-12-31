@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Heart, Send, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
@@ -52,6 +53,8 @@ export function PinDetailSheet({
   const keyboardInset = useKeyboardInset();
   const [comments, setComments] = useState<PinComment[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -61,10 +64,13 @@ export function PinDetailSheet({
     if (!pinId) return;
     let active = true;
     setLoading(true);
-    setComments([]);
+    setFailed(false);
     loadComments(pinId)
       .then((rows) => {
         if (active) setComments(rows);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -72,7 +78,7 @@ export function PinDetailSheet({
     return () => {
       active = false;
     };
-  }, [pinId, loadComments]);
+  }, [pinId, loadComments, attempt]);
 
   const submit = async () => {
     if (!pinId || !draft.trim() || sending) return;
@@ -81,8 +87,9 @@ export function PinDetailSheet({
       await addComment(pinId, draft.trim());
       haptics.light();
       setDraft("");
-      const rows = await loadComments(pinId);
-      setComments(rows);
+      retry(n => n + 1);
+    } catch {
+      toast.error(t("ideaBoard.addError"));
     } finally {
       setSending(false);
     }
@@ -94,12 +101,12 @@ export function PinDetailSheet({
     <Sheet open={!!pin} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="bottom"
-        className="max-h-[92vh] overflow-y-auto rounded-t-3xl border-white/10 bg-[#0d0a1a]/95 backdrop-blur-2xl"
+        className="event-sheet rounded-t-3xl border-border bg-card text-card-foreground"
       >
         {pin && cat && (
           <>
-            <SheetHeader className="text-left">
-              <SheetTitle className="flex items-center gap-2 text-white">
+            <SheetHeader className="pe-12 text-start">
+              <SheetTitle className="flex items-center gap-2 text-foreground">
                 <IdeaCategoryIcon category={cat.key} className="h-6 w-6" />
                 {pin.title || t(`ideaBoard.categories.${pin.category}`, cat.label)}
               </SheetTitle>
@@ -115,7 +122,7 @@ export function PinDetailSheet({
                 />
               )}
               {pin.kind === "note" && pin.note && (
-                <p className="whitespace-pre-line rounded-2xl bg-white/5 px-4 py-4 text-sm leading-relaxed text-white/85">
+                <p className="whitespace-pre-line rounded-2xl bg-muted px-4 py-4 text-sm leading-relaxed text-foreground/75">
                   {pin.note}
                 </p>
               )}
@@ -130,15 +137,17 @@ export function PinDetailSheet({
               <div className="flex items-center gap-3">
                 <button
                   type="button"
+                  aria-pressed={pin.myReaction}
+                  aria-label={t("ideaBoard.react")}
                   onClick={() => {
                     haptics.light();
                     onReact(pin.id);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+                    "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
                     pin.myReaction
-                      ? "bg-rose-500/20 text-rose-300"
-                      : "bg-white/5 text-white/70 hover:bg-white/10",
+                      ? "bg-rose-500/10 text-rose-800 dark:text-rose-300"
+                      : "bg-muted text-foreground/75 hover:bg-muted",
                   )}
                 >
                   <Heart className={cn("h-4 w-4", pin.myReaction && "fill-current")} />
@@ -150,28 +159,33 @@ export function PinDetailSheet({
 
               {/* Comments */}
               <div className="flex flex-col gap-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground/75">
                   {t("ideaBoard.comments", "Kommentare")}
                   {comments.length > 0 && ` · ${comments.length}`}
                 </h3>
 
                 {loading ? (
                   <div className="flex justify-center py-6">
-                    <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                    <Loader2 className="h-5 w-5 motion-safe:animate-spin text-foreground/75" />
+                  </div>
+                ) : failed ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2" role="alert">
+                    {t("ideaBoard.error")}
+                    <button className="event-filter" onClick={() => retry(n => n + 1)}>{t("ideaBoard.retry")}</button>
                   </div>
                 ) : comments.length === 0 ? (
-                  <p className="py-4 text-center text-sm text-white/40">
+                  <p className="py-4 text-center text-sm text-foreground/75">
                     {t("ideaBoard.noComments", "Noch keine Kommentare. Sag was Nettes!")}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-3">
                     {comments.map((c) => (
                       <div key={c.id} className="flex items-start gap-2.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[10px] font-bold text-white">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground">
                           {initials(c.user_id)}
                         </span>
-                        <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-white/5 px-3 py-2">
-                          <p className="text-sm text-white/85">{c.body}</p>
+                        <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-muted px-3 py-2">
+                          <p className="text-sm text-foreground/75">{c.body}</p>
                         </div>
                       </div>
                     ))}
@@ -182,11 +196,13 @@ export function PinDetailSheet({
 
             {/* Comment composer — lifted above the on-screen keyboard */}
             <div
-              className="sticky bottom-0 -mx-6 flex items-center gap-2 border-t border-white/10 bg-[#0d0a1a]/95 px-6 py-3 backdrop-blur-xl"
+              className="sticky bottom-0 flex items-center gap-2 border-t border-border bg-card py-3"
               style={keyboardInset ? { bottom: keyboardInset } : undefined}
             >
               <Input
                 value={draft}
+                disabled={sending}
+                aria-label={t("ideaBoard.commentPlaceholder")}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -195,16 +211,17 @@ export function PinDetailSheet({
                   }
                 }}
                 placeholder={t("ideaBoard.commentPlaceholder", "Kommentar schreiben…")}
-                className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                className="event-field"
               />
               <Button
                 size="icon"
+                aria-label={t("common.submit")}
                 onClick={submit}
                 disabled={!draft.trim() || sending}
-                className="shrink-0 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white hover:opacity-90"
+                className="event-action shrink-0"
               >
                 {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}

@@ -126,7 +126,7 @@ export default function AgencyApply() {
     const token = params.get("invite");
     if (!token) return;
     (async () => {
-      const { data } = await (supabase.from as any)("agency_directory")
+      const { data } = await supabase.from("agency_directory")
         .select("id, name, email, city, country, website")
         .eq("invite_token", token)
         .maybeSingle();
@@ -227,10 +227,10 @@ export default function AgencyApply() {
 
       // If this came from an outreach invite, mark the directory entry as onboarded
       if (inviteData?.directoryId) {
-        await (supabase.from as any)("agency_directory")
+        await supabase.from("agency_directory")
           .update({ outreach_status: "onboarded" })
           .eq("id", inviteData.directoryId);
-        await (supabase.from as any)("agency_outreach_activity").insert({
+        await supabase.from("agency_outreach_activity").insert({
           directory_id: inviteData.directoryId,
           action: "link_clicked",
           details: { source: "agency_apply_form" },
@@ -692,7 +692,7 @@ export default function AgencyApply() {
                                 to="/legal/agency-agreement"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-amber-400 hover:text-amber-300 underline"
+                                className="text-primary hover:text-foreground underline"
                               >
                                 {t("agencyApply.form.agencyAgreementLink", "Agentur-Vertrag öffnen →")}
                               </Link>

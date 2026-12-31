@@ -81,7 +81,7 @@ export default function AgencyDemo() {
     let cancelled = false;
     (async () => {
       // Dieselbe Abfrage wie in AgencyApply: oeffentlich lesbar, per Token.
-      const { data } = await (supabase.from as any)("agency_directory")
+      const { data } = await supabase.from("agency_directory")
         .select("id, name, city, country, website, phone, description")
         .eq("invite_token", token)
         .maybeSingle();
@@ -188,11 +188,11 @@ export default function AgencyDemo() {
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-white/50">
                   {copy.previewTitle}
                 </h2>
-                <span className="text-xs text-white/40">{copy.previewHint}</span>
+                <span className="text-xs text-white/75">{copy.previewHint}</span>
               </div>
 
               <PhoneFrame>
-                <div className="flex items-center gap-2 text-xs text-white/40">
+                <div className="flex items-center gap-2 text-xs text-white/75">
                   <MapPin className="h-3.5 w-3.5" />
                   {city ?? "Hamburg"}
                 </div>
@@ -251,7 +251,7 @@ export default function AgencyDemo() {
                     <div key={f.label} className="flex items-start gap-3 rounded-xl bg-black/30 px-4 py-3">
                       <Icon className="mt-0.5 h-4 w-4 text-white/35" />
                       <div className="min-w-0">
-                        <dt className="text-xs uppercase tracking-wide text-white/40">{f.label}</dt>
+                        <dt className="text-xs uppercase tracking-wide text-white/75">{f.label}</dt>
                         <dd className="text-sm text-white/85">{f.value}</dd>
                       </div>
                     </div>

@@ -6,7 +6,8 @@ import { useHaptics } from "@/hooks/useHaptics";
 import { cn } from "@/lib/utils";
 import { getTvView, setTvView, subscribeTvView, tvViewServerSnapshot, type TvView } from "@/games/tv/tv-view";
 import { getActivePartySession, subscribePartySession } from "@/hooks/usePartySession";
-import { PartyPlayerPicker, usePartyKickTargets } from "./PartyPlayerPicker";
+import { PartyPlayerPicker } from "./PartyPlayerPicker";
+import { usePartyKickTargets } from "./usePartyKickTargets";
 
 /**
  * TVRemote — die Erlebnis-Ansichten des Fernsehers vom Telefon aus schalten.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffMove } from './LocalEveningRoster';
+import { diffMove } from "./local-evening-roster-utils";
 
 describe('diffMove (drag reorder → one move)', () => {
   it('detects moving down and up', () => {

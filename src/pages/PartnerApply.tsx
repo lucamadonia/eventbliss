@@ -89,7 +89,7 @@ export default function PartnerApply() {
 
       if (error) throw error;
       setIsSubmitted(true);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error submitting application:", error);
       toast.error(t("partnerApply.errors.submitFailed") as string);
     } finally {

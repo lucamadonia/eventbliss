@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import i18n from "i18next";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { extractGameResult, resolvePartyGameId } from "@/games/party/extractResult";
 import { buildPartyNightState } from "@/games/party/standings";
 import { getTvView, resetTvView, setTvView, subscribeTvView, tvViewServerSnapshot } from "@/games/tv/tv-view";

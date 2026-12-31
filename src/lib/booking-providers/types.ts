@@ -33,7 +33,7 @@ export interface ExternalBookingResult {
 export interface WebhookEvent {
   type: 'booking_created' | 'booking_cancelled' | 'booking_rescheduled' | 'booking_completed';
   externalBookingId: string;
-  data: Record<string, any>;
+  data: Record<string, unknown>;
 }
 
 export interface BookingProvider {
@@ -43,16 +43,16 @@ export interface BookingProvider {
   logoUrl?: string;
 
   // Check if provider is configured for this agency
-  isConfigured(config: Record<string, any>): boolean;
+  isConfigured(config: Partial<import('./types').ProviderConfig>): boolean;
 
   // Get available time slots
-  getAvailability(config: Record<string, any>, dateRange: DateRange): Promise<TimeSlot[]>;
+  getAvailability(config: Partial<import('./types').ProviderConfig>, dateRange: DateRange): Promise<TimeSlot[]>;
 
   // Create a booking
-  createBooking(config: Record<string, any>, params: ExternalBookingParams): Promise<ExternalBookingResult>;
+  createBooking(config: Partial<import('./types').ProviderConfig>, params: ExternalBookingParams): Promise<ExternalBookingResult>;
 
   // Cancel a booking
-  cancelBooking(config: Record<string, any>, externalBookingId: string): Promise<void>;
+  cancelBooking(config: Partial<import('./types').ProviderConfig>, externalBookingId: string): Promise<void>;
 
   // Validate and parse incoming webhook
   validateWebhook(request: { headers: Record<string, string>; body: string }, secret: string): Promise<WebhookEvent | null>;
@@ -61,7 +61,7 @@ export interface BookingProvider {
   getAuthUrl?(agencyId: string, redirectUrl: string): string;
 
   // Handle OAuth callback
-  handleCallback?(code: string, agencyId: string): Promise<Record<string, any>>;
+  handleCallback?(code: string, agencyId: string): Promise<Record<string, unknown>>;
 }
 
 export interface ProviderConfig {
@@ -77,5 +77,9 @@ export interface ProviderConfig {
     createBooking?: string;
     cancelBooking?: string;
   };
-  [key: string]: any;
+  timeZone?: string;
+  durationMinutes?: number;
+  eventTypeUrl?: string;
+  schedulingUrl?: string;
+  [key: string]: unknown;
 }

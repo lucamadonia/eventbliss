@@ -37,7 +37,7 @@ export function useExpensesV2(eventId: string | undefined) {
       if (!eventId) return { items: [], summary: emptySummary() };
 
       // Fetch expenses (non-deleted)
-      const { data: expenses, error } = await (supabase.from as any)("expenses")
+      const { data: expenses, error } = await supabase.from("expenses")
         .select("*")
         .eq("event_id", eventId)
         .is("deleted_at", null)
@@ -46,13 +46,15 @@ export function useExpensesV2(eventId: string | undefined) {
       if (error) throw error;
       if (!expenses?.length) return { items: [], summary: emptySummary() };
 
-      const ids = expenses.map((e: any) => e.id);
+      const ids = expenses.map((e) => e.id);
 
       // Fetch payers + shares in parallel
-      const [{ data: payers }, { data: shares }] = await Promise.all([
-        (supabase.from as any)("expense_payers").select("*").in("expense_id", ids),
-        (supabase.from as any)("expense_shares").select("*").in("expense_id", ids),
+      const [{ data: payers, error: payerError }, { data: shares, error: shareError }] = await Promise.all([
+        supabase.from("expense_payers").select("*").in("expense_id", ids),
+        supabase.from("expense_shares").select("*").in("expense_id", ids),
       ]);
+
+      if (payerError || shareError) throw payerError ?? shareError;
 
       const payersByExpense = new Map<string, ExpensePayer[]>();
       for (const p of (payers as ExpensePayer[]) || []) {
@@ -63,8 +65,11 @@ export function useExpensesV2(eventId: string | undefined) {
         (sharesByExpense.get(s.expense_id) ?? sharesByExpense.set(s.expense_id, []).get(s.expense_id)!).push(s);
       }
 
-      const items: Expense[] = expenses.map((e: any) => ({
+      const items: Expense[] = expenses.map((e) => ({
         ...e,
+        created_via: e.created_via as Expense["created_via"],
+        split_type: e.split_type as Expense["split_type"],
+        receipt_ocr_json: e.receipt_ocr_json as import("@/lib/expenses-v2/types").ReceiptOcrResult,
         payers: payersByExpense.get(e.id) ?? [],
         shares: sharesByExpense.get(e.id) ?? [],
       }));
@@ -129,7 +134,7 @@ export function useAddExpenseV2() {
       }
 
       // 2) Insert expense
-      const { data: expense, error } = await (supabase.from as any)("expenses")
+      const { data: expense, error } = await supabase.from("expenses")
         .insert({
           event_id: input.eventId,
           amount: input.amount,
@@ -143,7 +148,7 @@ export function useAddExpenseV2() {
           notes: input.notes ?? null,
           tags: input.tags ?? [],
           split_type: input.splitType ?? "equal",
-          split_meta: input.splitMeta ?? null,
+          split_meta: (input.splitMeta ?? null) as import("@/integrations/supabase/types").Json,
           created_via: input.createdVia ?? "manual",
           created_by_user_id: user.id,
           receipt_url: receiptPublicUrl,
@@ -154,11 +159,11 @@ export function useAddExpenseV2() {
         .single();
       if (error) throw error;
 
-      const expenseId = (expense as Expense).id;
+      const expenseId = expense.id;
 
       // 3) Insert payers
       if (input.payers.length > 0) {
-        const { error: payersErr } = await (supabase.from as any)("expense_payers").insert(
+        const { error: payersErr } = await supabase.from("expense_payers").insert(
           input.payers.map((p) => ({
             expense_id: expenseId,
             participant_id: p.participant_id,
@@ -170,7 +175,7 @@ export function useAddExpenseV2() {
 
       // 4) Insert shares
       if (input.shares.length > 0) {
-        const { error: sharesErr } = await (supabase.from as any)("expense_shares").insert(
+        const { error: sharesErr } = await supabase.from("expense_shares").insert(
           input.shares.map((s) => ({
             expense_id: expenseId,
             participant_id: s.participant_id,
@@ -188,7 +193,12 @@ export function useAddExpenseV2() {
         }).catch(() => null);
       }
 
-      return expense as Expense;
+      return {
+        ...expense,
+        created_via: expense.created_via as Expense["created_via"],
+        split_type: expense.split_type as Expense["split_type"],
+        receipt_ocr_json: expense.receipt_ocr_json as Expense["receipt_ocr_json"],
+      };
     },
     onSuccess: (_data, input) => {
       qc.invalidateQueries({ queryKey: expenseKeys.byEvent(input.eventId) });
@@ -231,17 +241,17 @@ export function useUpdateExpenseV2(eventId: string) {
   return useMutation({
     mutationFn: async (input: UpdateExpenseInput) => {
       if (Object.keys(input.patch).length > 0) {
-        const { error } = await (supabase.from as any)("expenses").update(input.patch).eq("id", input.id);
+        const { error } = await supabase.from("expenses").update(input.patch).eq("id", input.id);
         if (error) throw error;
       }
       if (input.payers) {
         // Replace payers (delete all + insert new)
-        const { error: delErr } = await (supabase.from as any)("expense_payers")
+        const { error: delErr } = await supabase.from("expense_payers")
           .delete()
           .eq("expense_id", input.id);
         if (delErr) throw delErr;
         if (input.payers.length > 0) {
-          const { error: insErr } = await (supabase.from as any)("expense_payers").insert(
+          const { error: insErr } = await supabase.from("expense_payers").insert(
             input.payers.map((p) => ({
               expense_id: input.id,
               participant_id: p.participant_id,
@@ -253,12 +263,12 @@ export function useUpdateExpenseV2(eventId: string) {
       }
       if (input.shares) {
         // Replace shares (preserves paid_amount=0 for new shares; existing ones lose their paid state — warn caller)
-        const { error: delErr } = await (supabase.from as any)("expense_shares")
+        const { error: delErr } = await supabase.from("expense_shares")
           .delete()
           .eq("expense_id", input.id);
         if (delErr) throw delErr;
         if (input.shares.length > 0) {
-          const { error: insErr } = await (supabase.from as any)("expense_shares").insert(
+          const { error: insErr } = await supabase.from("expense_shares").insert(
             input.shares.map((s) => ({
               expense_id: input.id,
               participant_id: s.participant_id,
@@ -290,7 +300,7 @@ export function useDeleteExpenseV2(eventId: string) {
     mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
-      const { error } = await (supabase.from as any)("expenses")
+      const { error } = await supabase.from("expenses")
         .update({
           deleted_at: new Date().toISOString(),
           deleted_by: user?.id ?? null,
@@ -304,7 +314,6 @@ export function useDeleteExpenseV2(eventId: string) {
       qc.invalidateQueries({ queryKey: expenseKeys.byEvent(eventId) });
       qc.invalidateQueries({ queryKey: expenseKeys.balances(eventId) });
       qc.invalidateQueries({ queryKey: expenseKeys.simplified(eventId) });
-      toast.success("Ausgabe gelöscht");
     },
     onError: (e: Error) => toast.error(`Fehler: ${e.message}`),
   });
@@ -317,7 +326,7 @@ export function useRestoreExpenseV2(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      const { error } = await (supabase.from as any)("expenses")
+      const { error } = await supabase.from("expenses")
         .update({ deleted_at: null, deleted_by: null, deletion_reason: null })
         .eq("id", id);
       if (error) throw error;

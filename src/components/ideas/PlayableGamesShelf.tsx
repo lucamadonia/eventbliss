@@ -14,14 +14,14 @@ import { playableGames, GAME_BADGE_KEY } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
 import { useHiddenGames } from "@/hooks/useHiddenGames";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { cn } from "@/lib/utils";
 
 export function PlayableGamesShelf() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const haptics = useHaptics();
-  const { isPremium } = usePremium();
+  const { isPremium } = usePartyAccess();
   const hiddenGames = useHiddenGames();
   const games = visibleGames(playableGames, hiddenGames);
 
@@ -99,7 +99,7 @@ export function PlayableGamesShelf() {
                     <span
                       className={cn(
                         "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide",
-                        game.badge === "Hot" ? "bg-red-500 text-white" : "bg-emerald-500 text-white"
+                        game.badge === "Hot" ? "bg-red-700 text-white" : "bg-emerald-800 text-white"
                       )}
                     >
                       {t(GAME_BADGE_KEY[game.badge])}

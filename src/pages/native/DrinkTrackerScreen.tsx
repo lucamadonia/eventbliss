@@ -136,7 +136,7 @@ export default function DrinkTrackerScreen() {
             className="rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-orange-500/10 border border-amber-400/20 text-center"
           >
             <motion.p
-              className="text-4xl font-display font-black text-amber-400"
+              className="text-4xl font-display font-black text-warning"
               key={drinkingMode.drinkCount}
               initial={{ scale: 1.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -154,7 +154,7 @@ export default function DrinkTrackerScreen() {
             variants={staggerItem}
             className="rounded-2xl p-4 bg-gradient-to-br from-violet-500/15 to-fuchsia-500/10 border border-violet-400/20 text-center"
           >
-            <p className="text-4xl font-display font-black text-violet-400">
+            <p className="text-4xl font-display font-black text-primary">
               {allTime + drinkingMode.drinkCount}
             </p>
             <p className="text-xs text-muted-foreground mt-1 font-medium">
@@ -167,7 +167,7 @@ export default function DrinkTrackerScreen() {
             variants={staggerItem}
             className="rounded-2xl p-4 bg-gradient-to-br from-cyan-500/15 to-teal-500/10 border border-cyan-400/20 text-center"
           >
-            <p className="text-2xl font-display font-bold text-cyan-400">
+            <p className="text-2xl font-display font-bold text-accent">
               {sessionHours > 0 ? `${sessionHours}h ${sessionMins}m` : `${sessionMins}m`}
             </p>
             <p className="text-xs text-muted-foreground mt-1 font-medium">
@@ -180,7 +180,7 @@ export default function DrinkTrackerScreen() {
             variants={staggerItem}
             className="rounded-2xl p-4 bg-gradient-to-br from-pink-500/15 to-rose-500/10 border border-pink-400/20 text-center"
           >
-            <p className="text-2xl font-display font-bold text-pink-400">
+            <p className="text-2xl font-display font-bold text-primary">
               {sessionDuration > 0
                 ? `${(drinkingMode.drinkCount / Math.max(sessionDuration / 60, 0.1)).toFixed(1)}/h`
                 : "—"}
@@ -199,7 +199,7 @@ export default function DrinkTrackerScreen() {
           transition={{ delay: 0.3 }}
         >
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-4 h-4 text-amber-400" />
+            <TrendingUp className="w-4 h-4 text-warning" />
             <span className="text-sm font-semibold text-foreground">{t('nativeExtra.nextRank')}</span>
           </div>
           {(() => {
@@ -234,7 +234,7 @@ export default function DrinkTrackerScreen() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          <Droplets className="w-8 h-8 text-sky-400 flex-shrink-0" />
+          <Droplets className="w-8 h-8 text-accent flex-shrink-0" />
           <div>
             <p className="text-sm font-semibold text-foreground">{t('nativeExtra.dontForgetWater')}</p>
             <p className="text-xs text-muted-foreground">
@@ -253,7 +253,7 @@ export default function DrinkTrackerScreen() {
           {!showResetConfirm ? (
             <button
               onClick={() => { haptics.light(); setShowResetConfirm(true); }}
-              className="text-sm text-muted-foreground/60 underline underline-offset-2"
+              className="text-sm text-muted-foreground underline underline-offset-2"
             >
               Session zurücksetzen
             </button>
@@ -265,7 +265,7 @@ export default function DrinkTrackerScreen() {
             >
               <button
                 onClick={handleReset}
-                className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-400/30 text-red-400 text-sm font-semibold"
+                className="px-4 py-2 rounded-xl bg-destructive/10 border border-red-400/30 text-destructive text-sm font-semibold"
               >
                 Ja, zurücksetzen
               </button>

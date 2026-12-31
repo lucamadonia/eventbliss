@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Your EventBliss",
+    "choose": "Choose a theme",
+    "hint": "Try the colours. Your choice applies only to this device and you can change it anytime.",
+    "apply": "Apply theme"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "All guests",
+      "filterStatus": "Filter by guest status",
+      "reset": "Reset filters",
+      "showInvited": "View invited guests",
+      "openSchedule": "Open schedule",
+      "reviewExpenses": "View expenses",
+      "openForm": "Open form",
+      "openMessages": "View templates"
+    },
+    "areas": "All sections",
+    "next": "Next event",
+    "open": "Open event",
+    "actions": "Actions for {{name}}",
+    "remove": "Remove {{name}} from this event?",
+    "removed": "{{name}} was removed.",
+    "irreversible": "This cannot be undone.",
+    "copyError": "Could not copy. Try again.",
+    "more": "Show more",
+    "readOnly": "View only",
+    "guestCount": "Guest list",
+    "unavailable": "Data unavailable",
+    "responses": {
+      "forms": "Form responses",
+      "form": "Form response",
+      "view": "View responses",
+      "reset": "Reset filters",
+      "loadError": "Could not load responses.",
+      "now": "Now",
+      "next": "Up next",
+      "addActivity": "Add activity",
+      "todayItems": "Day plan",
+      "noMatch": "No activities match this filter."
+    },
+    "expenses": {
+      "balance": "Your balance",
+      "credit": "You get {{amount}} back",
+      "debit": "You pay {{amount}}",
+      "settled": "Settled",
+      "unavailable": "Balance unavailable",
+      "transfers": "Open transfers",
+      "entries": "Entries",
+      "recurring": "Recurring",
+      "undo": "Undo",
+      "shake": "Shake your device to restore.",
+      "history": "Payment history",
+      "limit": "{{count}} of {{limit}} personal ideas",
+      "deletePinError": "Could not delete the idea.",
+      "partial": "Some details could not be loaded.",
+      "shareFailure": "The expense was saved. Check the split before continuing.",
+      "includingPlanned": "Including planned costs",
+      "readOnly": "View only"
+    },
+    "messages": {
+      "copyText": "Copy text",
+      "fallback": "Event templates are unavailable. Showing standard templates.",
+      "responses": "Form responses received: {{value}}",
+      "visibility": "Public sections",
+      "visibilityHint": "Choose what guests can see with the access code without signing in.",
+      "saveFailed": "Couldn’t save. Your changes are still here.",
+      "lockHint": "Choosing a date immediately confirms it and closes the form.",
+      "lockFailed": "Couldn’t confirm the date. Please select it again.",
+      "noDates": "The form has no proposed dates yet.",
+      "localTime": "Device time",
+      "teamHint": "Team and access changes take effect immediately.",
+      "teamAccess": "Dashboard access",
+      "permissions": "Permissions",
+      "removeTitle": "Remove {{name}}?",
+      "removeHint": "This permanently removes the person from the event.",
+      "readOnly": "Only the organisers can save these event settings.",
+      "visibilityEdit": "Sign in to make changes."
+    }
+  },
   "evening": {
     "questionsFailed": "Event created. The questions could not be saved. Check the form before sharing.",
     "feeling": "What should we do next?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "24-hour Party Pass",
+    "info": "All games and unlimited playlists for your group. Starts at purchase and ends automatically.",
+    "buy": "Buy for {{price}}",
+    "active": "Active until {{date}}",
+    "pending": "Waiting for confirmation. Please don’t buy another pass.",
+    "check": "Check status",
+    "error": "Purchase could not be confirmed. Check your store."
+  },
   "agenda": {
+    "remote": "Send push reminders for newly added events too. This registers this device with EventBliss.",
     "reminders": "Reminders for all events",
     "info": "On this device at 9 am on the day of each event and when activities start. Earlier activities replace the morning reminder. Times follow the event’s time zone.",
     "today": "Your event is today!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Mark as favorite",
     "categories": {
       "jga_games": "Bachelor Party Games",
       "family_games": "Family Games",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Elegant & stylish"
   },
   "common": {
+    "menu": "Menu",
     "clear": "Clear",
     "retry": "Try again",
     "save": "Save",
@@ -2763,6 +2855,7 @@
     "success": "Successfully joined!"
   },
   "auth": {
+    "showPassword": "Show password",
     "login": "Login",
     "register": "Register",
     "logout": "Logout",
@@ -8461,7 +8554,7 @@
       "subtitle": "Party Games",
       "title": "Ready for fun?",
       "unlockPremium": "Unlock Premium",
-      "unlockPremiumSub": "Play all 17 games unlimited",
+      "unlockPremiumSub": "Play all {{total}} games unlimited",
       "isUp": "is up! 🎯",
       "categories": {
         "alle": "All",
@@ -8801,60 +8894,55 @@
       "joinButton": "Join"
     },
     "onboarding": {
-      "slide1Title": "From the first idea to the final round",
-      "slide1Subtitle": "EventBliss connects planning, guests and the party itself — turning organisation into anticipation.",
-      "slide2Title": "No more endless group chats",
-      "slide2Subtitle": "Direct messages, polls and RSVPs live in one place. See instantly what works for everyone.",
-      "slide3Title": "The right professionals, within reach",
-      "slide3Subtitle": "Discover venues, catering and experiences nearby and keep every enquiry in one place.",
-      "slide4Title": "Every expense. Every share. Sorted.",
-      "slide4Subtitle": "EventBliss splits costs transparently, tracks open balances and saves you from chasing payments.",
-      "slide5Title": "23 games. One connected party night.",
-      "slide5Subtitle": "Build your set list, collect points across games and turn every phone into a controller.",
-      "slide6Title": "Your TV becomes a game-show stage",
-      "slide6Subtitle": "The route, scores and big moments appear live on TV while everyone plays from their phone.",
-      "slide7Title": "Not just planned. Experienced together.",
-      "slide7Subtitle": "From the first vote to the awards ceremony, everything stays connected. That is EventBliss.",
       "skip": "Skip",
       "next": "Next",
-      "getStarted": "Create my first event",
-      "skipToStart": "Create an event now",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "Planned",
-          "title": "Bachelorette Weekend Lisbon",
-          "dateValue": "Sep 12–14",
-          "location": "Lisbon",
-          "locationLabel": "Location"
-        },
-        "survey": {
-          "heading": "Poll",
-          "question": "Are you in for the weekend?",
-          "optionYes": "Yes! 🎉",
-          "optionMaybe": "Maybe",
-          "optionNo": "No",
-          "respondedCount": "{{count}} of {{total}} answered"
-        },
-        "marketplace": {
-          "catPhoto": "Photography",
-          "catVenue": "Venue",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Total",
-          "perPersonLabel": "Per person",
-          "settledLabel": "All balances settled",
-          "catTransport": "Transport",
-          "catFood": "Food",
-          "catFun": "Activities",
-          "catDrinks": "Drinks"
-        },
-        "partyMode": {
-          "scoreLabel": "points"
-        },
-        "podium": {
-          "heading": "Final standings"
-        }
+      "demo": "Demo",
+      "tasks": "Tasks",
+      "task": "Reserve the rooftop",
+      "share": "each",
+      "browse": "Open marketplace",
+      "phones": "Personal phones · 1 QR code",
+      "shared": "One shared device",
+      "names": "Names in recap",
+      "plan": {
+        "label": "Event planning",
+        "title": "A rooftop birthday",
+        "body": "From the first idea to the cake. Set a date, assign tasks and tick off the first one here."
+      },
+      "invite": {
+        "label": "Invitation",
+        "title": "Beach or mountains?",
+        "body": "Send a link so guests can RSVP and vote. At the party, guess what most people picked."
+      },
+      "location": {
+        "label": "Marketplace",
+        "title": "Where will you celebrate?",
+        "body": "A garden for a wedding or a chef for the evening? Browse offers and send an enquiry."
+      },
+      "schedule": {
+        "label": "Schedule",
+        "title": "12 minutes until dinner",
+        "body": "Fit a game into the gap. On the day, get a reminder when each activity is due to start."
+      },
+      "costs": {
+        "label": "Expenses",
+        "title": "Who paid for pizza?",
+        "body": "Enter who paid and see who owes whom. Try adding one more person."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "What shall we play?",
+        "body": "Eight people and 30 minutes? Pick a mood and EventBliss will suggest games that fit. Try shuffling them!"
+      },
+      "tv": {
+        "label": "Live party",
+        "title": "Your phone is a controller",
+        "body": "Pass one device around or play on your own phones. One QR code gets everyone in without an account. TV is optional."
+      },
+      "finale": {
+        "label": "Finale",
+        "title": "One night, one leaderboard",
+        "body": "Play back to back and see the combined scores. Choose whether to show names when you share the recap."
       }
     },
     "splash": {

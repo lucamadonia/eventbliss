@@ -12,7 +12,8 @@ import PartyLobbyScreen from '@/pages/native/PartyLobbyScreen';
 import ControllerPartyLobby from '@/components/native/party/ControllerPartyLobby';
 import {gameRoomSession,useGameRoom} from '@/games/multiplayer/useGameRoom';
 import OnlineGameWrapper from '@/games/multiplayer/OnlineGameWrapper';
-import {TVBroadcastProvider,useTVContext} from '@/contexts/TVBroadcastContext';
+import { TVBroadcastProvider } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import TVScreen from '@/games/tv/TVScreen';
 import {AuthProvider} from '@/components/auth/AuthProvider';
 import {supabase} from '@/integrations/supabase/client';
@@ -23,8 +24,8 @@ const games={
  'this-or-that':React.lazy(()=>import('@/games/thisorthat/ThisOrThatGame')),
  pixeljagd:React.lazy(()=>import('@/games/pixeljagd/PixeljagdGame')),
 };
-function GameRoute(){const {gameId:id}=useParams();const room=useGameRoom();const tv=useTVContext();useEffect(()=>{tv?.setOnlineRoom(room.room?.roomCode??null);},[room.room?.roomCode,tv]);const Game=games[id as keyof typeof games];return Game&&room.room?<OnlineGameWrapper key={`${id}:${room.room.sessionId}`} gameId={id!} roomCode={room.room.roomCode} playerName={window.controllerIdentity.user_metadata.display_name}>{online=><><ControllerGameControls/><Game online={online}/></>}</OnlineGameWrapper>:<p>Missing game</p>;}
-function RoutesUnderTest(){const room=useGameRoom();const navigate=useNavigate();const location=useLocation(); window.controllerQA={snapshot:gameRoomSession.getSnapshot,state:controller.getControllerState,navigate,ready:gameRoomSession.setReady,playlist:controller.setControllerPlaylist,start:controller.startControllerGame,retry:controller.retryControllerConnection,connection:()=>({online:navigator.onLine,socket:supabase.realtime?.connectionState(),disconnecting:supabase.realtime?.isDisconnecting(),channels:supabase.getChannels?.().map(channel=>({topic:channel.topic,state:channel.state,present:Object.keys(channel.presenceState())}))})};
+export function GameRoute(){const {gameId:id}=useParams();const room=useGameRoom();const tv=useTVContext();useEffect(()=>{tv?.setOnlineRoom(room.room?.roomCode??null);},[room.room?.roomCode,tv]);const Game=games[id as keyof typeof games];return Game&&room.room?<OnlineGameWrapper key={`${id}:${room.room.sessionId}`} gameId={id!} roomCode={room.room.roomCode} playerName={window.controllerIdentity.user_metadata.display_name}>{online=><><ControllerGameControls/><Game online={online}/></>}</OnlineGameWrapper>:<p>Missing game</p>;}
+export function RoutesUnderTest(){const room=useGameRoom();const navigate=useNavigate();const location=useLocation(); window.controllerQA={snapshot:gameRoomSession.getSnapshot,state:controller.getControllerState,navigate,ready:gameRoomSession.setReady,playlist:controller.setControllerPlaylist,start:controller.startControllerGame,retry:controller.retryControllerConnection,connection:()=>({online:navigator.onLine,socket:supabase.realtime?.connectionState(),disconnecting:supabase.realtime?.isDisconnecting(),channels:supabase.getChannels?.().map(channel=>({topic:channel.topic,state:channel.state,present:Object.keys(channel.presenceState())}))})};
  const content=<><output id="qa-route" className="sr-only">{location.pathname}</output><Suspense fallback={<p>Loading game</p>}><Routes><Route path="/party" element={<PartyLobbyScreen/>}/><Route path="/tv/:roomCode" element={<TVScreen/>}/><Route path="/party/controllers" element={<ControllerPartyLobby/>}/><Route path="/party/join/:code" element={<ControllerPartyLobby/>}/><Route path="/games/:gameId" element={<GameRoute/>}/><Route path="*" element={<ControllerPartyLobby/>}/></Routes></Suspense></>;return window.controllerNativeShell?<NativeShell><ControllerPartyCoordinator/><PageTransition>{content}</PageTransition></NativeShell>:<><ControllerPartyCoordinator/>{content}</>;}
 window.controllerTVMessages=[];
 if(window.controllerCredentials){

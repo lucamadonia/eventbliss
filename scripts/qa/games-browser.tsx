@@ -85,7 +85,7 @@ async function mountGame(gameId: string, party = false) {
   await render(<><button id="qa-back" className="fixed bottom-1 right-1 z-[100] rounded bg-black/80 p-2 text-xs text-white" onClick={() => runBackGuards()}>QA Back</button><SavedGameChoice gameId={gameId}><Game onClose={() => void render(<p>Game closed</p>)} /></SavedGameChoice></>, `/games/${gameId}${party ? "?party=true" : ""}`);
 }
 let updateTV: (state: Record<string, unknown>) => void = () => {};
-function TVFixture({ View, initial }: { View: React.ComponentType<{ gameState: Record<string, unknown> }>; initial: Record<string, unknown> }) {
+export function TVFixture({ View, initial }: { View: React.ComponentType<{ gameState: Record<string, unknown> }>; initial: Record<string, unknown> }) {
   const [gameState, setGameState] = useState(initial);
   updateTV = setGameState;
   return <View gameState={gameState} />;

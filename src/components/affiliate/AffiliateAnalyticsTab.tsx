@@ -78,12 +78,12 @@ export function AffiliateAnalyticsTab() {
   }).map((date) => {
     const dateStr = format(date, "yyyy-MM-dd");
     const dayCommissions = commissions?.filter(
-      (c: any) => format(new Date(c.created_at), "yyyy-MM-dd") === dateStr
+      (c) => format(new Date(c.created_at), "yyyy-MM-dd") === dateStr
     ) || [];
     
     return {
       date: format(date, timeRange === "year" ? "MMM" : "dd.MM", { locale: de }),
-      earnings: dayCommissions.reduce((sum: number, c: any) => sum + Number(c.commission_amount), 0),
+      earnings: dayCommissions.reduce((sum: number, c) => sum + Number(c.commission_amount), 0),
       conversions: dayCommissions.length,
     };
   });
@@ -91,7 +91,7 @@ export function AffiliateAnalyticsTab() {
   // Aggregate for longer time ranges
   const chartData = timeRange === "year" 
     ? Object.values(
-        dailyData.reduce((acc: any, item) => {
+        dailyData.reduce((acc, item) => {
           if (!acc[item.date]) {
             acc[item.date] = { date: item.date, earnings: 0, conversions: 0 };
           }
@@ -103,37 +103,37 @@ export function AffiliateAnalyticsTab() {
     : dailyData;
 
   // Revenue by voucher for pie chart
-  const voucherRevenue = vouchers?.map((v: any) => {
-    const voucherCommissions = commissions?.filter((c: any) => c.voucher_id === v.voucher?.id) || [];
+  const voucherRevenue = vouchers?.map((v) => {
+    const voucherCommissions = commissions?.filter((c) => c.voucher_id === v.voucher?.id) || [];
     return {
       name: v.voucher?.code || "Unbekannt",
-      value: voucherCommissions.reduce((sum: number, c: any) => sum + Number(c.commission_amount), 0),
+      value: voucherCommissions.reduce((sum: number, c) => sum + Number(c.commission_amount), 0),
     };
-  }).filter((v: any) => v.value > 0) || [];
+  }).filter((v) => v.value > 0) || [];
 
   const COLORS = ['hsl(262, 83%, 58%)', 'hsl(174, 72%, 56%)', 'hsl(339, 90%, 55%)', 'hsl(47, 95%, 53%)', 'hsl(142, 76%, 36%)'];
 
   // Week over week comparison
-  const thisWeekEarnings = commissions?.filter((c: any) => {
+  const thisWeekEarnings = commissions?.filter((c) => {
     const date = new Date(c.created_at);
     return date >= subDays(new Date(), 7);
-  }).reduce((sum: number, c: any) => sum + Number(c.commission_amount), 0) || 0;
+  }).reduce((sum: number, c) => sum + Number(c.commission_amount), 0) || 0;
 
-  const lastWeekEarnings = commissions?.filter((c: any) => {
+  const lastWeekEarnings = commissions?.filter((c) => {
     const date = new Date(c.created_at);
     return date >= subDays(new Date(), 14) && date < subDays(new Date(), 7);
-  }).reduce((sum: number, c: any) => sum + Number(c.commission_amount), 0) || 0;
+  }).reduce((sum: number, c) => sum + Number(c.commission_amount), 0) || 0;
 
   const weeklyGrowth = lastWeekEarnings > 0 
     ? ((thisWeekEarnings - lastWeekEarnings) / lastWeekEarnings * 100).toFixed(1)
     : thisWeekEarnings > 0 ? "100" : "0";
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload, label }: {active?: boolean; label?: string; payload?: {value: number; name:string; color:string; dataKey:string}[]}) => {
     if (active && payload && payload.length) {
       return (
         <div className="glass-card p-3 border border-border">
           <p className="font-semibold text-foreground mb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
+          {payload.map((entry, index: number) => (
             <p key={index} className="text-sm" style={{ color: entry.color }}>
               {entry.name === "earnings" ? "Einnahmen" : "Conversions"}: {entry.name === "earnings" ? `€${entry.value.toFixed(2)}` : entry.value}
             </p>
@@ -383,7 +383,7 @@ export function AffiliateAnalyticsTab() {
                     dataKey="value"
                     label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
                   >
-                    {voucherRevenue.map((entry: any, index: number) => (
+                    {voucherRevenue.map((entry, index: number) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
@@ -407,9 +407,9 @@ export function AffiliateAnalyticsTab() {
         >
           <h3 className="text-lg font-semibold mb-6">{t("affiliate.analytics.topVouchers", "Top Gutscheine")}</h3>
           <div className="space-y-3">
-            {vouchers?.slice(0, 5).map((v: any, index: number) => {
-              const voucherCommissions = commissions?.filter((c: any) => c.voucher_id === v.voucher?.id) || [];
-              const revenue = voucherCommissions.reduce((sum: number, c: any) => sum + Number(c.commission_amount), 0);
+            {vouchers?.slice(0, 5).map((v, index: number) => {
+              const voucherCommissions = commissions?.filter((c) => c.voucher_id === v.voucher?.id) || [];
+              const revenue = voucherCommissions.reduce((sum: number, c) => sum + Number(c.commission_amount), 0);
               
               return (
                 <div key={v.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors">

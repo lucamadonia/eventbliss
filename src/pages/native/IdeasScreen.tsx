@@ -94,7 +94,7 @@ const THEME_CAT_LABEL: Record<ThemeCategory, string> = {
   relaxation: "native.ideas.themeCategories.wellness",
 };
 
-const difficultyColor = { easy: "text-emerald-400", medium: "text-amber-400", hard: "text-red-400" };
+const difficultyColor = { easy: "text-emerald-400", medium: "text-amber-400", hard: "text-destructive" };
 const difficultyLabelKey = { easy: "native.ideas.difficulty.easy", medium: "native.ideas.difficulty.medium", hard: "native.ideas.difficulty.hard" };
 
 /** Map instruction section labels to emojis — works across all 10 languages */
@@ -224,7 +224,7 @@ export default function IdeasScreen() {
       <div className="px-5 pt-4 pb-3">
         <div className="flex items-center gap-2">
           <Star className="w-5 h-5 text-amber-400" />
-          <p className="text-sm text-amber-400 font-semibold uppercase tracking-wider">{t('native.ideas.subtitle')}</p>
+          <p className="text-sm text-warning font-semibold uppercase tracking-wider">{t('native.ideas.subtitle')}</p>
         </div>
         <h1 className="text-3xl font-display font-bold text-foreground mt-1 leading-tight">
           {t('native.ideas.title')}{" "}
@@ -271,7 +271,7 @@ export default function IdeasScreen() {
             placeholder={tab === "games" ? t('native.ideas.searchGames') : t('native.ideas.searchThemes')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-10 pl-10 pr-4 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-primary/50"
+            className="w-full h-10 pl-10 pr-4 rounded-2xl bg-foreground/5 border border-input text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:border-primary"
           />
         </div>
       </div>
@@ -293,7 +293,7 @@ export default function IdeasScreen() {
                 className={cn(
                   "flex-shrink-0 flex items-center gap-1.5 px-3.5 h-8 rounded-full text-xs font-medium border transition-colors",
                   active
-                    ? "bg-primary text-white border-primary shadow-[0_0_16px_rgba(139,92,246,0.4)]"
+                    ? "bg-primary text-primary-foreground border-primary"
                     : "bg-foreground/5 text-muted-foreground border-border"
                 )}
               >
@@ -456,7 +456,7 @@ function GameItemCard({
                 haptics.medium();
                 navigate(`/games/${playableId}`);
               }}
-              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 mt-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[11px] font-semibold shadow-[0_0_12px_rgba(217,70,239,0.4)] active:scale-95 transition-transform"
+              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 mt-0.5 rounded-full gradient-primary text-primary-foreground text-[11px] font-semibold shadow-[0_0_12px_rgba(217,70,239,0.4)] active:scale-95 transition-transform"
             >
               <Play className="w-3 h-3 fill-white" />
               {t('native.ideas.playableCta')}
@@ -464,7 +464,7 @@ function GameItemCard({
           )}
           <ChevronRight
             className={cn(
-              "w-4 h-4 text-muted-foreground/60 transition-transform mt-1 flex-shrink-0",
+              "w-4 h-4 text-muted-foreground transition-transform mt-1 flex-shrink-0",
               expanded && "rotate-90"
             )}
           />
@@ -630,13 +630,13 @@ function ThemeItemCard({
         <p className="text-sm font-display font-bold text-white leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
           {t(theme.nameKey)}
         </p>
-        <p className="text-[10px] text-white/70 mt-0.5 line-clamp-2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
+        <p className="text-[11px] text-white mt-0.5 line-clamp-2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
           {t(theme.descriptionKey)}
         </p>
       </div>
 
       {/* Category badge — translated */}
-      <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-background/60 backdrop-blur-sm text-[9px] text-white/80 uppercase tracking-wide font-medium">
+      <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[10px] text-white uppercase tracking-wide font-medium">
         {t(THEME_CAT_LABEL[theme.category])}
       </span>
     </motion.button>
@@ -647,7 +647,7 @@ function EmptyState({ text }: { text: string }) {
   return (
     <div className="py-12 text-center">
       <div className="w-16 h-16 rounded-full bg-foreground/5 flex items-center justify-center mx-auto mb-3">
-        <Search className="w-8 h-8 text-muted-foreground/60" />
+        <Search className="w-8 h-8 text-muted-foreground" />
       </div>
       <p className="text-sm text-muted-foreground">{text}</p>
     </div>

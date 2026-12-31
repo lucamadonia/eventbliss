@@ -16,10 +16,10 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { MyEvent } from "@/hooks/useMyEvents";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { useHiddenGames } from "@/hooks/useHiddenGames";
 import { usePartySession } from "@/hooks/usePartySession";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { playableGames } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
 import brandMark from "@/assets/eventbliss-splash-mark-v2.png";
@@ -88,7 +88,7 @@ export function BreakPick({
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { isPremium, loading } = usePremium();
+  const { isPremium, loading } = usePartyAccess();
   const hidden = useHiddenGames();
   const gap = nextBreak(activities, now);
   if (!gap || gap.minutes > 90 || people < 2 || loading)

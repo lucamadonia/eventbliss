@@ -22,8 +22,8 @@ import { isSetlistEntryLocked } from "@/components/native/party/setlist";
 import { derivePartyStandings } from "@/games/party/standings";
 import type { PartySession } from "@/games/party/session-schema";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePremium } from "@/hooks/usePremium";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
+import { useTVContext } from "@/contexts/useTVContext";
 import { playableGames } from "@/lib/playable-games";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -91,7 +91,7 @@ export function PartyInterstitial({
   const navigate = useNavigate();
   const haptics = useHaptics();
   const reduce = useReducedMotion();
-  const { isPremium, loading: premiumLoading } = usePremium();
+  const { isPremium, loading: premiumLoading } = usePartyAccess();
   const [celebrate, setCelebrate] = useState(false);
 
   const index = finishedIndex ?? session.playlistIndex;

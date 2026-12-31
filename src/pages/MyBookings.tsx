@@ -45,7 +45,7 @@ function mapBooking(b: MarketplaceBooking): Booking {
     cancelled_by_agency: "cancelled",
   };
 
-  const paymentState = derivePaymentState(b as any);
+  const paymentState = derivePaymentState(b);
 
   let status: BookingStatus;
   if (paymentState === "unpaid") {
@@ -70,7 +70,7 @@ function mapBooking(b: MarketplaceBooking): Booking {
     participants: b.participant_count,
     totalPrice: b.total_price_cents / 100,
     status,
-    paymentMethod: (b as any).payment_method ?? null,
+    paymentMethod: (b).payment_method ?? null,
     raw: b,
   };
 }
@@ -170,19 +170,19 @@ export default function MyBookings() {
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8"
         >
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-violet-500/25">
-              <CalendarCheck className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 rounded-2xl bg-[hsl(var(--on-dark))] text-[hsl(var(--on-light))] flex items-center justify-center shadow-lg shadow-violet-500/25">
+              <CalendarCheck className="w-6 h-6" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-slate-50">{t("myBookings.title", "Meine Buchungen")}</h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-300">
                 {isLoading ? t("myBookings.loading", "Buchungen werden geladen...") : t("myBookings.totalBookings", "{{count}} Buchungen insgesamt", { count: bookings.length })}
               </p>
             </div>
           </div>
           <Button
             onClick={() => navigate("/marketplace")}
-            className="bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-700 hover:to-cyan-700 text-white cursor-pointer shadow-lg shadow-violet-500/20 h-10 px-5 text-sm"
+            className="bg-[hsl(var(--on-dark))] text-[hsl(var(--on-light))] hover:bg-[hsl(var(--on-dark))] hover:underline cursor-pointer h-10 px-5 text-sm"
           >
             <ShoppingBag className="w-4 h-4 mr-2" />
             {t("myBookings.discoverMarketplace", "Marketplace entdecken")}
@@ -204,7 +204,7 @@ export default function MyBookings() {
                 "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap",
                 activeFilter === tab.id
                   ? "bg-violet-600/20 text-violet-300 border border-violet-500/30"
-                  : "bg-white/[0.03] text-slate-500 border border-white/[0.06] hover:text-slate-300 hover:bg-white/[0.06]",
+                  : "bg-white/[0.03] text-slate-300 border border-white/[0.06] hover:text-slate-300 hover:bg-white/[0.06]",
               )}
             >
               {t(`myBookings.filters.${tab.key}`, tab.key)}
@@ -221,7 +221,7 @@ export default function MyBookings() {
               className="flex flex-col items-center justify-center py-16"
             >
               <Loader2 className="w-8 h-8 text-violet-400 animate-spin mb-3" />
-              <p className="text-sm text-slate-500">{t("myBookings.loading", "Buchungen werden geladen...")}</p>
+              <p className="text-sm text-slate-300">{t("myBookings.loading", "Buchungen werden geladen...")}</p>
             </motion.div>
           ) : (
           <AnimatePresence mode="popLayout">
@@ -235,17 +235,17 @@ export default function MyBookings() {
                 className="bg-[#1f1f29] border border-white/[0.06] rounded-2xl p-12 text-center"
               >
                 <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
-                  <CalendarCheck className="w-8 h-8 text-slate-600" />
+                  <CalendarCheck className="w-8 h-8 text-slate-400" />
                 </div>
                 <h3 className="text-lg font-semibold text-slate-300 mb-2">
                   {t("myBookings.noBookings", "Noch keine Buchungen")}
                 </h3>
-                <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
+                <p className="text-sm text-slate-300 mb-6 max-w-sm mx-auto">
                   {t("myBookings.noBookingsHint", "Entdecke tolle Services auf dem Marketplace und buche deinen nächsten Event-Dienstleister.")}
                 </p>
                 <Button
                   onClick={() => navigate("/marketplace")}
-                  className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer"
+                  className="bg-[hsl(var(--on-dark))] text-[hsl(var(--on-light))] hover:bg-[hsl(var(--on-dark))] hover:underline cursor-pointer"
                 >
                   {t("myBookings.discoverMarketplace", "Marketplace entdecken")}
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -272,8 +272,8 @@ export default function MyBookings() {
                   {/* Top Row: Booking Number + Status */}
                   <div className="flex items-center justify-between mb-4 gap-2">
                     <div className="flex items-center gap-2">
-                      <Hash className="w-3.5 h-3.5 text-slate-600" />
-                      <span className="text-xs font-mono text-slate-400">
+                      <Hash className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-xs font-mono text-slate-300">
                         {booking.bookingNumber}
                       </span>
                     </div>
@@ -305,24 +305,24 @@ export default function MyBookings() {
                   <h3 className="text-base font-semibold text-slate-50 mb-1 group-hover:text-violet-300 transition-colors">
                     {booking.serviceName}
                   </h3>
-                  <p className="text-sm text-slate-500 mb-4">{booking.agencyName}</p>
+                  <p className="text-sm text-slate-300 mb-4">{booking.agencyName}</p>
 
                   {/* Details Row */}
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-400 mb-5">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-300 mb-5">
                     <span className="flex items-center gap-1.5">
-                      <CalendarCheck className="w-3.5 h-3.5 text-slate-600" />
+                      <CalendarCheck className="w-3.5 h-3.5 text-slate-400" />
                       {booking.date}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-600" />
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
                       {booking.time}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-slate-600" />
+                      <Users className="w-3.5 h-3.5 text-slate-400" />
                       {booking.participants} {t("myBookings.participants", "Teilnehmer")}
                     </span>
                     <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                      <Euro className="w-3.5 h-3.5 text-slate-600" />
+                      <Euro className="w-3.5 h-3.5 text-slate-400" />
                       {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(booking.totalPrice)}
                     </span>
                   </div>

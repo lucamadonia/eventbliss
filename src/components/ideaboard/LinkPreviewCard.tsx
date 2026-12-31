@@ -10,7 +10,7 @@ import { ExternalLink, Link2 } from "lucide-react";
 import { Browser } from "@capacitor/browser";
 import { cn } from "@/lib/utils";
 
-export function faviconFor(url: string): string | null {
+function faviconFor(url: string): string | null {
   try {
     const host = new URL(url).hostname;
     return `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
@@ -19,7 +19,7 @@ export function faviconFor(url: string): string | null {
   }
 }
 
-export function hostFor(url: string): string {
+function hostFor(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -27,7 +27,7 @@ export function hostFor(url: string): string {
   }
 }
 
-export function isPinterest(url: string): boolean {
+function isPinterest(url: string): boolean {
   try {
     return /(?:^|\.)pinterest\.[a-z.]+$|(?:^|\.)pin\.it$/i.test(new URL(url).hostname);
   } catch {
@@ -36,7 +36,7 @@ export function isPinterest(url: string): boolean {
 }
 
 /** Open a URL in the in-app browser on native, falling back to a new tab. */
-export async function openExternal(url: string): Promise<void> {
+async function openExternal(url: string): Promise<void> {
   try {
     await Browser.open({ url });
   } catch {
@@ -79,8 +79,8 @@ export function LinkPreviewCard({
         void openExternal(url);
       }}
       className={cn(
-        "flex w-full items-center gap-3 text-left",
-        full ? "rounded-2xl bg-white/5 px-4 py-3.5" : "px-4 py-4",
+        "flex min-h-12 w-full flex-wrap items-center gap-2 text-start",
+        full ? "rounded-2xl bg-muted p-4" : "p-3",
         className,
       )}
     >
@@ -88,25 +88,25 @@ export function LinkPreviewCard({
         <img
           src={favicon}
           alt=""
-          className={cn("shrink-0 rounded-lg bg-white/10", full ? "h-10 w-10" : "h-9 w-9")}
+          className={cn("shrink-0 rounded-lg bg-muted", full ? "h-10 w-10" : "h-9 w-9")}
         />
       ) : (
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-lg bg-white/10",
+            "flex shrink-0 items-center justify-center rounded-lg bg-muted",
             full ? "h-10 w-10" : "h-9 w-9",
           )}
         >
-          <Link2 className="h-4 w-4 text-white/70" />
+          <Link2 className="h-4 w-4 text-foreground/75" />
         </span>
       )}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white">{title || host}</p>
-        <p className="truncate text-xs text-white/50">
+      <div className="min-w-0 flex-[1_1_6rem] [overflow-wrap:anywhere]">
+        <p className="text-sm font-semibold text-foreground">{title || host}</p>
+        <p className="text-xs text-foreground/75">
           {pinterest ? t("ideaBoard.openOnPinterest", "Auf Pinterest öffnen") : host}
         </p>
       </div>
-      <ExternalLink className="h-4 w-4 shrink-0 text-white/40" />
+      <ExternalLink className="h-4 w-4 shrink-0 text-foreground/75" />
     </button>
   );
 }

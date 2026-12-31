@@ -30,7 +30,7 @@ export function SetupPanel({ players, locked, onAdd, onRemove, onRename, onImpor
       <h1 className="text-3xl font-extrabold font-sans bg-gradient-to-r from-[#8ff5ff] to-[#8ff5ff]/60 bg-clip-text text-transparent">
         {t('games.sharedquiz.title')}
       </h1>
-      <p className="text-white/40 text-sm mt-2 max-w-xs mx-auto">
+      <p className="text-white/75 text-sm mt-2 max-w-xs mx-auto">
         {t('games.sharedquiz.subtitle')}
       </p>
     </div>
@@ -52,14 +52,14 @@ export function SetupPanel({ players, locked, onAdd, onRemove, onRename, onImpor
 
     {/* Mode */}
     <section className="space-y-3 mb-6">
-      <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">{t('games.sharedquiz.modeLabel')}</h2>
+      <h2 className="text-xs font-bold uppercase tracking-widest text-white/75">{t('games.sharedquiz.modeLabel')}</h2>
       <div className="space-y-2">
         {modes.map(m => (
           <button key={m.id} onClick={() => onMode(m.id)}
             className={cn('w-full flex items-center gap-3 p-4 rounded-[1rem] border-2 transition-colors text-left',
               mode === m.id ? 'border-[#8ff5ff] bg-[#8ff5ff]/10 text-white' : 'border-gray-700 bg-[#1b2028] text-gray-300 hover:border-gray-600')}>
             <span className="text-[#8ff5ff]">{m.icon}</span>
-            <div><div className="text-sm font-semibold">{m.name}</div><div className="text-xs text-white/40">{m.desc}</div></div>
+            <div><div className="text-sm font-semibold">{m.name}</div><div className="text-xs text-white/75">{m.desc}</div></div>
           </button>
         ))}
       </div>
@@ -69,7 +69,7 @@ export function SetupPanel({ players, locked, onAdd, onRemove, onRename, onImpor
     <section className="mb-6">
       <div className="bg-[#1b2028] border border-[#44484f]/20 rounded-[1rem] p-4">
         <div className="flex justify-between text-sm mb-2">
-          <span className="text-white/40">{t('games.setup.rounds')}</span>
+          <span className="text-white/75">{t('games.setup.rounds')}</span>
           <span className="text-white font-bold">{totalRounds}</span>
         </div>
         <input type="range" min={3} max={20} step={1} value={totalRounds}
@@ -87,7 +87,7 @@ export function SetupPanel({ players, locked, onAdd, onRemove, onRename, onImpor
         </motion.button>
         {/* Nur im Web. In der App macht das der FloatingBackButton. */}
         {!hasShellBackButton() && (
-          <button onClick={onBack} className="w-full py-3 text-white/30 text-sm hover:text-white/50 transition">{t('games.sharedquiz.back')}</button>
+          <button onClick={onBack} className="w-full py-3 text-white/75 text-sm hover:text-white transition">{t('games.sharedquiz.back')}</button>
         )}
       </div>
     </div>

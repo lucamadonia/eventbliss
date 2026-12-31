@@ -6,23 +6,17 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   Plus,
-  Loader2,
   AlertCircle,
   Receipt,
-  TrendingUp,
-  Wallet,
   ChevronDown,
   Eye,
   EyeOff,
-  Info,
   Crown,
 } from "lucide-react";
 import { useEvent } from "@/hooks/useEvent";
 import { usePremium } from "@/hooks/usePremium";
 import { useParticipantPermissions } from "@/hooks/useParticipantPermissions";
-import { AnimatedBackground } from "@/components/ui/AnimatedBackground";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { GradientButton } from "@/components/ui/GradientButton";
+import { EventAction } from "@/components/dashboard/EventSurface";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,9 +24,9 @@ import type { TablesInsert } from '@/integrations/supabase/types';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // New expense components
+import { useExpenseFormat } from "@/components/expenses-v2/useExpenseFormat";
 import { StatsHero } from "@/components/expenses/StatsHero";
 import { ExpenseCharts } from "@/components/expenses/ExpenseCharts";
 import { ExpenseCard } from "@/components/expenses/ExpenseCard";
@@ -68,26 +62,20 @@ interface ExpenseShare {
   is_paid: boolean;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  transport: "🚗 Transport",
-  accommodation: "🏨 Unterkunft",
-  activities: "🎯 Aktivitäten",
-  food: "🍔 Essen",
-  drinks: "🍻 Getränke",
-  gifts: "🎁 Geschenke",
-  other: "💰 Sonstiges",
-};
-
-const EventExpenses = () => {
+const EventExpenses = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { event, participants, isLoading: eventLoading, error } = useEvent(slug);
+  const { event, participants, isLoading: eventLoading, errorKind, refetch } = useEvent(slug);
   const { isPremium: userIsPremium } = usePremium();
   const isPremium = userIsPremium || event?.creator_is_premium || false;
-  const { permissions, currentParticipant, isOrganizer } = useParticipantPermissions(event, participants);
+  const fmt = useExpenseFormat(event?.currency || "EUR");
+  const { permissions, currentParticipant } = useParticipantPermissions(event, participants);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expenseShares, setExpenseShares] = useState<ExpenseShare[]>([]);
+  const [loadedEvent, setLoadedEvent] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [isLoadingExpenses, setIsLoadingExpenses] = useState(true);
   const [isAddingExpense, setIsAddingExpense] = useState(false);
   const [filter, setFilter] = useState<FilterType>("all");
@@ -104,15 +92,17 @@ const EventExpenses = () => {
   const actualExpenseCount = useMemo(() => {
     return expenses.filter(e => !e.is_planned && !e.deleted_at).length;
   }, [expenses]);
-  
+
   const canAddExpense = permissions.can_add_expenses && (isPremium || actualExpenseCount < MAX_FREE_EXPENSES);
 
   // Fetch expenses and shares via edge function (no auth required)
   useEffect(() => {
+    let active = true;
     const fetchExpenses = async () => {
       if (!event?.id) return;
 
       setIsLoadingExpenses(true);
+      setFailed(false);
       try {
         const response = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-expenses?event_id=${event.id}`,
@@ -125,7 +115,11 @@ const EventExpenses = () => {
         if (!response.ok) throw new Error("Failed to fetch expenses");
         const result = await response.json();
 
-        const expensesData = result.expenses || [];
+        if (!active) return;
+        if (!Array.isArray(result.expenses) || (result.expenses.length > 0 && !Array.isArray(result.shares)) || !Array.isArray(result.activities)) {
+          throw new Error("Incomplete expenses");
+        }
+        const expensesData = result.expenses;
         const sharesData = (result.shares || []).map((s: Omit<ExpenseShare, 'amount'> & { amount: number | string }) => ({
           id: s.id,
           expense_id: s.expense_id,
@@ -143,7 +137,7 @@ const EventExpenses = () => {
             description: exp.description,
             amount: Number(exp.amount),
             currency: exp.currency,
-            category: exp.category,
+            category: exp.category || 'other',
             paid_by: paidByParticipant?.name || t("expenses.unknown"),
             paid_by_participant_id: exp.paid_by_participant_id,
             created_at: exp.created_at,
@@ -171,7 +165,10 @@ const EventExpenses = () => {
           }));
 
         setExpenses([...mappedExpenses, ...plannedExpenses]);
+        setLoadedEvent(event.id);
       } catch (err) {
+        if (!active) return;
+        setFailed(true);
         console.error("Error fetching expenses:", err);
         toast({
           title: t("common.error"),
@@ -179,12 +176,13 @@ const EventExpenses = () => {
           variant: "destructive",
         });
       } finally {
-        setIsLoadingExpenses(false);
+        if (active) setIsLoadingExpenses(false);
       }
     };
 
-    fetchExpenses();
-  }, [event?.id, participants, t]);
+    void fetchExpenses();
+    return () => { active = false; };
+  }, [event?.id, participants, t, attempt]);
 
   const mapActivityCategoryToExpense = (activityCategory: string | null): string => {
     const mapping: Record<string, string> = {
@@ -204,9 +202,9 @@ const EventExpenses = () => {
   const activeExpenses = useMemo(() => {
     let filtered = showDeleted ? expenses : expenses.filter((e) => !e.deleted_at);
     // Non-organizers without full visibility only see their own expenses + planned
-    if (!permissions.can_view_all_expenses && currentParticipant) {
+    if (!permissions.can_view_all_expenses) {
       filtered = filtered.filter(
-        (e) => e.is_planned || e.paid_by_participant_id === currentParticipant.id
+        (e) => e.is_planned || (!!currentParticipant && e.paid_by_participant_id === currentParticipant.id)
       );
     }
     return filtered;
@@ -233,17 +231,17 @@ const EventExpenses = () => {
       const paid = actualExpenses
         .filter((e) => e.paid_by_participant_id === p.id && !e.deleted_at)
         .reduce((sum, e) => sum + e.amount, 0);
-      
+
       // What this person owes (from expense_shares)
       // If there are shares for an expense, use those
       // Otherwise, assume equal split
       let owes = 0;
-      
+
       actualExpenses.forEach((expense) => {
         if (expense.deleted_at) return;
-        
+
         const sharesForExpense = expenseShares.filter((s) => s.expense_id === expense.id);
-        
+
         if (sharesForExpense.length > 0) {
           // Use the actual share amounts
           const personShare = sharesForExpense.find((s) => s.participant_id === p.id);
@@ -255,7 +253,7 @@ const EventExpenses = () => {
           owes += expense.amount / Math.max(participants.length, 1);
         }
       });
-      
+
       const balance = paid - owes;
       return { ...p, paid, owes, balance };
     });
@@ -346,7 +344,7 @@ const EventExpenses = () => {
         case "category":
           key = expense.category;
           label = t(`expenses.categories.${expense.category}`, {
-            defaultValue: CATEGORY_LABELS[expense.category] || expense.category,
+            defaultValue: expense.category,
           });
           break;
         case "date": {
@@ -423,11 +421,16 @@ const EventExpenses = () => {
           amount: s.amount,
         }));
 
-        await supabase.from("expense_shares").insert(shares);
+        const { error } = await supabase.from("expense_shares").insert(shares);
+        if (error) {
+          retry(value => value + 1);
+          toast({ title: t("eventStudio.expenses.shareFailure"), variant: "destructive" });
+          return;
+        }
       }
 
       // Refresh expenses
-      await refreshExpenses();
+      retry(value => value + 1);
 
       toast({ title: t("common.success"), description: t("expenses.added") });
     } catch (err) {
@@ -441,57 +444,6 @@ const EventExpenses = () => {
     }
   };
 
-  const refreshExpenses = async () => {
-    if (!event?.id) return;
-
-    const { data: refreshedData } = await supabase
-      .from("expenses")
-      .select("*")
-      .eq("event_id", event.id)
-      .order("created_at", { ascending: false });
-
-    if (refreshedData) {
-      // Also refresh shares
-      const expenseIds = refreshedData.map(e => e.id);
-      let sharesData: ExpenseShare[] = [];
-      if (expenseIds.length > 0) {
-        const { data: shares } = await supabase
-          .from("expense_shares")
-          .select("*")
-          .in("expense_id", expenseIds);
-        
-        sharesData = (shares || []).map(s => ({
-          id: s.id,
-          expense_id: s.expense_id,
-          participant_id: s.participant_id,
-          amount: Number(s.amount),
-          is_paid: s.is_paid || false,
-        }));
-      }
-      setExpenseShares(sharesData);
-
-      const mappedExpenses: Expense[] = refreshedData.map((exp) => {
-        const paidByParticipant = participants.find((p) => p.id === exp.paid_by_participant_id);
-        return {
-          id: exp.id,
-          description: exp.description,
-          amount: Number(exp.amount),
-          currency: exp.currency,
-          category: exp.category,
-          paid_by: paidByParticipant?.name || t("expenses.unknown"),
-          paid_by_participant_id: exp.paid_by_participant_id,
-          created_at: exp.created_at,
-          expense_date: exp.expense_date,
-          is_planned: false,
-          deleted_at: exp.deleted_at,
-          deleted_by: exp.deleted_by,
-          deletion_reason: exp.deletion_reason,
-        };
-      });
-      setExpenses([...mappedExpenses, ...plannedExpenses]);
-    }
-  };
-
   const handleDeleteClick = (expense: Expense) => {
     setExpenseToDelete(expense);
     setDeleteDialogOpen(true);
@@ -502,7 +454,7 @@ const EventExpenses = () => {
 
     try {
       const { data: userData } = await supabase.auth.getUser();
-      
+
       const { error } = await supabase
         .from("expenses")
         .update({
@@ -566,157 +518,107 @@ const EventExpenses = () => {
     }
   };
 
-  if (eventLoading || isLoadingExpenses) {
-    return (
-      <AnimatedBackground>
-        <div className="min-h-screen flex items-center justify-center">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
-            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">{t("common.loading")}</p>
-          </motion.div>
-        </div>
-      </AnimatedBackground>
-    );
+  const fresh = loadedEvent === event?.id;
+  const retryMessage = <div role="alert" className="event-card flex flex-wrap items-center justify-between gap-2 p-4">
+    <AlertCircle className="size-5" aria-hidden />
+    {t(errorKind === "not_found" ? "expenses.notFound" : "expenses.loadError")}
+    {errorKind !== "not_found" && <button type="button" className="event-filter"
+      onClick={() => event ? retry(value => value + 1) : void refetch()}>{t("common.retry")}</button>}
+  </div>;
+  const header = !embedded && <header className="flex items-center gap-2 py-4">
+    <button className="grid size-12 shrink-0 place-items-center rounded-full bg-muted"
+      aria-label={t("common.back")} onClick={() => navigate(`/e/${slug}/dashboard`)}>
+      <ArrowLeft className="size-5 rtl:rotate-180" />
+    </button>
+    <div className="min-w-0 [overflow-wrap:anywhere]">
+      <h1 className="text-xl font-semibold">{t("expenses.title")}</h1>
+      <p className="text-sm text-muted-foreground">{event?.name}</p>
+    </div>
+  </header>;
+  const layout = embedded ? "min-w-0" : "event-dashboard safe-top mx-auto max-w-5xl px-5 pb-[calc(2rem+env(safe-area-inset-bottom))]";
+  if (eventLoading || !event || !fresh) {
+    return <div className={layout}>
+      {header}
+      {eventLoading || (event && isLoadingExpenses) ? <div role="status" className="space-y-4">
+        <span className="sr-only">{t("common.loading")}</span>
+        {[0, 1, 2].map(n => <div key={n} className="h-24 rounded-[22px] bg-muted motion-safe:animate-pulse" />)}
+      </div> : retryMessage}
+    </div>;
   }
 
-  if (error || !event) {
-    return (
-      <AnimatedBackground>
-        <div className="min-h-screen flex items-center justify-center px-4">
-          <GlassCard className="p-8 text-center max-w-md">
-            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h1 className="font-display text-2xl font-bold mb-2">{t("expenses.notFound")}</h1>
-            <p className="text-muted-foreground mb-6">{error}</p>
-            <GradientButton onClick={() => navigate("/")}>{t("common.back")}</GradientButton>
-          </GlassCard>
-        </div>
-      </AnimatedBackground>
-    );
-  }
-
-  const currency = event.currency || "€";
-  const deletedCount = expenses.filter((e) => e.deleted_at && !e.is_planned).length;
+  const currency = event.currency || "EUR";
+  const deletedCount = expenses.filter(e => e.deleted_at && !e.is_planned &&
+    (permissions.can_view_all_expenses || (currentParticipant && e.paid_by_participant_id === currentParticipant.id))).length;
+  // This version derives balances from each original split. It has no ledger
+  // for partial settlements, so never present those estimates as amounts due.
+  const comparable = actualExpenses.every(e => e.currency === currency && Number.isFinite(e.amount));
+  const complete = permissions.can_view_all_expenses && !failed && comparable &&
+    actualExpenses.every(e => participants.some(p => p.id === e.paid_by_participant_id) &&
+      !expenseShares.some(share => share.expense_id === e.id && share.is_paid)) &&
+    Math.abs(balances.reduce((sum, b) => sum + b.balance, 0)) < 0.005;
 
   return (
-    <AnimatedBackground>
-      <div className="min-h-screen">
-        {/* Header */}
-        <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] glass-card border-b border-border/50">
-          <div className="container max-w-5xl mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => navigate(`/e/${slug}/dashboard`)}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div>
-                  <h1 className="font-display text-xl font-bold flex items-center gap-2">
-                    <Receipt className="w-5 h-5 text-primary" />
-                    {t("expenses.title")}
-                  </h1>
-                  <p className="text-sm text-muted-foreground">{event.name}</p>
-                </div>
-              </div>
-
-              {permissions.can_add_expenses && (canAddExpense ? (
-                <GradientButton
-                  size="sm"
-                  icon={<Plus className="w-4 h-4" />}
-                  onClick={() => setIsAddingExpense(true)}
-                >
-                  {t("common.add")}
-                </GradientButton>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowPaywall(true)}
-                  className="border-primary/30"
-                >
-                  <Crown className="w-4 h-4 mr-2 text-primary" />
-                  {t("common.add")}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </header>
-
-        {/* Content */}
-        <main className="container max-w-5xl mx-auto px-4 py-6 space-y-8">
-          {/* Stats Hero */}
+    <div className={layout}>
+      {header}
+      <div className="space-y-4">
+          {failed && retryMessage}
           <StatsHero
             totalExpenses={totalExpenses}
             actualExpenses={totalActualExpenses}
             plannedExpenses={totalPlannedExpenses}
             perPerson={perPerson}
-            participantCount={participants.length}
+            participants={participants}
             currency={currency}
+            canViewAll={permissions.can_view_all_expenses && comparable && plannedExpenses.every(e => e.currency === currency)}
+            currentParticipantId={currentParticipant?.id}
+            balances={complete && actualExpenses.length ? balances : undefined}
+            transfers={complete ? settlements.length : undefined}
+            action={permissions.can_add_expenses && (
+              <EventAction onClick={() => canAddExpense ? setIsAddingExpense(true) : setShowPaywall(true)}>
+                {canAddExpense ? <Plus aria-hidden className="size-5" /> : <Crown aria-hidden className="size-5" />}
+                {t("expenses.addExpense")}
+              </EventAction>
+            )}
           />
 
-          {/* Charts (only for users who can view all expenses) */}
-          {permissions.can_view_all_expenses && actualExpenses.length > 0 && (
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-            >
-              <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-primary" />
-                {t("expenses.analytics")}
-              </h2>
-              <ExpenseCharts
-                expenses={activeExpenses.filter(e => !e.deleted_at)}
-                participants={participants}
-                currency={currency}
-                balances={balances}
-              />
-            </motion.section>
-          )}
-
-          {/* Settlements (only for users who can view all expenses) */}
-          {permissions.can_view_all_expenses && settlements.length > 0 && (
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <GlassCard className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-                    <Wallet className="w-5 h-5 text-primary" />
-                    {t("expenses.settlements")}
-                  </h2>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Info className="w-4 h-4 text-muted-foreground cursor-help" />
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs">
-                        <p>{t("expenses.settlementExplanation")}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-                <SettlementList 
-                  settlements={settlements} 
-                  currency={currency} 
+          {permissions.can_view_all_expenses && comparable && actualExpenses.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <details className="event-card flex-auto px-4 open:basis-full">
+                <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold">
+                  {t("expenses.analytics")}
+                </summary>
+                <ExpenseCharts
+                  expenses={activeExpenses.filter(e => !e.deleted_at)}
+                  participants={participants}
+                  currency={currency}
+                  balances={complete ? balances : undefined}
                 />
-              </GlassCard>
-            </motion.section>
+              </details>
+              {complete && settlements.length > 0 && (
+                <details className="event-card flex-auto px-4 open:basis-full">
+                  <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold">
+                    {t("expenses.settlements")} · {settlements.length}
+                  </summary>
+                  <div className="pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <p className="text-sm text-foreground/75">{t("expenses.settlementExplanation")}</p>
+                    </div>
+                    <SettlementList
+                      settlements={settlements}
+                      currency={currency}
+                    />
+                  </div>
+                </details>
+              )}
+            </div>
           )}
 
           {/* Expense List */}
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <GlassCard className="p-6">
-              <div className="flex items-center justify-between mb-4">
+          <motion.section initial={false}>
+            <div className="event-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h2 className="font-display text-lg font-semibold">{t("expenses.allExpenses")}</h2>
-                
+
                 {/* Show deleted toggle */}
                 {deletedCount > 0 && (
                   <div className="flex items-center gap-2">
@@ -752,7 +654,7 @@ const EventExpenses = () => {
               />
 
               {/* Grouped or flat view */}
-              {groupBy !== "none" && groupedExpenses ? (
+              {groupBy !== "none" && groupedExpenses?.length ? (
                 <div className="space-y-3">
                   <AnimatePresence mode="popLayout">
                     {groupedExpenses.map((group) => (
@@ -767,8 +669,8 @@ const EventExpenses = () => {
                           open={openGroups.has(group.key)}
                           onOpenChange={() => toggleGroup(group.key)}
                         >
-                          <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-background/50 transition-colors">
-                            <div className="flex items-center gap-3">
+                          <CollapsibleTrigger className="w-full p-4 flex flex-wrap items-center justify-between hover:bg-background/50 transition-colors">
+                            <div className="flex flex-wrap items-center gap-3">
                               <motion.div
                                 animate={{ rotate: openGroups.has(group.key) ? 0 : -90 }}
                                 transition={{ duration: 0.2 }}
@@ -781,8 +683,7 @@ const EventExpenses = () => {
                               </span>
                             </div>
                             <span className="font-semibold text-primary">
-                              {currency}
-                              {group.total.toFixed(2)}
+                              {fmt.money(group.total)}
                             </span>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
@@ -792,8 +693,8 @@ const EventExpenses = () => {
                                   key={expense.id}
                                   expense={expense}
                                   index={index}
-                                  onDelete={!expense.is_planned && !expense.deleted_at ? () => handleDeleteClick(expense) : undefined}
-                                  onRestore={expense.deleted_at ? () => handleRestoreExpense(expense) : undefined}
+                                  onDelete={permissions.can_add_expenses && !expense.is_planned && !expense.deleted_at ? () => handleDeleteClick(expense) : undefined}
+                                  onRestore={permissions.can_add_expenses && expense.deleted_at ? () => handleRestoreExpense(expense) : undefined}
                                   isDeleted={!!expense.deleted_at}
                                 />
                               ))}
@@ -813,8 +714,8 @@ const EventExpenses = () => {
                           key={expense.id}
                           expense={expense}
                           index={index}
-                          onDelete={!expense.is_planned && !expense.deleted_at ? () => handleDeleteClick(expense) : undefined}
-                          onRestore={expense.deleted_at ? () => handleRestoreExpense(expense) : undefined}
+                          onDelete={permissions.can_add_expenses && !expense.is_planned && !expense.deleted_at ? () => handleDeleteClick(expense) : undefined}
+                          onRestore={permissions.can_add_expenses && expense.deleted_at ? () => handleRestoreExpense(expense) : undefined}
                           isDeleted={!!expense.deleted_at}
                         />
                       ))
@@ -825,29 +726,22 @@ const EventExpenses = () => {
                         className="py-12 text-center"
                       >
                         <Receipt className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
-                        <p className="text-muted-foreground">{t("expenses.noExpenses")}</p>
-                        {permissions.can_add_expenses && (
-                          <GradientButton
-                            size="sm"
-                            className="mt-4"
-                            onClick={() => setIsAddingExpense(true)}
-                            icon={<Plus className="w-4 h-4" />}
-                          >
-                            {t("expenses.addFirst")}
-                          </GradientButton>
-                        )}
+                        <p className="text-muted-foreground">{t(activeExpenses.length ? "nativeExtra.expenses.noneFound" : "expenses.noExpenses")}</p>
+                        {activeExpenses.length > 0 && <button className="event-filter mt-4" onClick={() => {
+                          setFilter("all"); setFilterByPerson("all");
+                        }}>{t("common.reset")}</button>}
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
               )}
-            </GlassCard>
+            </div>
           </motion.section>
-        </main>
+        </div>
 
         {/* Add Expense Dialog */}
         <AddExpenseDialog
-          open={isAddingExpense}
+          open={permissions.can_add_expenses && isAddingExpense}
           onOpenChange={setIsAddingExpense}
           participants={participants}
           currency={currency}
@@ -856,7 +750,7 @@ const EventExpenses = () => {
 
         {/* Delete Expense Dialog */}
         <DeleteExpenseDialog
-          open={deleteDialogOpen}
+          open={permissions.can_add_expenses && deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
           expense={expenseToDelete}
           onConfirm={handleDeleteConfirm}
@@ -877,8 +771,7 @@ const EventExpenses = () => {
             </div>
           </div>
         )}
-      </div>
-    </AnimatedBackground>
+    </div>
   );
 };
 

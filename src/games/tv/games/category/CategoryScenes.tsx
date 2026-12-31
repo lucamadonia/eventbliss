@@ -1,3 +1,4 @@
+import { CAT } from "./category-scenes-utils";
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { TimerOff } from 'lucide-react';
@@ -11,8 +12,6 @@ import { emojiAvatar } from '../broadcast/broadcast-utils';
 
 export interface CatPlayer { id?: string; name: string; color?: string; avatar?: string; score?: number; losses?: number }
 export interface SaidWord { word: string; playerId: string }
-
-export const CAT = { primary: '#df8eff', cyan: '#8ff5ff', red: '#ff6b98', amber: '#fbbf24', text: '#f1f3fc', dim: '#a8abb3', bg: '#060810' };
 
 /** Kategorie + optionaler Anfangsbuchstabe — die Ansage der Runde. */
 export function CategoryTitle({ category, letter, big }: { category: string; letter?: string; big: boolean }) {

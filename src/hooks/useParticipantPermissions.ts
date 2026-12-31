@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import type { EventData, Participant, DashboardPermissions } from "@/hooks/useEvent";
 
 const DEFAULT_PERMISSIONS: DashboardPermissions = {
@@ -32,7 +32,7 @@ export function useParticipantPermissions(
   return useMemo(() => {
     if (!event || !user) {
       // Anonymous user: use admin-configured public tabs, fallback to BASE_TABS
-      const publicTabs = (event?.settings as any)?.public_visible_tabs;
+      const publicTabs = (event?.settings)?.public_visible_tabs;
       return {
         isOrganizer: false,
         currentParticipant: null,

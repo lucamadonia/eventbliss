@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useRef } from "react";
 import DOMPurify from "dompurify";
 import { motion, AnimatePresence } from "framer-motion";
@@ -114,7 +115,7 @@ const DemoAIAssistant = () => {
 
   const currentResponse = selectedPrompt !== null ? prompts[selectedPrompt].response : "";
 
-  useEffect(() => {
+  const previewPrompt = useEventCallback(() => {
     if (selectedPrompt !== null && !showResponse) {
       setIsTyping(true);
       setDisplayedText("");
@@ -127,7 +128,8 @@ const DemoAIAssistant = () => {
       
       return () => clearTimeout(typingTimer);
     }
-  }, [selectedPrompt]);
+  });
+  useEffect(() => previewPrompt(), [selectedPrompt, previewPrompt]);
 
   useEffect(() => {
     if (showResponse && charIndex < currentResponse.length) {
@@ -321,13 +323,9 @@ const DemoAIAssistant = () => {
         <div className="flex-1 bg-card/50 border border-border/50 rounded-lg px-2 py-1.5 text-[10px] text-muted-foreground flex items-center">
           {t("landing.demo.live.ai.inputPlaceholder", "Frag die KI etwas...")}
         </div>
-        <motion.button 
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="p-1.5 rounded-lg bg-gradient-to-r from-primary to-accent text-white"
-        >
+        <span aria-hidden="true" className="p-1.5 rounded-lg bg-primary text-primary-foreground">
           <Send className="w-3.5 h-3.5" />
-        </motion.button>
+        </span>
       </div>
     </div>
   );

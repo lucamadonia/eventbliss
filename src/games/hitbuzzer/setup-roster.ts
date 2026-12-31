@@ -1,5 +1,5 @@
 import type { PlayerSetupPlayer } from '../ui/PlayerSetup';
-import { getPlayerColor } from '../ui/PlayerAvatars';
+import { getPlayerColor } from "../ui/player-colors";
 
 export const HIT_TEAM_IDS = ['A', 'B', 'C', 'D'] as const;
 

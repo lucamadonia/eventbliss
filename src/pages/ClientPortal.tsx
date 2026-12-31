@@ -21,6 +21,7 @@ interface TokenRecord {
   client_name: string | null;
   client_email: string | null;
   permissions: {
+    last_approval?: { approved:boolean; note?:string; at:string };
     view_timeline?: boolean;
     view_budget_summary?: boolean;
     view_files?: boolean;
@@ -131,10 +132,10 @@ export default function ClientPortal() {
       try {
         // 1. Fetch token record
         const { data: tokenData, error: tokenErr } = await (supabase
-          .from("client_access_tokens" as any)
+          .from("client_access_tokens")
           .select("*")
           .eq("token", token)
-          .single() as any);
+          .single());
 
         if (tokenErr || !tokenData) {
           setError("Ungültiger oder abgelaufener Zugangs-Link.");
@@ -160,10 +161,10 @@ export default function ClientPortal() {
 
         // 2. Fetch agency
         const { data: agencyData } = await (supabase
-          .from("agencies" as any)
+          .from("agencies")
           .select("id, name, logo_url, primary_color, accent_color, email, phone, website")
           .eq("id", record.agency_id)
-          .single() as any);
+          .single());
 
         if (agencyData) setAgency(agencyData as unknown as Agency);
 
@@ -179,13 +180,13 @@ export default function ClientPortal() {
         // 4. Fetch budget categories (aggregated only)
         if (record.permissions?.view_budget_summary) {
           const { data: budgetData } = await (supabase
-            .from("budget_items" as any)
+            .from("budget_items")
             .select("category, planned_amount, actual_amount")
-            .eq("event_id", record.event_id) as any);
+            .eq("event_id", record.event_id));
 
           if (budgetData) {
             const groups: Record<string, { planned: number; actual: number }> = {};
-            for (const item of budgetData as any[]) {
+            for (const item of budgetData) {
               const cat = item.category || "Sonstiges";
               if (!groups[cat]) groups[cat] = { planned: 0, actual: 0 };
               groups[cat].planned += item.planned_amount || 0;
@@ -204,14 +205,14 @@ export default function ClientPortal() {
         // 5. Fetch shared files (if permitted)
         if (record.permissions?.view_files) {
           const { data: fileData } = await (supabase
-            .from("event_files" as any)
+            .from("event_files")
             .select("file_name, file_url, file_size, created_at")
             .eq("event_id", record.event_id)
-            .eq("shared_with_client", true) as any);
+            .filter("shared_with_client", "eq", true));
 
           if (fileData) {
             setSharedFiles(
-              (fileData as any[]).map((f) => ({
+              (fileData).map((f) => ({
                 name: f.file_name,
                 url: f.file_url,
                 size: f.file_size ? `${(f.file_size / 1024).toFixed(0)} KB` : "",
@@ -253,9 +254,9 @@ export default function ClientPortal() {
         },
       };
       await (supabase
-        .from("client_access_tokens" as any)
-        .update({ permissions: updatedPermissions } as any)
-        .eq("id", tokenRecord.id) as any);
+        .from("client_access_tokens")
+        .update({ permissions: updatedPermissions })
+        .eq("id", tokenRecord.id));
 
       setTokenRecord({ ...tokenRecord, permissions: updatedPermissions });
       setApprovalNote("");
@@ -532,10 +533,10 @@ export default function ClientPortal() {
               Bitte prüfen und genehmigen Sie den aktuellen Planungsstand.
             </p>
 
-            {(tokenRecord?.permissions as any)?.last_approval ? (
+            {tokenRecord?.permissions?.last_approval ? (
               <div className="bg-slate-50 rounded-xl border border-slate-200 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  {(tokenRecord?.permissions as any).last_approval.approved ? (
+                  {tokenRecord?.permissions?.last_approval.approved ? (
                     <>
                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                       <span className="text-sm font-medium text-emerald-700">Genehmigt</span>
@@ -547,13 +548,13 @@ export default function ClientPortal() {
                     </>
                   )}
                 </div>
-                {(tokenRecord?.permissions as any).last_approval.note && (
+                {tokenRecord?.permissions?.last_approval.note && (
                   <p className="text-sm text-slate-600 mt-1">
-                    {(tokenRecord?.permissions as any).last_approval.note}
+                    {tokenRecord?.permissions?.last_approval.note}
                   </p>
                 )}
                 <p className="text-xs text-slate-400 mt-2">
-                  {new Date((tokenRecord?.permissions as any).last_approval.at).toLocaleDateString("de-DE", {
+                  {new Date(tokenRecord?.permissions?.last_approval.at).toLocaleDateString("de-DE", {
                     day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
                   })}
                 </p>

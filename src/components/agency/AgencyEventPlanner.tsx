@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useEventTasks, EventTask } from "@/hooks/useEventTasks";
 import { useBudgetItems } from "@/hooks/useBudgetItems";
 import { useEventVendors } from "@/hooks/useEventVendors";
@@ -109,7 +110,7 @@ export function AgencyEventPlanner({ onBack }: AgencyEventPlannerProps) {
   const [eventsLoading, setEventsLoading] = useState(true);
 
   // Fetch user's events
-  useEffect(() => {
+  const loadEventChoices = useEventCallback(() => {
     if (!user) return;
     (async () => {
       setEventsLoading(true);
@@ -120,7 +121,8 @@ export function AgencyEventPlanner({ onBack }: AgencyEventPlannerProps) {
       }
       setEventsLoading(false);
     })();
-  }, [user]);
+  });
+  useEffect(() => loadEventChoices(), [user, loadEventChoices]);
 
   // Hook connections
   const { tasks, isLoading: tasksLoading, createTask, moveTask, deleteTask } = useEventTasks(selectedEventId);

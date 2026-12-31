@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { PartyPassCard } from "@/components/native/PartyPassCard";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useEffect, useState } from "react";
@@ -425,7 +426,7 @@ export default function Premium() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" aria-label={t("common.back")} onClick={() => navigate(-1)}>
             <ChevronLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-xl font-semibold ml-2">{t("profile.premium")}</h1>
@@ -467,6 +468,8 @@ export default function Premium() {
         )}
 
         {/* Pricing Cards Grid */}
+        {user && !user.is_anonymous && !premiumLoading && !isPremium &&
+          <PartyPassCard key={user.id} account={user.id} offering={rcOffering} />}
         <div className="grid md:grid-cols-3 gap-6">
           {/* Monthly Plan */}
           <motion.div
@@ -477,7 +480,7 @@ export default function Premium() {
             <Card className={`relative overflow-hidden h-full ${isMonthlyActive ? 'ring-2 ring-primary' : ''}`}>
               {isMonthlyActive && (
                 <div className="absolute top-0 right-0 m-4">
-                  <Badge className="bg-green-500 text-white">
+                  <Badge className="bg-success text-success-foreground hover:bg-success">
                     {t("premium.active")}
                   </Badge>
                 </div>
@@ -574,7 +577,7 @@ export default function Premium() {
               
               {isYearlyActive && (
                 <div className="absolute top-8 right-0 m-4">
-                  <Badge className="bg-green-500 text-white">
+                  <Badge className="bg-success text-success-foreground hover:bg-success">
                     {t("premium.active")}
                   </Badge>
                 </div>
@@ -589,7 +592,7 @@ export default function Premium() {
                   <span className="text-4xl font-bold">{displayPrice("yearly", "€59,99")}</span>
                   <span className="text-muted-foreground">/{t("premium.perYear")}</span>
                   <div className="mt-1">
-                    <Badge variant="secondary" className="bg-green-500/10 text-green-600 border-green-500/20">
+                    <Badge variant="secondary" className="bg-green-500/10 text-success border-green-500/20">
                       {t("premium.savePercent")}
                     </Badge>
                   </div>
@@ -666,7 +669,7 @@ export default function Premium() {
             <Card className={`relative overflow-hidden h-full ${isLifetimeActive ? 'ring-2 ring-primary' : ''}`}>
               {isLifetimeActive && (
                 <div className="absolute top-0 right-0 m-4">
-                  <Badge className="bg-green-500 text-white">
+                  <Badge className="bg-success text-success-foreground hover:bg-success">
                     {t("premium.lifetimeActive")}
                   </Badge>
                 </div>
@@ -683,7 +686,7 @@ export default function Premium() {
                 </div>
 
                 {isLifetimeActive && (
-                  <div className="text-center text-sm text-green-600 font-medium flex items-center justify-center gap-1">
+                  <div className="text-center text-sm text-success font-medium flex items-center justify-center gap-1">
                     <InfinityIcon className="h-4 w-4" />
                     {t("premium.foreverAccess")}
                   </div>

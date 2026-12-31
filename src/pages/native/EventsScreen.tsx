@@ -1,21 +1,22 @@
 /**
  * EventsScreen — native "My Events" tab.
- * Card list with stagger reveal, tap opens the event dashboard.
+ * Archive, search and next event share the existing account-scoped list.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { PartyPopper, Users, Calendar, Plus, Archive, ArchiveRestore, Search, MoreVertical, Trash2, Loader2, X, WifiOff } from "lucide-react";
+import { EventAction, EventSurface } from "@/components/dashboard/EventSurface";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useBackGuard } from "@/lib/back-guard";
+import { eventGroups } from "@/lib/event-list";
+import { PartyPopper, Users, Calendar, Plus, MapPin, ArrowRight, Archive, ArchiveRestore, Search, MoreVertical, Trash2, Loader2, X, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useMyEvents, type MyEvent } from "@/hooks/useMyEvents";
 import { useHaptics } from "@/hooks/useHaptics";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { supabase } from "@/integrations/supabase/client";
-import { spring, stagger, staggerItem } from "@/lib/motion";
 import { eventHeroImage, eventTypeMeta } from "@/lib/event-visuals";
 import { cn } from "@/lib/utils";
-import { NativeOverlayPortal } from "@/components/native/NativeOverlayPortal";
 import { ReminderSwitch } from "@/components/native/EventReminders";
 
 type Tab = "active" | "archived";
@@ -41,9 +42,9 @@ export default function EventsScreen() {
       .update({ archived_at: archive ? new Date().toISOString() : null })
       .eq("id", ev.id);
     setBusy(false);
-    if (error) { haptics.warning(); toast.error(t("native.events.actionError", "Das hat nicht geklappt.")); return; }
+    if (error) { haptics.warning(); toast.error(t("native.events.actionError")); return; }
     haptics.success();
-    toast.success(archive ? t("native.events.archived", "Archiviert") : t("native.events.restored", "Wiederhergestellt"));
+    toast.success(archive ? t("native.events.archived") : t("native.events.restored"));
     setActionFor(null);
     await refetch();
   };
@@ -55,346 +56,176 @@ export default function EventsScreen() {
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", ev.id);
     setBusy(false);
-    if (error) { haptics.warning(); toast.error(t("native.events.actionError", "Das hat nicht geklappt.")); return; }
+    if (error) { haptics.warning(); toast.error(t("native.events.actionError")); return; }
     haptics.warning();
-    toast.success(t("native.events.deleted", "Event gelöscht"));
+    toast.success(t("native.events.deleted"));
     setActionFor(null);
     setConfirmDelete(false);
     await refetch();
   };
 
-  const source = tab === "active" ? events : archivedEvents;
-  const filtered = source.filter((e) =>
-    e.name.toLowerCase().includes(query.toLowerCase())
+  const origin = useRef<HTMLButtonElement>(null);
+  function close() {
+    if (busy) return;
+    if (confirmDelete) setConfirmDelete(false);
+    else setActionFor(null);
+  }
+  useBackGuard(() => { close(); return true; }, !!actionFor);
+
+  const { next, matches, upcoming, undated, past } = eventGroups(
+    tab === "active" ? events : archivedEvents, tab === "archived", query, new Date(),
   );
+  const groups = (tab === "active" ? [
+    { label: t("native.events.groupUpcoming"), items: upcoming },
+    { label: t("native.events.groupNoDate"), items: undated },
+    { label: t("native.events.groupPast"), items: past },
+  ] : [{ label: "", items: matches }]).filter(group => group.items.length);
 
-  // Active events read like a calendar: what comes next first, then events
-  // without a date, then what is already over. The archive stays one list.
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const eventTime = (e: MyEvent) => new Date(e.event_date!).getTime();
-  const groups = (tab === "active"
-    ? [
-        { key: "upcoming", label: t("native.events.groupUpcoming"), items: filtered.filter((e) => e.event_date && eventTime(e) >= startOfToday.getTime()).sort((a, b) => eventTime(a) - eventTime(b)) },
-        { key: "undated", label: t("native.events.groupNoDate"), items: filtered.filter((e) => !e.event_date) },
-        { key: "past", label: t("native.events.groupPast"), items: filtered.filter((e) => e.event_date && eventTime(e) < startOfToday.getTime()).sort((a, b) => eventTime(b) - eventTime(a)) },
-      ]
-    : [{ key: "archived", label: "", items: filtered }]
-  ).filter((group) => group.items.length > 0);
+  function open(event: MyEvent) {
+    haptics.light();
+    navigate(`/e/${event.slug}/dashboard`);
+  }
 
-  const switchTab = (next: Tab) => {
-    haptics.select();
-    setTab(next);
+  function tools(event: MyEvent) {
+    return event.is_organizer && <button type="button" aria-label={t("eventStudio.actions", { name: event.name })}
+      onClick={e => { origin.current = e.currentTarget; haptics.light(); setConfirmDelete(false); setActionFor(event); }}
+      className="grid size-12 shrink-0 place-items-center rounded-2xl hover:bg-foreground/10">
+      <MoreVertical size={20} aria-hidden />
+    </button>;
+  }
+
+  function picture(event: MyEvent, featured = false) {
+    return <span className={cn("relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br",
+      eventTypeMeta(event.event_type).color, featured ? "h-28 w-full sm:h-40" : "size-14")}>
+      <span className="text-2xl" aria-hidden>{eventTypeMeta(event.event_type).emoji}</span>
+      <img src={eventHeroImage(event.event_type)} alt="" loading={featured ? "eager" : "lazy"}
+        onError={e => { e.currentTarget.hidden = true; }} className="absolute inset-0 size-full object-cover" />
+    </span>;
+  }
+
+  function date(event: MyEvent) {
+    return event.event_date && <time dateTime={event.event_date} className="inline-flex items-center gap-2">
+      <Calendar size={16} aria-hidden />
+      {new Date(event.event_date.slice(0,10) + "T12:00:00Z").toLocaleDateString(i18n.language, {
+        day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+      })}
+    </time>;
+  }
+
+  const search = (value: string) => {
+    setQuery(value);
+    if (containerRef.current) containerRef.current.scrollTop = 0;
   };
-
-  return (
-    <div className="relative h-full flex flex-col bg-background safe-top">
-      {/* Header */}
-      <div className="px-5 pt-4 pb-2">
-        <h1 className="text-3xl font-display font-bold text-foreground">{t('native.events.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {t('native.events.countSummary', { active: events.length, archived: archivedEvents.length })}
-        </p>
-      </div>
-
-      {/* Search */}
-      <div className="px-5 pb-3">
+  const error = isError && !events.length && !archivedEvents.length;
+  const place = next?.venue_name?.trim() || next?.venue_address?.trim();
+  return <div ref={containerRef} className="event-list native-scroll safe-top h-full bg-background [overflow-wrap:anywhere]">
+    <PullIndicator />
+    <div className="event-list-body mx-auto max-w-5xl space-y-4 pt-4 pb-[calc(var(--tabbar-inset)+160px)]">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight">{t("native.events.title")}</h1>
+        {!isLoading && !error && <span className="text-sm text-muted-foreground tabular-nums">
+          {t("native.events.countSummary", { active: events.length, archived: archivedEvents.length })}
+        </span>}
+      </header>
+      <div className="grid gap-3 md:grid-cols-2">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="search"
-            placeholder={t('native.events.searchPlaceholder')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-11 pl-10 pr-11 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-primary/50 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label={t("native.events.clearSearch")}
-              onClick={() => { haptics.light(); setQuery(""); }}
-              className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-2xl text-muted-foreground active:bg-foreground/10"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2" size={18} aria-hidden />
+          <input type="search" aria-label={t("native.events.searchPlaceholder")} placeholder={t("native.events.searchPlaceholder")}
+            value={query} onChange={e => search(e.target.value)}
+            className="event-field !ps-12 !pe-12 [&::-webkit-search-cancel-button]:hidden" />
+          {query && <button type="button" aria-label={t("native.events.clearSearch")} onClick={() => search("")}
+            className="absolute end-0 top-0 grid size-12 place-items-center"><X size={18} aria-hidden /></button>}
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="px-5 mb-2">
-        <div className="relative flex gap-1 p-1 rounded-2xl bg-foreground/5 border border-border">
-          {(["active", "archived"] as Tab[]).map((tabId) => (
-            <button
-              key={tabId}
-              onClick={() => switchTab(tabId)}
-              className="relative flex-1 h-9 text-sm font-medium z-10 text-foreground/80"
-            >
-              {tab === tabId && (
-                <motion.div
-                  layoutId="events-tab"
-                  className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500"
-                  transition={spring.snappy}
-                />
-              )}
-              <span className="relative">
-                {tabId === "active" ? t('native.events.tabActive') : t('native.events.tabArchived')}
-              </span>
-            </button>
+        <div className="flex gap-2">
+          {(["active", "archived"] as const).map(id => (
+            <button type="button" key={id} aria-pressed={tab === id}
+              onClick={() => { haptics.select(); setTab(id); if (containerRef.current) containerRef.current.scrollTop = 0; }}
+              className="event-filter flex-1">{t(id === "active" ? "native.events.tabActive" : "native.events.tabArchived")}</button>
           ))}
         </div>
       </div>
-
-      {/* List */}
-      <div ref={containerRef} className="flex-1 overflow-y-auto native-scroll pb-tabbar">
-        <PullIndicator />
-        {tab === 'active' && <div className="mx-5 mb-3"><ReminderSwitch /></div>}
-        {isLoading ? (
-          <div className="px-5 space-y-3 mt-2">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-24 rounded-2xl bg-foreground/5 border border-border/50 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : isError && events.length === 0 && archivedEvents.length === 0 ? (
-          // A failed load must not look like "you have no events".
-          <div className="px-5 pt-10 text-center" role="alert">
-            <div className="w-20 h-20 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
-              <WifiOff className="w-10 h-10 text-amber-500" />
+      {isLoading ? <div role="status" className="space-y-4">
+        <span className="sr-only">{t("common.loading")}</span>
+        <div className="h-72 rounded-[28px] bg-muted" /><div className="h-24 rounded-[22px] bg-muted" />
+      </div> : error ? <div role="alert" className="event-card space-y-4 p-5">
+        <WifiOff aria-hidden /><h2 className="text-lg font-semibold">{t("native.events.loadError")}</h2>
+        <p>{t("native.events.loadErrorDesc")}</p>
+        <EventAction onClick={() => void refetch()}>{t("native.events.retry")}</EventAction>
+      </div> : !matches.length ? <div className="event-card grid justify-items-start gap-4 p-5" role="status">
+        {query.trim() ? <>
+          <h2 className="text-lg font-semibold">{t("nativeGuests.noResults")}</h2>
+          <button type="button" className="event-filter" onClick={() => search("")}>{t("native.events.clearSearch")}</button>
+        </> : <>
+          {tab === "active" ? <PartyPopper aria-hidden /> : <Archive aria-hidden />}
+          <h2 className="text-lg font-semibold">{t(tab === "active" ? "native.events.noEventsTitle" : "native.events.noArchivedTitle")}</h2>
+          <p>{t(tab === "active" ? "native.events.noEventsDesc" : "native.events.noArchivedDesc")}</p>
+          {tab === "active" && <EventAction onClick={() => navigate("/create")}><Plus aria-hidden />{t("native.events.createEvent")}</EventAction>}
+        </>}
+      </div> : <>
+        {next && <EventSurface large className="!gap-4"
+          cover={<div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="event-label"><Calendar size={16} aria-hidden />{t("eventStudio.next")}</span>
+              {tools(next)}
             </div>
-            <h2 className="text-lg font-display font-bold text-foreground mb-1">{t('native.events.loadError')}</h2>
-            <p className="text-sm text-muted-foreground mb-6">{t('native.events.loadErrorDesc')}</p>
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={() => { haptics.select(); void refetch(); }}
-              className="px-5 h-11 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-medium"
-            >
-              {t('native.events.retry')}
-            </motion.button>
+            {picture(next,true)}
+          </div>}
+          title={next.name}
+          context={<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {date(next)}
+            {place && <span className="inline-flex min-w-0 items-center gap-2"><MapPin size={16} aria-hidden />{place}</span>}
+          </div>}
+          action={<EventAction onClick={() => open(next)}>{t("eventStudio.open")}<ArrowRight className="rtl:rotate-180" size={19} aria-hidden /></EventAction>}
+        />}
+        {groups.map(group => <section key={group.label} className="space-y-2">
+          {group.label && <h2 className="text-base font-semibold">{group.label} <span className="text-sm text-muted-foreground tabular-nums">{group.items.length}</span></h2>}
+          <div className="grid gap-2 md:grid-cols-2">
+            {group.items.map(event => <div key={event.id} className="event-card flex items-center pe-1">
+              <button type="button" className="flex min-w-0 flex-1 flex-wrap items-center gap-3 rounded-[22px] p-4 text-start" onClick={() => open(event)}>
+                {picture(event)}
+                <span className="min-w-0 flex-[1_1_7rem]">
+                  <strong className="block font-semibold">{event.name}</strong>
+                  {event.honoree_name && <span className="block text-xs text-muted-foreground">{t("native.events.forHonoree", {name:event.honoree_name})}</span>}
+                  <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {date(event)}
+                    {event.confirmed_count != null && <span className="inline-flex items-center gap-1">
+                      <Users size={15} aria-hidden /><span className="sr-only">{t("nativeDashboard.participants")}</span>{event.participant_count}
+                    </span>}
+                    {event.is_organizer && <span className="event-status bg-muted text-foreground">{t("native.events.host")}</span>}
+                  </span>
+                </span>
+              </button>
+              {tools(event)}
+            </div>)}
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="px-5 pt-10 text-center">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/10 flex items-center justify-center mx-auto mb-4">
-              {tab === "active" ? (
-                <PartyPopper className="w-10 h-10 text-primary/60" />
-              ) : (
-                <Archive className="w-10 h-10 text-muted-foreground" />
-              )}
-            </div>
-            <h3 className="text-lg font-display font-semibold text-foreground mb-1">
-              {tab === "active" ? t('native.events.noEventsTitle') : t('native.events.noArchivedTitle')}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              {tab === "active"
-                ? t('native.events.noEventsDesc')
-                : t('native.events.noArchivedDesc')}
-            </p>
-            {tab === "active" && (
-              <motion.button
-                onClick={() => {
-                  haptics.medium();
-                  navigate("/create");
-                }}
-                whileTap={{ scale: 0.96 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-semibold shadow-[0_0_30px_rgba(139,92,246,0.4)]"
-              >
-                <Plus className="w-5 h-5" />
-                {t('native.events.createEvent')}
-              </motion.button>
-            )}
-          </div>
-        ) : (
-          <motion.div
-            className="px-5 space-y-3 pt-2"
-            variants={stagger}
-            initial="initial"
-            animate="animate"
-          >
-            {groups.flatMap((group) => [
-              group.label && groups.length > 1 ? (
-                <motion.h2
-                  key={"group-" + group.key}
-                  variants={staggerItem}
-                  className="pt-2 first:pt-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                >
-                  {group.label} <span className="text-muted-foreground/60 tabular-nums">· {group.items.length}</span>
-                </motion.h2>
-              ) : null,
-              ...group.items.map((event) => (
-              <motion.div
-                key={event.id}
-                variants={staggerItem}
-                whileTap={{ scale: 0.98 }}
-                role="button"
-                tabIndex={0}
-                onClick={() => {
-                  haptics.light();
-                  navigate(`/e/${event.slug}/dashboard`);
-                }}
-                className={cn(
-                  "relative w-full rounded-2xl p-4 text-left bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border cursor-pointer",
-                  "hover:border-primary/30 transition-colors",
-                  // What is over steps back so the next event stands out.
-                  group.key === "past" && "opacity-70"
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  {/* The event type's own picture; its emoji on the type colour shows until (or if never) it loads. */}
-                  <div className={cn("relative w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 bg-gradient-to-br flex items-center justify-center", eventTypeMeta(event.event_type).color)}>
-                    <span className="text-2xl" aria-hidden>{eventTypeMeta(event.event_type).emoji}</span>
-                    <img
-                      src={eventHeroImage(event.event_type)}
-                      alt=""
-                      width={56}
-                      height={56}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => { e.currentTarget.style.display = "none"; }}
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className={cn("text-base font-semibold text-foreground truncate", event.is_organizer && "pr-8")}>
-                      {event.name}
-                    </h3>
-                    {event.honoree_name && (
-                      <p className="text-xs text-muted-foreground truncate">
-                        {t('native.events.forHonoree', { name: event.honoree_name })}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                      {event.event_date && (
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(event.event_date).toLocaleDateString(i18n.language, {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                      )}
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3 h-3" />
-                        {event.participant_count}
-                      </span>
-                      {event.is_organizer && (
-                        <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-primary/20 text-primary font-semibold">
-                          {t("native.events.host")}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {event.is_organizer && (
-                  <button
-                    type="button"
-                    aria-label={t("native.events.manage", "Verwalten")}
-                    onClick={(e) => { e.stopPropagation(); haptics.light(); setConfirmDelete(false); setActionFor(event); }}
-                    className="absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 active:bg-foreground/15"
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
-                )}
-              </motion.div>
-              )),
-            ])}
-          </motion.div>
-        )}
-      </div>
-
-      {/* Manage sheet — archive / restore / delete */}
-      <NativeOverlayPortal>
-      <AnimatePresence>
-        {actionFor && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-[80] flex items-end justify-center"
-            style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(3px)" }}
-            onClick={() => { if (!busy) { setActionFor(null); setConfirmDelete(false); } }}
-          >
-            <motion.div
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={spring.snappy}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-t-3xl border-t border-x border-border bg-card p-5 safe-bottom"
-            >
-              <div className="mb-4 flex items-start gap-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-fuchsia-500/20">
-                  <PartyPopper className="h-5 w-5 text-violet-400 dark:text-violet-200" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold text-foreground">{actionFor.name}</p>
-                  <p className="text-xs text-muted-foreground">{t("native.events.manageSub", "Event verwalten")}</p>
-                </div>
-                <button type="button" onClick={() => { if (!busy) { setActionFor(null); setConfirmDelete(false); } }} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {!confirmDelete ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setArchived(actionFor, !actionFor.archived_at)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-border bg-muted/60 p-3.5 text-left active:bg-muted disabled:opacity-50"
-                  >
-                    {actionFor.archived_at
-                      ? <ArchiveRestore className="h-5 w-5 text-foreground" />
-                      : <Archive className="h-5 w-5 text-foreground" />}
-                    <span className="text-sm font-semibold text-foreground">
-                      {actionFor.archived_at ? t("native.events.restore", "Wiederherstellen") : t("native.events.archive", "Archivieren")}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setConfirmDelete(true)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-left active:bg-red-500/15 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-5 w-5 text-red-500 dark:text-red-400" />
-                    <span className="text-sm font-semibold text-red-600 dark:text-red-400">{t("native.events.delete", "Löschen")}</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    {t("native.events.deleteConfirm", "Event wirklich löschen? Das kann nicht rückgängig gemacht werden.")}
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirmDelete(false)}
-                      className="flex-1 rounded-2xl border border-border bg-muted/60 py-3 text-sm font-semibold text-foreground active:bg-muted disabled:opacity-50"
-                    >
-                      {t("common.cancel", "Abbrechen")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => softDelete(actionFor)}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500 py-3 text-sm font-bold text-white active:bg-red-600 disabled:opacity-50"
-                    >
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                      {t("native.events.delete", "Löschen")}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </NativeOverlayPortal>
+        </section>)}
+      </>}
+      {tab === "active" && !query.trim() && <ReminderSwitch />}
     </div>
-  );
+
+    <Sheet open={!!actionFor} onOpenChange={value => { if (!value) close(); }}>
+      <SheetContent side="bottom" className="event-sheet mx-auto max-w-lg rounded-t-[28px] bg-background px-5"
+        onCloseAutoFocus={e => { if (origin.current?.isConnected) { e.preventDefault(); origin.current.focus({preventScroll:true}); } }}>
+        <SheetTitle className="pe-12 text-start">{actionFor?.name}</SheetTitle>
+        <SheetDescription className="mb-4 text-start">{t(confirmDelete ? "native.events.deleteConfirm" : "native.events.manageSub")}</SheetDescription>
+        {actionFor && <div className="grid gap-2">
+          {confirmDelete ? <>
+            <button type="button" className="event-filter" disabled={busy} onClick={() => setConfirmDelete(false)}>{t("common.cancel")}</button>
+            <button type="button" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-800 text-white"
+              disabled={busy} onClick={() => void softDelete(actionFor)}>
+              {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Trash2 aria-hidden />}{t("native.events.delete")}
+            </button>
+          </> : <>
+            <button type="button" className="event-filter" disabled={busy} onClick={() => void setArchived(actionFor, !actionFor.archived_at)}>
+              {actionFor.archived_at ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+              {t(actionFor.archived_at ? "native.events.restore" : "native.events.archive")}
+            </button>
+            <button type="button" className="flex min-h-12 items-center justify-center gap-2 text-red-800 dark:text-red-300" disabled={busy} onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden />{t("native.events.delete")}
+            </button>
+          </>}
+        </div>}
+      </SheetContent>
+    </Sheet>
+  </div>;
 }

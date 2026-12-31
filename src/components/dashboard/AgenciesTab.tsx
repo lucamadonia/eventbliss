@@ -55,7 +55,6 @@ import {
   getCitiesForCountry,
 } from "@/lib/agencies-data";
 import { cn } from "@/lib/utils";
-import { AgenciesMapView } from "./AgenciesMapView";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -85,6 +84,31 @@ interface Participant {
 interface AgenciesTabProps {
   event?: Event;
   participants?: Participant[];
+}
+
+// Keep Mapbox and its stylesheet off the dashboard's initial import path.
+type MapView = typeof import("./AgenciesMapView").AgenciesMapView;
+
+function DeferredMap({ onList, ...props }: React.ComponentProps<MapView> & { onList: () => void }) {
+  const { t } = useTranslation();
+  const [View, setView] = useState<MapView>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    import("./AgenciesMapView").then(
+      module => { if (active) setView(() => module.AgenciesMapView); },
+      () => { if (active) setFailed(true); },
+    );
+    return () => { active = false; };
+  }, []);
+  if (View) return <View {...props} />;
+  if (failed) return <div role="alert" className="flex flex-wrap items-center gap-4 py-4">
+    {t("eventStudio.unavailable")}
+    <Button variant="outline" onClick={onList}>
+      {t("agencies.viewMode.list")}
+    </Button>
+  </div>;
+  return <div role="status" className="min-h-48 py-4 text-muted-foreground">{t("common.loading")}</div>;
 }
 
 // Mock marketplace services per agency (will be replaced with real API)
@@ -1049,6 +1073,8 @@ ${t('agencies.email.generatedBy', 'Diese Anfrage wurde über EventBliss generier
           <div className="flex border border-border rounded-lg overflow-hidden flex-shrink-0">
             <Button
               variant={viewMode === "list" ? "secondary" : "ghost"}
+              aria-label={t("agencies.viewMode.list")}
+              aria-pressed={viewMode === "list"}
               size="sm"
               className="rounded-none border-0"
               onClick={() => setViewMode("list")}
@@ -1057,6 +1083,8 @@ ${t('agencies.email.generatedBy', 'Diese Anfrage wurde über EventBliss generier
             </Button>
             <Button
               variant={viewMode === "map" ? "secondary" : "ghost"}
+              aria-label={t("agencies.viewMode.map")}
+              aria-pressed={viewMode === "map"}
               size="sm"
               className="rounded-none border-0"
               onClick={() => setViewMode("map")}
@@ -1077,7 +1105,8 @@ ${t('agencies.email.generatedBy', 'Diese Anfrage wurde über EventBliss generier
 
       {/* Map View */}
       {viewMode === "map" && (
-        <AgenciesMapView
+        <DeferredMap
+          onList={() => setViewMode("list")}
           agencies={filteredAgencies}
           selectedCountry={selectedCountry}
           selectedCity={selectedCity !== "all" ? selectedCity : undefined}

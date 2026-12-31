@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Twój EventBliss",
+    "choose": "Wybierz motyw",
+    "hint": "Wypróbuj kolory. Wybór dotyczy tylko tego urządzenia i możesz go zmienić w każdej chwili.",
+    "apply": "Zastosuj motyw"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "Wszyscy goście",
+      "filterStatus": "Filtruj według statusu gościa",
+      "reset": "Wyczyść filtry",
+      "showInvited": "Zobacz zaproszonych",
+      "openSchedule": "Otwórz harmonogram",
+      "reviewExpenses": "Zobacz wydatki",
+      "openForm": "Otwórz formularz",
+      "openMessages": "Zobacz szablony"
+    },
+    "areas": "Wszystkie sekcje",
+    "next": "Następne wydarzenie",
+    "open": "Otwórz wydarzenie",
+    "actions": "Opcje dla {{name}}",
+    "remove": "Usunąć osobę {{name}} z wydarzenia?",
+    "removed": "Usunięto osobę {{name}}.",
+    "irreversible": "Tej czynności nie można cofnąć.",
+    "copyError": "Nie udało się skopiować. Spróbuj ponownie.",
+    "more": "Pokaż więcej",
+    "readOnly": "Tylko odczyt",
+    "guestCount": "Lista gości",
+    "unavailable": "Dane niedostępne",
+    "responses": {
+      "forms": "Odpowiedzi w formularzu",
+      "form": "Odpowiedź w formularzu",
+      "view": "Zobacz odpowiedzi",
+      "reset": "Wyczyść filtry",
+      "loadError": "Nie udało się wczytać odpowiedzi.",
+      "now": "Teraz",
+      "next": "Następnie",
+      "addActivity": "Dodaj punkt programu",
+      "todayItems": "Plan dnia",
+      "noMatch": "Brak punktów programu dla tego filtra."
+    },
+    "expenses": {
+      "balance": "Twoje saldo",
+      "credit": "Otrzymasz {{amount}}",
+      "debit": "Płacisz {{amount}}",
+      "settled": "Rozliczone",
+      "unavailable": "Saldo niedostępne",
+      "transfers": "Otwarte rozliczenia",
+      "entries": "Wpisy",
+      "recurring": "Cykliczne",
+      "undo": "Cofnij",
+      "shake": "Potrząśnij urządzeniem, aby przywrócić.",
+      "history": "Historia płatności",
+      "limit": "Twoje pomysły {{count}} z {{limit}}",
+      "deletePinError": "Nie udało się usunąć pomysłu.",
+      "partial": "Nie udało się wczytać wszystkich danych.",
+      "shareFailure": "Wydatek zapisany. Sprawdź podział przed kontynuowaniem.",
+      "includingPlanned": "Z planowanymi kosztami",
+      "readOnly": "Tylko do odczytu"
+    },
+    "messages": {
+      "copyText": "Kopiuj tekst",
+      "fallback": "Szablony wydarzenia są niedostępne. Wyświetlamy standardowe szablony.",
+      "responses": "Odpowiedzi w formularzu: {{value}}",
+      "visibility": "Sekcje publiczne",
+      "visibilityHint": "Wybierz, co goście z kodem dostępu zobaczą bez logowania.",
+      "saveFailed": "Nie udało się zapisać. Zmiany pozostały w formularzu.",
+      "lockHint": "Wybór od razu potwierdza termin i zamyka formularz.",
+      "lockFailed": "Nie udało się potwierdzić terminu. Wybierz go ponownie.",
+      "noDates": "W formularzu nie ma jeszcze proponowanych terminów.",
+      "localTime": "Czas urządzenia",
+      "teamHint": "Zmiany w zespole i dostępie obowiązują natychmiast.",
+      "teamAccess": "Dostęp do panelu",
+      "permissions": "Uprawnienia",
+      "removeTitle": "Usunąć osobę {{name}}?",
+      "removeHint": "Ta osoba zostanie na stałe usunięta z wydarzenia.",
+      "readOnly": "Tylko organizatorzy mogą zapisać ustawienia wydarzenia.",
+      "visibilityEdit": "Aby wprowadzać zmiany, trzeba się zalogować."
+    }
+  },
   "evening": {
     "questionsFailed": "Utworzono wydarzenie. Nie zapisano pytań. Sprawdź formularz przed udostępnieniem.",
     "feeling": "Co dalej?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "Karnet imprezowy na 24 godziny",
+    "info": "Wszystkie gry i listy bez limitu dla grupy. Od zakupu, bez odnowienia.",
+    "buy": "Kup za {{price}}",
+    "active": "Aktywny do {{date}}",
+    "pending": "Czekamy na potwierdzenie. Nie kupuj ponownie.",
+    "check": "Sprawdź",
+    "error": "Zakup niepotwierdzony. Sprawdź sklep."
+  },
   "agenda": {
+    "remote": "Otrzymuj też powiadomienia push o nowych terminach. To urządzenie zostanie zarejestrowane w EventBliss.",
     "reminders": "Przypomnienia o wszystkich wydarzeniach",
     "info": "Na tym urządzeniu o 9 w dniu wydarzenia oraz na początku każdego punktu programu. Przy wcześniejszym starcie obowiązuje pierwszy punkt. Liczy się czas lokalny wydarzenia.",
     "today": "Twoje wydarzenie jest dzisiaj!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Dodaj do ulubionych",
     "categories": {
       "jga_games": "Gry na Wieczór Kawalerski",
       "family_games": "Gry Rodzinne",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Elegancki i stylowy"
   },
   "common": {
+    "menu": "Menu",
     "retry": "Spróbuj ponownie",
     "clear": "Wyczyść",
     "save": "Zapisz",
@@ -2833,6 +2925,7 @@
     "success": "Dołączono pomyślnie!"
   },
   "auth": {
+    "showPassword": "Pokaż hasło",
     "login": "Zaloguj się",
     "register": "Zarejestruj się",
     "logout": "Wyloguj się",
@@ -8559,7 +8652,7 @@
       "subtitle": "Gry Imprezowe",
       "title": "Gotowi na zabawę?",
       "unlockPremium": "Odblokuj Premium",
-      "unlockPremiumSub": "Graj we wszystkie 17 gier bez limitów",
+      "unlockPremiumSub": "Graj we wszystkie {{total}} gier bez limitów",
       "isUp": "twoja kolej! 🎯",
       "categories": {
         "alle": "Wszystkie",
@@ -8899,60 +8992,55 @@
       "joinButton": "Dołącz"
     },
     "onboarding": {
-      "slide1Title": "Od pierwszego pomysłu do ostatniej rundy",
-      "slide1Subtitle": "EventBliss łączy planowanie, gości i imprezę w jednej aplikacji — zamieniając organizację w prawdziwą ekscytację.",
-      "slide2Title": "Koniec z niekończącymi się czatami grupowymi",
-      "slide2Subtitle": "Bezpośrednie wiadomości, ankiety i potwierdzenia są w jednym miejscu. Od razu widzisz, co pasuje wszystkim.",
-      "slide3Title": "Właściwi profesjonaliści w zasięgu ręki",
-      "slide3Subtitle": "Odkrywaj lokale, catering i atrakcje w pobliżu, a wszystkie zapytania trzymaj w jednym miejscu.",
-      "slide4Title": "Każda kwota. Każdy udział. Rozliczony.",
-      "slide4Subtitle": "EventBliss przejrzyście dzieli koszty, pokazuje zaległe kwoty i oszczędza Ci ścigania płatności.",
       "skip": "Pomiń",
       "next": "Dalej",
-      "getStarted": "Utwórz moje pierwsze wydarzenie",
-      "slide5Title": "23 gry. Jedna wspólna imprezowa noc.",
-      "slide5Subtitle": "Ułóżcie listę gier, zbierajcie punkty we wszystkich rozgrywkach i zmieńcie każdy telefon w kontroler.",
-      "slide6Title": "Wasz telewizor staje się sceną teleturnieju",
-      "slide6Subtitle": "Trasa, wyniki i najważniejsze chwile pojawiają się na żywo na ekranie, gdy wszyscy grają na telefonach.",
-      "slide7Title": "Nie tylko zaplanowane. Przeżyte razem.",
-      "slide7Subtitle": "Od pierwszego głosowania po ceremonię zwycięzców wszystko pozostaje połączone. To właśnie wyróżnia EventBliss.",
-      "skipToStart": "Utwórz wydarzenie teraz",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "Zaplanowane",
-          "title": "Wieczor panienski w Lizbonie",
-          "dateValue": "12–14 wrz.",
-          "location": "Lizbona",
-          "locationLabel": "Miejsce"
-        },
-        "survey": {
-          "heading": "Ankieta",
-          "question": "Jestes w ten weekend?",
-          "optionYes": "Tak! 🎉",
-          "optionMaybe": "Moze",
-          "optionNo": "Nie",
-          "respondedCount": "{{count}} z {{total}} odpowiedzialo"
-        },
-        "marketplace": {
-          "catPhoto": "Fotografia",
-          "catVenue": "Lokal",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Lacznie",
-          "perPersonLabel": "Na osobe",
-          "settledLabel": "Wszystkie salda wyrownane",
-          "catTransport": "Transport",
-          "catFood": "Jedzenie",
-          "catFun": "Atrakcje",
-          "catDrinks": "Napoje"
-        },
-        "partyMode": {
-          "scoreLabel": "pkt"
-        },
-        "podium": {
-          "heading": "Klasyfikacja koncowa"
-        }
+      "demo": "Demo",
+      "tasks": "Zadania",
+      "task": "Zarezerwuj taras na dachu",
+      "share": "na osobę",
+      "browse": "Zobacz oferty",
+      "phones": "Własne telefony · 1 kod QR",
+      "shared": "Jedno urządzenie dla wszystkich",
+      "names": "Imiona w podsumowaniu",
+      "plan": {
+        "label": "Planowanie",
+        "title": "Urodziny na dachu",
+        "body": "Ustal datę, rozdziel zadania i odhacz tutaj pierwsze z nich. Teraz czas na tort!"
+      },
+      "invite": {
+        "label": "Zaproszenie",
+        "title": "Morze czy góry?",
+        "body": "Wyślij link, aby goście mogli potwierdzić obecność i zagłosować. Na imprezie odgadnijcie wybór większości."
+      },
+      "location": {
+        "label": "Oferty",
+        "title": "Gdzie świętujemy?",
+        "body": "Ogród na wesele czy kucharz na kolację? Przejrzyj oferty i skontaktuj się z usługodawcą."
+      },
+      "schedule": {
+        "label": "Harmonogram",
+        "title": "12 minut do kolacji",
+        "body": "Wstaw grę w wolne okienko. W dniu imprezy możesz otrzymać przypomnienie o każdym punkcie programu."
+      },
+      "costs": {
+        "label": "Wydatki",
+        "title": "Kto płaci za pizzę?",
+        "body": "Wpisz, kto zapłacił, a zobaczysz, kto komu i ile jest winien. Spróbuj dodać jeszcze jedną osobę."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "W co dziś gramy?",
+        "body": "Jest was osiem osób i macie 30 minut? Wybierzcie nastrój, a EventBliss zaproponuje gry. Przetasujcie listę!"
+      },
+      "tv": {
+        "label": "Impreza na żywo",
+        "title": "Telefon jako kontroler",
+        "body": "Podawajcie sobie jedno urządzenie lub użyjcie swoich telefonów. Wystarczy jeden kod QR, bez konta. Telewizor jest opcjonalny."
+      },
+      "finale": {
+        "label": "Finał",
+        "title": "Jeden wieczór, jeden ranking",
+        "body": "Grajcie w kolejne gry i sprawdźcie sumę punktów. Wybierz, czy pokazać imiona w udostępnianym podsumowaniu."
       }
     },
     "splash": {

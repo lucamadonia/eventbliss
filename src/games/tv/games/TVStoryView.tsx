@@ -9,7 +9,8 @@ import TVPlayerAvatar from '../cinema/TVPlayerAvatar';
 import TVBurst from '../cinema/TVBurst';
 import { lu } from '../components/tv-lobby-scale';
 import { tvType } from '../tv-tokens';
-import { TS, TVTopBar, Wash, emojiOnly, hexOr } from './turn-stage/kit';
+import { TS, TVTopBar, Wash } from "./turn-stage/kit";
+import { emojiOnly, hexOr } from "./turn-stage/kit-utils";
 
 interface ViewState {
   partyNight?: PartyNightState;

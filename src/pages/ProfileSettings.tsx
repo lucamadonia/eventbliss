@@ -5,11 +5,11 @@ import { useTheme } from "next-themes";
 import { 
   ChevronLeft, Mail, Lock, AlertTriangle, Trash2, Loader2, 
   Crown, FileText, ExternalLink, Download, Calendar, CreditCard, Sparkles,
-  Palette, Moon, Sun
+  Palette
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { MfaEnrollment } from "@/components/auth/MfaEnrollment";
 import { usePremium } from "@/hooks/usePremium";
 import { useAICredits } from "@/hooks/useAICredits";
@@ -20,7 +20,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { DesignPicker } from "@/components/DesignPicker";
+import { currentDesign } from "@/lib/app-designs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,17 +50,12 @@ interface Invoice {
 export default function ProfileSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const [designOpen, setDesignOpen] = useState(false);
   const { user, isLoading: authLoading, signOut } = useAuthContext();
   const { isPremium, planType, subscriptionEnd, cancelAtPeriodEnd, loading: premiumLoading } = usePremium();
   const { used: creditsUsed, remaining: creditsRemaining, limit: creditsLimit, resetDate: creditsResetDate, loading: creditsLoading } = useAICredits();
 
-  const themeOptions = [
-    { value: "dark", icon: Moon, labelKey: "theme.dark", descKey: "theme.darkDesc" },
-    { value: "light", icon: Sun, labelKey: "theme.light", descKey: "theme.lightDesc" },
-    { value: "rose", icon: Sparkles, labelKey: "theme.rose", descKey: "theme.roseDesc" },
-  ];
-  
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -250,7 +246,7 @@ export default function ProfileSettings() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" aria-label={t("common.back")} onClick={() => navigate(-1)}>
             <ChevronLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-xl font-semibold ml-2">{t("profile.settings")}</h1>
@@ -273,8 +269,9 @@ export default function ProfileSettings() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <Label>{t("auth.email")}</Label>
+                <Label htmlFor="account-email">{t("auth.email")}</Label>
                 <Input
+                  id="account-email"
                   type="email"
                   value={user?.email || ""}
                   disabled
@@ -427,30 +424,12 @@ export default function ProfileSettings() {
               <CardDescription>{t("theme.description", "Choose your preferred theme")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <RadioGroup
-                value={theme}
-                onValueChange={(value) => setTheme(value)}
-                className="grid gap-3"
-              >
-                {themeOptions.map((opt) => {
-                  const Icon = opt.icon;
-                  return (
-                    <div key={opt.value} className="flex items-center space-x-3">
-                      <RadioGroupItem value={opt.value} id={`theme-${opt.value}`} />
-                      <Label 
-                        htmlFor={`theme-${opt.value}`} 
-                        className="flex items-center gap-3 cursor-pointer flex-1"
-                      >
-                        <Icon className="h-4 w-4 text-muted-foreground" />
-                        <div className="flex flex-col">
-                          <span className="font-medium">{t(opt.labelKey, opt.value)}</span>
-                          <span className="text-xs text-muted-foreground">{t(opt.descKey, "")}</span>
-                        </div>
-                      </Label>
-                    </div>
-                  );
-                })}
-              </RadioGroup>
+              <button type="button" className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-start text-sm"
+                aria-haspopup="dialog" aria-expanded={designOpen} onClick={() => setDesignOpen(true)}>
+                <span>{t(currentDesign(theme).label)}</span>
+                <span className="font-semibold underline underline-offset-4">{t("appDesign.choose")}</span>
+              </button>
+              <DesignPicker open={designOpen} onOpenChange={setDesignOpen} />
             </CardContent>
           </Card>
         </motion.div>

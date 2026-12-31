@@ -1,8 +1,10 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { KnowledgeStage } from './KnowledgeStage';
 import { GameStage } from '../ui/GameStage';
 import { sharedRoundPoints } from './rules';
 import { sharedQuizSnapshotFor, sharedQuizTVQuestion } from './private-state';
-import { useOnlineAuthority, usePrivateSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, usePrivateSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { removeFromSharedQuiz } from './roster-change';
 import { RoleBadge, PlayerScreen, HandoffScreen } from './LocalScreens';
@@ -17,7 +19,8 @@ import { planPhaseStart } from '../party/phase-gate';
 import { serverClock } from '../party/scene-clock';
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight, Users, MessageCircle, Lightbulb, HelpCircle, Link, Crown,
@@ -26,12 +29,13 @@ import { useGameEnd } from '../social/useGameEnd';
 import { personalResult } from '../social/result';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { getPlayerColor, getPlayerInitial } from '../ui/PlayerAvatars';
+import { getPlayerColor, getPlayerInitial } from "../ui/player-colors";
 import { getSHARED_QUIZ_QUESTIONS, type SharedQuizQuestion } from './sharedquiz-content';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 
 /* ------------------------------------------------------------------ */
@@ -137,7 +141,8 @@ export default function SharedQuizGame({ online }: { online?: OnlineGameProps } 
     handover, active: !!online && phase === 'playerC', mode, round, players, roleIndices,
     answered: teamAnswers.length, localSeats, ownSeat: online?.myPlayerId,
   });
-  useEffect(() => { if (phase === 'setup' || phase === 'gameOver') handover.cancel(); }, [phase, handover.cancel]);
+  const clearHandover = useEventCallback(() => { if (phase === 'setup' || phase === 'gameOver') handover.cancel(); });
+  useEffect(() => clearHandover(), [phase, handover.cancel, clearHandover]);
 
   // Gemeinsamer Phasenstart (Design §9): online plant der Host jeden Wechsel mit
   // Vorlauf; Handys (Schnappschuss) und TV (Bridge) wechseln zur selben Serverzeit.
@@ -201,7 +206,7 @@ export default function SharedQuizGame({ online }: { online?: OnlineGameProps } 
 
   const route = useOnlineAuthority(online, 'sharedquiz', `${phase}:${round}:${teamAnswers.length}`, {
     startGame: { allow: (sender, args) => phase === "setup" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => startGame() },
-    handleAnswer: { answer: true, allow: (sender, args) => phase === "playerC" && sender === players[roleIndices[mode === 'trio' ? 2 : teamAnswers.length]]?.id && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 4, run: (...args) => handleAnswer(args[0]) },
+    handleAnswer: { answer: true, allow: (sender, args) => phase === "playerC" && sender === players[roleIndices[mode === 'trio' ? 2 : teamAnswers.length]]?.id && typeof args[0] === "number" && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 4, run: (value: Parameters<typeof handleAnswer>[0]) => handleAnswer(value) },
     playAgain: { allow: (sender, args) => phase === "gameOver" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => playAgain() },
     nextRound: { allow: (sender, args) => phase === "reveal" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => nextRound() },
     advancePhase: { allow: (sender, args) => sender === players[roleIndices[phase === "playerB" || phase === "handoffAB" ? 1 : phase === "handoffBC" ? 2 : 0]]?.id && ["roundIntro", "playerA", "handoffAB", "playerB", "handoffBC"].includes(phase), run: (...args) => advancePhase() },
@@ -288,7 +293,7 @@ export default function SharedQuizGame({ online }: { online?: OnlineGameProps } 
       recordEnd('geteilt-gequizzt', result.score, result.won);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online?.myPlayerId, phase, players, recordEnd]);
 
   /* ---- Sorted players for results ---- */
   const sorted = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);

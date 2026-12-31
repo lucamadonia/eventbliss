@@ -87,8 +87,8 @@ export default function JoinEventFlow() {
           animate={{ opacity: 1, y: 0 }}
           transition={spring.soft}
         >
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-violet-500/30 to-fuchsia-500/20 flex items-center justify-center mb-4">
-            <Users className="w-12 h-12 text-violet-500 dark:text-violet-300" />
+          <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+            <Users className="w-12 h-12 text-primary" />
           </div>
           <h2 className="text-xl font-display font-bold text-foreground text-center">
             {t('native.join.title')}
@@ -116,7 +116,7 @@ export default function JoinEventFlow() {
               onKeyDown={(e) => e.key === "Enter" && handleLookup()}
               placeholder={t('native.join.placeholder')}
               maxLength={20}
-              className="w-full h-16 px-5 rounded-2xl bg-foreground/5 border-2 border-border text-foreground text-center text-2xl font-display font-bold tracking-[0.3em] placeholder:text-muted-foreground/60 placeholder:tracking-widest placeholder:text-lg focus:outline-none focus:border-primary/60 transition-colors uppercase"
+              className="w-full h-16 px-5 rounded-2xl bg-foreground/5 border-2 border-input text-foreground text-center text-2xl font-display font-bold tracking-[0.3em] placeholder:text-muted-foreground placeholder:tracking-widest placeholder:text-lg focus:outline-none focus:border-primary transition-colors uppercase"
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
@@ -125,7 +125,7 @@ export default function JoinEventFlow() {
 
           {error && (
             <motion.p
-              className="text-sm text-red-400 text-center mt-2"
+              className="text-sm text-destructive text-center mt-2"
               initial={{ opacity: 0, y: -5 }}
               animate={{ opacity: 1, y: 0 }}
             >
@@ -142,8 +142,8 @@ export default function JoinEventFlow() {
               className={cn(
                 "w-full h-14 rounded-2xl font-display font-bold text-lg flex items-center justify-center gap-2 mt-4 transition-all",
                 code.trim()
-                  ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-[0_8px_30px_-6px_rgba(139,92,246,0.5)]"
-                  : "bg-foreground/[0.08] text-muted-foreground/60 cursor-not-allowed"
+                  ? "gradient-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground cursor-not-allowed"
               )}
             >
               {isLoading ? (
@@ -200,7 +200,7 @@ export default function JoinEventFlow() {
                 onClick={handleJoin}
                 whileTap={{ scale: 0.96 }}
                 transition={spring.snappy}
-                className="w-full h-14 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-display font-bold text-lg flex items-center justify-center gap-2 shadow-[0_8px_30px_-6px_rgba(16,185,129,0.5)]"
+                className="w-full h-14 rounded-2xl bg-success text-success-foreground font-display font-bold text-lg flex items-center justify-center gap-2"
               >
                 <PartyPopper className="w-5 h-5" />
                 {t('native.join.joinButton')}

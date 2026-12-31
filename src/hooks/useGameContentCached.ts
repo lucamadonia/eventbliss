@@ -72,7 +72,7 @@ export function useGameContentCached<T = Record<string, unknown>>(
       if (cached && cached.length > 0) return cached;
 
       // 2. Fetch from Supabase
-      const { data, error } = await (supabase.from as any)("game_content")
+      const { data, error } = await supabase.from("game_content")
         .select("content, difficulty, category")
         .eq("game_id", gameId)
         .eq("content_type", contentType)
@@ -84,8 +84,8 @@ export function useGameContentCached<T = Record<string, unknown>>(
       }
 
       // Extract content — the content field is JSONB with lang keys
-      const items: T[] = data.map((row: any) => {
-        const content = row.content;
+      const items: T[] = data.map((row) => {
+        const content = row.content as Record<string, Record<string, unknown>>;
         // Content can be: { de: {...}, en: {...} } or flat { term: "...", ... }
         const localized = content[lang] || content.de || content;
         return {
@@ -93,7 +93,7 @@ export function useGameContentCached<T = Record<string, unknown>>(
           difficulty: row.difficulty || localized.difficulty,
           category: row.category || localized.category,
         } as T;
-      }).filter((item: any) => {
+      }).filter((item) => {
         // Filter out empty/invalid items
         if (!item) return false;
         const keys = Object.keys(item);
@@ -131,7 +131,7 @@ export function usePrefetchGameContent() {
         const cached = readLocalCache(cacheKey, lang);
         if (cached && cached.length > 0) return cached;
 
-        const { data } = await (supabase.from as any)("game_content")
+        const { data } = await supabase.from("game_content")
           .select("content, difficulty, category")
           .eq("game_id", gameId)
           .eq("content_type", contentType)
@@ -139,8 +139,8 @@ export function usePrefetchGameContent() {
 
         if (!data || data.length === 0) return [];
 
-        const items = data.map((row: any) => {
-          const content = row.content;
+        const items = data.map((row) => {
+          const content = row.content as Record<string, Record<string, unknown>>;
           const localized = content[lang] || content.de || content;
           return { ...localized, difficulty: row.difficulty, category: row.category };
         });

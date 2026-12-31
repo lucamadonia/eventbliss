@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { BottleObject } from './BottleObject';
 import { BottleContentSelection } from './ContentSelection';
 import { createBottleDeck, filterBottleCards, type ContentSelection } from './deck';
@@ -5,7 +6,8 @@ import { GameStage } from '../ui/GameStage';
 import './design.css';
 import { toggleSelectedCategory } from './category-selection';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
-import { useOnlineActions, useOnlineSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlineSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -23,7 +25,8 @@ import { useSeatHandover } from '../multiplayer/useGuestHandover';
 import { bottleActiveSeat, dropBottlePlayers } from './guest-turns';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { getBOTTLE_CARDS, getCATEGORY_META, localizeBottleCard, type BottleCard, type BottleCategory } from './bottlespin-content';
-import { useConfirmExit, ConfirmExitDialog } from "@/games/ui/useConfirmExit";
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { neonStyles, playStopSound } from './bottle-styles';
@@ -72,14 +75,15 @@ function BottleSpinGameContent({ online }: { online?: OnlineGameProps } = {}) {
   const [selectedCategories, setSelectedCategories] = useState<BottleCategory[]>(['spass', 'party', 'eisbrecher']);
   const [contentSelection, setContentSelection] = useState<ContentSelection>('mixed');
   const [contentReady, setContentReady] = useState(false);
-  useEffect(() => {
+  const loadCards = useEventCallback(() => {
     if (phase !== 'setup' || (online && !online.isHost)) return;
     const available = new Set(getBOTTLE_CARDS().map(card => card.category));
     setSelectedCategories(previous => {
       const retained = previous.filter(category => available.has(category));
       return retained.length === previous.length ? previous : retained.length ? retained : ['eisbrecher'];
     });
-  }, [i18n.language, phase, online?.isHost]);
+  });
+  useEffect(() => loadCards(), [i18n.language, phase, online?.isHost, loadCards]);
   const [rotation, setRotation] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(-1);
@@ -112,7 +116,7 @@ function BottleSpinGameContent({ online }: { online?: OnlineGameProps } = {}) {
   const matchCards = useRef<BottleCard[]>([]);
   const deck = useRef(createBottleDeck([]));
 
-  const handleTimerExpire = useCallback(() => { if ((!online || online.isHost) && phase === 'card') startVote(); }, [phase, online?.isHost]);
+  const handleTimerExpire = useEventCallback(() => { if ((!online || online.isHost) && phase === 'card') startVote(); });
   const timer = useGameTimer(timerSec, handleTimerExpire, online?.isConnected !== false && !handover.isPaused);
 
   const handleStart = (
@@ -214,7 +218,7 @@ function BottleSpinGameContent({ online }: { online?: OnlineGameProps } = {}) {
       recordEnd('flaschendrehen', me?.score ?? 0, mode !== 'nur-flasche' && !!me && me.score === Math.max(...players.map(p => p.score)));
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [mode, online, phase, players, recordEnd]);
 
   // Rematch retains the selected content, resets scores, and starts a fresh shuffled deck.
   const playAgain = () => {

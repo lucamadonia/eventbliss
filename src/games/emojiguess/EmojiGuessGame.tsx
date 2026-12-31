@@ -1,7 +1,9 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage } from '../ui/GameStage';
 import './design.css';
 import { emojiPointsForTurn, emojiTeamSizes, matchesEmojiAnswer, awardEmojiPoints, publicEmojiPuzzle, nextEmojiTurn, emojiRoundBudget } from './game-rules';
-import { useOnlineAuthority, useOnlineSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, useOnlineSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +14,8 @@ import { GameSetup, type SettingsConfig } from '../ui/GameSetup';
 import { getTranslatedModes } from '../ui/getTranslatedModes';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { PLAYER_COLORS, GAME_MODES, shuffle } from './emoji-setup';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
@@ -148,7 +151,7 @@ function EmojiGuessGameContent({ online }: { online?: OnlineGameProps } = {}) {
   const route = useOnlineAuthority(online, 'emojiguess', `${phase}:${currentRound}:${currentPlayerIdx}:${attempt}`, {
     ready: { allow: sender => phase === 'ready' && sender === players[currentPlayerIdx]?.id, run: () => ready() },
     toggleAnswer: { allow: sender => phase === 'playing' && sender === players[currentPlayerIdx]?.id, run: () => toggleAnswer() },
-    handleCorrectGuess: { allow: (sender, args) => phase === "playing" && typeof args[0] === "string" && args[0].length <= 120 && sender === players[currentPlayerIdx]?.id, run: (...args) => handleCorrectGuess(args[0]), answer: true },
+    handleCorrectGuess: { allow: (sender, args) => phase === "playing" && typeof args[0] === "string" && args[0].length <= 120 && sender === players[currentPlayerIdx]?.id, run: (value: Parameters<typeof handleCorrectGuess>[0]) => handleCorrectGuess(value), answer: true },
     handleSkip: { allow: (sender, args) => phase === "playing" && sender === players[currentPlayerIdx]?.id, run: (...args) => handleSkip() },
     advanceRound: { allow: (sender, args) => phase === "reveal" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => advanceRound() },
     playAgain: { allow: (sender, args) => phase === "gameOver" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => playAgain() },
@@ -177,11 +180,12 @@ function EmojiGuessGameContent({ online }: { online?: OnlineGameProps } = {}) {
   }
 
   // Derive hints and points from the authoritative pausable clock.
-  useEffect(() => {
+  const updateRoundClock = useEventCallback(() => {
     if (phase !== 'playing' || (online && (!online.isHost || online.isConnected === false))) return;
     setPointsAvailable(Math.max(10, Math.round(timer.timeLeft / timerDuration * 100)));
     setShowHint(timerDuration - timer.timeLeft >= Math.ceil(timerDuration / 2));
-  }, [phase, timer.timeLeft, timerDuration, online?.isHost, online?.isConnected]);
+  });
+  useEffect(() => updateRoundClock(), [phase, timer.timeLeft, timerDuration, online?.isHost, online?.isConnected, updateRoundClock]);
 
   function stopTimers() {
     if (hintTimerRef.current) { clearTimeout(hintTimerRef.current); hintTimerRef.current = null; }
@@ -234,7 +238,7 @@ function EmojiGuessGameContent({ online }: { online?: OnlineGameProps } = {}) {
       recordEnd('emoji-raten', me?.score ?? 0, !!me && me.score === Math.max(...players.map(p => p.score)));
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, players, recordEnd]);
 
   function resetGame() {
     stopTimers();

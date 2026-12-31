@@ -34,16 +34,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { getBaseUrl } from "@/lib/platform";
 import { savePendingClaim } from "@/lib/guest-claim";
 import { useHaptics } from "@/hooks/useHaptics";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { spring, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { MobileHeader } from "@/components/native/MobileHeader";
-import {
-  EventQuestionsStep,
-  defaultQuestionsOptions,
-  questionsOptionsToSettings,
-  type QuestionsOptions,
-} from "@/components/survey/EventQuestionsStep";
+import { EventQuestionsStep, type QuestionsOptions } from "@/components/survey/EventQuestionsStep";
+import { defaultQuestionsOptions, questionsOptionsToSettings } from "@/components/survey/event-question-options";
 import { AIFormSheet } from "@/components/formstudio/sheets/AIFormSheet";
 import { usePremium } from "@/hooks/usePremium";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
@@ -59,17 +55,17 @@ import {
 } from "@/lib/survey-config";
 
 const EVENT_TYPES = [
-  { value: "bachelor", labelKey: "native.create.stepType.bachelor", emoji: "🎉", gradient: "from-violet-500 to-fuchsia-500" },
-  { value: "bachelorette", labelKey: "native.create.stepType.bachelorette", emoji: "💅", gradient: "from-pink-500 to-rose-500" },
-  { value: "birthday", labelKey: "native.create.stepType.birthday", emoji: "🎂", gradient: "from-amber-500 to-orange-500" },
-  { value: "trip", labelKey: "native.create.stepType.trip", emoji: "✈️", gradient: "from-cyan-500 to-teal-500" },
-  { value: "other", labelKey: "native.create.stepType.other", emoji: "🎊", gradient: "from-emerald-500 to-green-500" },
-  { value: "wedding", labelKey: "native.create.stepType.wedding", emoji: "💍", gradient: "from-rose-500 to-pink-500" },
-  { value: "corporate", labelKey: "native.create.stepType.corporate", emoji: "🏢", gradient: "from-slate-500 to-blue-500" },
-  { value: "family", labelKey: "native.create.stepType.family", emoji: "🎈", gradient: "from-amber-500 to-yellow-500" },
-  { value: "anniversary", labelKey: "native.create.stepType.anniversary", emoji: "🥂", gradient: "from-purple-500 to-indigo-500" },
-  { value: "babyshower", labelKey: "native.create.stepType.babyshower", emoji: "🍼", gradient: "from-sky-400 to-cyan-400" },
-  { value: "graduation", labelKey: "native.create.stepType.graduation", emoji: "🎓", gradient: "from-emerald-500 to-teal-500" },
+  { value: "bachelor", labelKey: "native.create.stepType.bachelor", emoji: "🎉" },
+  { value: "bachelorette", labelKey: "native.create.stepType.bachelorette", emoji: "💅" },
+  { value: "birthday", labelKey: "native.create.stepType.birthday", emoji: "🎂" },
+  { value: "trip", labelKey: "native.create.stepType.trip", emoji: "✈️" },
+  { value: "other", labelKey: "native.create.stepType.other", emoji: "🎊" },
+  { value: "wedding", labelKey: "native.create.stepType.wedding", emoji: "💍" },
+  { value: "corporate", labelKey: "native.create.stepType.corporate", emoji: "🏢" },
+  { value: "family", labelKey: "native.create.stepType.family", emoji: "🎈" },
+  { value: "anniversary", labelKey: "native.create.stepType.anniversary", emoji: "🥂" },
+  { value: "babyshower", labelKey: "native.create.stepType.babyshower", emoji: "🍼" },
+  { value: "graduation", labelKey: "native.create.stepType.graduation", emoji: "🎓" },
 ];
 
 interface FormData {
@@ -348,7 +344,7 @@ export default function CreateEventFlow() {
               />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground/60 mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             {t('native.create.stepOf', { step, total: totalSteps })}
           </p>
         </div>
@@ -399,28 +395,20 @@ export default function CreateEventFlow() {
                   whileTap={{ scale: 0.985 }}
                   transition={spring.snappy}
                   onClick={() => { haptics.medium(); setShowAiSheet(true); }}
-                  className="relative flex w-full items-center gap-3.5 overflow-hidden rounded-2xl p-4 text-left"
+                  className="relative flex w-full items-center gap-3.5 overflow-hidden rounded-2xl p-4 text-start gradient-primary text-primary-foreground"
                 >
-                  <span className="absolute inset-0 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-                  <span className="absolute inset-0 bg-[radial-gradient(120%_100%_at_0%_0%,rgba(255,255,255,0.28),transparent_55%)]" />
-                  <motion.span
-                    aria-hidden
-                    animate={{ x: ["-120%", "220%"] }}
-                    transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut", repeatDelay: 1.4 }}
-                    className="pointer-events-none absolute inset-y-0 w-1/3 skew-x-[-18deg] bg-white/20 blur-md"
-                  />
-                  <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/20 text-white backdrop-blur-sm">
+                  <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-foreground/10">
                     <Sparkles className="h-5 w-5" />
                   </span>
                   <span className="relative min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold text-white drop-shadow-sm">
+                    <span className="block text-[15px] font-bold">
                       {t("formStudio.aiEntry", "Mit KI erstellen")}
                     </span>
-                    <span className="block truncate text-xs font-medium text-white/85">
+                    <span className="block text-xs font-medium">
                       {t("formStudio.aiEntrySub", "Beschreibe dein Event — die KI baut das Formular")}
                     </span>
                   </span>
-                  <ChevronRight className="relative h-5 w-5 shrink-0 text-white/90" />
+                  <ChevronRight className="relative h-5 w-5 shrink-0" />
                 </motion.button>
                 )}
 
@@ -500,8 +488,8 @@ export default function CreateEventFlow() {
             className={cn(
               "w-full h-14 rounded-2xl font-display font-bold text-lg flex items-center justify-center gap-2 transition-all",
               canProceed()
-                ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-[0_8px_30px_-6px_rgba(139,92,246,0.5)]"
-                : "bg-foreground/[0.08] text-muted-foreground/60 cursor-not-allowed"
+                ? "gradient-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground cursor-not-allowed"
             )}
           >
             {isSubmitting ? (
@@ -555,30 +543,31 @@ function StepType({ selected, onSelect }: { selected: string; onSelect: (v: stri
           return (
             <motion.button
               key={type.value}
+              aria-pressed={active}
               onClick={() => onSelect(type.value)}
               whileTap={{ scale: 0.97 }}
               className={cn(
                 "w-full flex items-center gap-4 p-4 rounded-2xl border text-left transition-all",
                 active
-                  ? `bg-gradient-to-r ${type.gradient} border-transparent shadow-lg`
+                  ? "bg-primary border-primary"
                   : "bg-foreground/5 border-border hover:border-border"
               )}
             >
               <span className="text-3xl">{type.emoji}</span>
               <span className={cn(
                 "text-base font-semibold",
-                active ? "text-white" : "text-foreground/80"
+                active ? "text-primary-foreground" : "text-foreground/80"
               )}>
                 {t(type.labelKey)}
               </span>
               {active && (
                 <motion.div
-                  className="ml-auto w-6 h-6 rounded-full bg-white/30 flex items-center justify-center"
+                  className="ms-auto w-6 h-6 rounded-full bg-primary-foreground flex items-center justify-center"
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={spring.bouncy}
                 >
-                  <Check className="w-4 h-4 text-white" />
+                  <Check className="w-4 h-4 text-primary" />
                 </motion.div>
               )}
             </motion.button>
@@ -611,7 +600,7 @@ function StepDetails({
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
             placeholder={t(`createEvent.step2.placeholders.${form.event_type || 'other'}.eventName`)}
-            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-base focus:outline-none focus:border-primary/50"
+            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-input text-foreground placeholder:text-muted-foreground text-base focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -621,7 +610,7 @@ function StepDetails({
             value={form.honoree_name}
             onChange={(e) => update("honoree_name", e.target.value)}
             placeholder={t(`createEvent.step2.placeholders.${form.event_type || 'other'}.honoreeName`)}
-            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-base focus:outline-none focus:border-primary/50"
+            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-input text-foreground placeholder:text-muted-foreground text-base focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -637,7 +626,7 @@ function StepDetails({
             type="date"
             value={form.event_date}
             onChange={(e) => update("event_date", e.target.value)}
-            className="native-event-date appearance-none block w-full min-w-0 h-12 px-4 py-0 rounded-2xl bg-foreground/5 border border-border text-foreground text-base leading-normal text-left focus:outline-none focus:border-primary/50 [color-scheme:light] dark:[color-scheme:dark]"
+            className="native-event-date appearance-none block w-full min-w-0 h-12 px-4 py-0 rounded-2xl bg-foreground/5 border border-border text-foreground text-base leading-normal text-left focus:outline-none focus:border-primary [color-scheme:light] dark:[color-scheme:dark]"
           />
         </div>
 
@@ -647,7 +636,7 @@ function StepDetails({
             value={form.organizer_name}
             onChange={(e) => update("organizer_name", e.target.value)}
             placeholder={t('native.create.stepDetails.yourNamePlaceholder')}
-            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-base focus:outline-none focus:border-primary/50"
+            className="w-full h-12 px-4 rounded-2xl bg-foreground/5 border border-input text-foreground placeholder:text-muted-foreground text-base focus:outline-none focus:border-primary"
           />
         </div>
       </div>
@@ -680,14 +669,15 @@ function StepGuests({
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onAdd()}
           placeholder={t('native.create.stepGuests.inputPlaceholder')}
-          className="flex-1 h-12 px-4 rounded-2xl bg-foreground/5 border border-border text-foreground placeholder:text-muted-foreground/60 text-base focus:outline-none focus:border-primary/50"
+          className="flex-1 h-12 px-4 rounded-2xl bg-foreground/5 border border-input text-foreground placeholder:text-muted-foreground text-base focus:outline-none focus:border-primary"
         />
         <motion.button
+          aria-label={t("common.add")}
           onClick={onAdd}
           whileTap={{ scale: 0.9 }}
           className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center flex-shrink-0"
         >
-          <Plus className="w-5 h-5 text-white" />
+          <Plus className="w-5 h-5 text-primary-foreground" />
         </motion.button>
       </div>
 
@@ -700,16 +690,16 @@ function StepGuests({
               animate={{ opacity: 1, y: 0 }}
               className="flex items-center gap-3 p-3 rounded-2xl bg-foreground/5 border border-border"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-xs font-bold text-white">
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
                 {name.slice(0, 1).toUpperCase()}
               </div>
               <span className="flex-1 text-sm text-foreground font-medium">{name}</span>
-              <button onClick={() => onRemove(i)} className="text-muted-foreground/60 hover:text-muted-foreground">
+              <button onClick={() => onRemove(i)} className="text-muted-foreground hover:text-muted-foreground">
                 <X className="w-4 h-4" />
               </button>
             </motion.div>
           ))}
-          <p className="text-xs text-muted-foreground/60 text-center mt-2">
+          <p className="text-xs text-muted-foreground text-center mt-2">
             {t('native.create.stepGuests.guestCount', { count: participants.length })}
           </p>
         </div>
@@ -717,7 +707,7 @@ function StepGuests({
 
       {participants.length === 0 && (
         <div className="rounded-2xl p-8 border border-dashed border-border text-center mt-4">
-          <Users className="w-10 h-10 text-muted-foreground/60 mx-auto mb-2" />
+          <Users className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">
             {t('native.create.stepGuests.noGuests')}
           </p>
@@ -800,9 +790,9 @@ function StepSuccess({
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={spring.bouncy}
-        className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(16,185,129,0.4)]"
+        className="w-20 h-20 rounded-full bg-success flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(16,185,129,0.4)]"
       >
-        <Check className="w-10 h-10 text-white" />
+        <Check className="w-10 h-10 text-success-foreground" />
       </motion.div>
 
       <motion.h2
@@ -865,7 +855,7 @@ function StepSuccess({
         <motion.button
           onClick={onWhatsApp}
           whileTap={{ scale: 0.96 }}
-          className="w-full h-13 rounded-2xl bg-emerald-600 text-white font-semibold flex items-center justify-center gap-2 py-3"
+          className="w-full h-13 rounded-2xl bg-success text-success-foreground font-semibold flex items-center justify-center gap-2 py-3"
         >
           <Share2 className="w-5 h-5" />
           {t('native.create.stepSuccess.shareWhatsApp')}
@@ -874,7 +864,7 @@ function StepSuccess({
         <motion.button
           onClick={onDashboard}
           whileTap={{ scale: 0.96 }}
-          className="w-full h-13 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-semibold flex items-center justify-center gap-2 py-3 shadow-[0_8px_30px_-6px_rgba(139,92,246,0.4)]"
+          className="w-full h-13 rounded-2xl gradient-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 py-3"
         >
           {t('native.create.stepSuccess.toDashboard')}
           <ArrowRight className="w-5 h-5" />

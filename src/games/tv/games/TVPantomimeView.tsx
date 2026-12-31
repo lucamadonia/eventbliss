@@ -25,7 +25,8 @@ import { riseIn, staggerChildren } from '../cinema/scene';
 import { lu } from '../components/tv-lobby-scale';
 import { tvType } from '../tv-tokens';
 import TeamRail, { type PantomimeTeam } from './pantomime/TeamRail';
-import { TS, TVTimerRing, TVTopBar, Wash, emojiOnly, hexOr } from './turn-stage/kit';
+import { TS, TVTimerRing, TVTopBar, Wash } from "./turn-stage/kit";
+import { emojiOnly, hexOr } from "./turn-stage/kit-utils";
 
 interface Props { gameState: Record<string, unknown> }
 interface RosterEntry { id?: string; name: string; avatar?: string; color?: string; team?: number }

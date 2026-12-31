@@ -155,7 +155,7 @@ const NotFound = () => {
             >
               <Link
                 to="/"
-                className="group relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-violet-500 to-cyan-500 text-white shadow-lg shadow-violet-500/30 hover:shadow-violet-500/50 transition-all active:scale-[0.98]"
+                className="group relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm bg-[hsl(var(--on-dark))] text-[hsl(var(--on-light))] shadow-sm transition-all active:scale-[0.98]"
               >
                 <Home className="w-4 h-4" />
                 Zur Startseite

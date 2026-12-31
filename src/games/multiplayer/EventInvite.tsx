@@ -50,7 +50,7 @@ export default function EventInvite({ roomCode, gameId }: EventInviteProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const baseLink = `${getBaseUrl()}/games?room=${roomCode}`;
-  const personalLink = (name: string) => `${baseLink}&name=${encodeURIComponent(name)}`;
+  const personalLink = useCallback((name: string) => `${baseLink}&name=${encodeURIComponent(name)}`, [baseLink]);
   const shareLink = baseLink;
 
   // Fetch user's events
@@ -106,7 +106,7 @@ export default function EventInvite({ roomCode, gameId }: EventInviteProps) {
   const buildWhatsAppMessage = useCallback(
     (name: string) =>
       `Hey ${name}! Komm in unser EventBliss Spiel! 🎮\nRoom: ${roomCode}\n👉 ${personalLink(name)}`,
-    [roomCode, baseLink],
+    [roomCode, personalLink],
   );
 
   const whatsAppUrl = useCallback(

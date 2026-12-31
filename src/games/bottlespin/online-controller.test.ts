@@ -10,6 +10,7 @@ vi.mock('react', () => ({
     return refs[index];
   },
   useCallback: (fn: unknown) => fn,
+  useLayoutEffect: (commit: () => void) => commit(),
   useEffect: (effect: () => void | (() => void)) => {
     const cleanup = effect();
     if (cleanup) { const list = hooks.cleanups.get(hooks.key) ?? []; list.push(cleanup); hooks.cleanups.set(hooks.key, list); }

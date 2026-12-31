@@ -1,18 +1,13 @@
-import { useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { NoMatchingResponses, ResponseLoadError, ResponseOverview } from "@/components/native/responses/ResponseOverview";
+import { ResponsesSkeleton } from "@/components/native/responses/ResponseSubComponents";
 import {
-  ClipboardCheck,
   Download,
   Filter,
-  CheckCircle,
-  HelpCircle,
-  XCircle,
-  Loader2,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -32,8 +27,7 @@ import {
 } from "@/components/ui/select";
 import type { EventData } from "@/hooks/useEvent";
 import { mergeWithDefaults } from "@/lib/survey-config";
-import { makeOptionLabelResolver } from "@/components/native/responses/responseHelpers";
-import { useMemo } from "react";
+import { makeOptionLabelResolver, filterResponses, type AttendanceFilter } from "@/components/native/responses/responseHelpers";
 
 interface Response {
   id: string;
@@ -57,11 +51,14 @@ interface ResponsesTabProps {
   event: EventData;
   responses: Response[];
   isLoading: boolean;
+  loadError?: boolean;
+  onRetry?: () => void;
+  onInvite?: () => void;
 }
 
-export function ResponsesTab({ event, responses, isLoading }: ResponsesTabProps) {
-  const { t } = useTranslation();
-  const [filter, setFilter] = useState<string>("all");
+export function ResponsesTab({ event, responses, isLoading, loadError, onRetry, onInvite }: ResponsesTabProps) {
+  const { t, i18n } = useTranslation();
+  const [filter, setFilter] = useState<AttendanceFilter>("alle");
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   // Resolves raw option values (incl. AI-generated slugs) to display labels.
   const resolve = useMemo(
@@ -69,41 +66,25 @@ export function ResponsesTab({ event, responses, isLoading }: ResponsesTabProps)
     [event.settings, t],
   );
 
-  const filteredResponses = responses.filter((r) => {
-    if (filter === "all") return true;
-    return r.attendance === filter;
-  });
-
-  const getAttendanceIcon = (attendance: string) => {
-    switch (attendance) {
-      case "yes":
-        return <CheckCircle className="w-4 h-4 text-success" />;
-      case "maybe":
-        return <HelpCircle className="w-4 h-4 text-warning" />;
-      case "no":
-        return <XCircle className="w-4 h-4 text-destructive" />;
-      default:
-        return null;
-    }
-  };
+  const filteredResponses = filterResponses(responses, filter, "", i18n.language);
 
   const getAttendanceBadge = (attendance: string) => {
     switch (attendance) {
       case "yes":
         return (
-          <Badge variant="default" className="bg-success/20 text-success border-success/30">
+          <Badge variant="default" className="whitespace-normal bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-500/15">
             {t("dashboard.responses.attendance.yes")}
           </Badge>
         );
       case "maybe":
         return (
-          <Badge variant="default" className="bg-warning/20 text-warning border-warning/30">
+          <Badge variant="default" className="whitespace-normal bg-amber-500/15 text-amber-900 dark:text-amber-200 hover:bg-amber-500/15">
             {t("dashboard.responses.attendance.maybe")}
           </Badge>
         );
       case "no":
         return (
-          <Badge variant="default" className="bg-destructive/20 text-destructive border-destructive/30">
+          <Badge variant="default" className="whitespace-normal bg-red-500/15 text-red-900 dark:text-red-200 hover:bg-red-500/15">
             {t("dashboard.responses.attendance.no")}
           </Badge>
         );
@@ -148,87 +129,54 @@ export function ResponsesTab({ event, responses, isLoading }: ResponsesTabProps)
     link.click();
   };
 
-  if (isLoading) {
-    return (
-      <GlassCard className="p-8 text-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
-        <p className="text-muted-foreground">{t("dashboard.responses.loading")}</p>
-      </GlassCard>
-    );
-  }
+  if (isLoading && !responses.length) return <ResponsesSkeleton />;
+  if (loadError && !responses.length) return <ResponseLoadError onRetry={onRetry} />;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <GlassCard className="p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-                <ClipboardCheck className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold">{t("dashboard.responses.title")}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {t("dashboard.responses.subtitle", { count: responses.length })}
-                </p>
-              </div>
-            </div>
+    <div className="space-y-4 [overflow-wrap:anywhere]">
+      {loadError && <ResponseLoadError onRetry={onRetry} />}
+      <ResponseOverview rows={responses} onInvite={onInvite} />
+      {responses.length > 0 && <>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Select value={filter} onValueChange={(value) => setFilter(value as AttendanceFilter)}>
+            <SelectTrigger aria-label={t("dashboard.responses.filter")} className="h-auto min-h-12 w-auto gap-2 rounded-2xl">
+              <Filter size={16} aria-hidden />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="alle">{t("common.all")}</SelectItem>
+              <SelectItem value="yes">{t("dashboard.responses.attendance.yes")}</SelectItem>
+              <SelectItem value="maybe">{t("dashboard.responses.attendance.maybe")}</SelectItem>
+              <SelectItem value="no">{t("dashboard.responses.attendance.no")}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" className="h-auto min-h-12 whitespace-normal rounded-2xl" onClick={exportCsv}>
+            <Download size={16} aria-hidden />{t("dashboard.responses.exportCsv")}
+          </Button>
+        </div>
 
-            <div className="flex items-center gap-3">
-              {/* Filter */}
-              <Select value={filter} onValueChange={setFilter}>
-                <SelectTrigger className="w-40">
-                  <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder={t("dashboard.responses.filter")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("common.all")}</SelectItem>
-                  <SelectItem value="yes">{t("dashboard.responses.attendance.yes")}</SelectItem>
-                  <SelectItem value="maybe">{t("dashboard.responses.attendance.maybe")}</SelectItem>
-                  <SelectItem value="no">{t("dashboard.responses.attendance.no")}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Export */}
-              <Button variant="outline" onClick={exportCsv} disabled={responses.length === 0}>
-                <Download className="w-4 h-4 mr-2" />
-                {t("dashboard.responses.exportCsv")}
-              </Button>
-            </div>
-          </div>
-        </GlassCard>
-      </motion.div>
-
-      {/* Responses Table */}
-      {filteredResponses.length === 0 ? (
-        <GlassCard className="p-12 text-center">
-          <ClipboardCheck className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="font-bold text-lg mb-2">{t("dashboard.responses.noResponses")}</h3>
-          <p className="text-muted-foreground">{t("dashboard.responses.noResponsesDesc")}</p>
-        </GlassCard>
-      ) : (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <GlassCard className="overflow-hidden">
-            <Table>
+        {filteredResponses.length === 0 ? (
+          <NoMatchingResponses onReset={() => setFilter("alle")} />
+        ) : (
+          <div className="event-card overflow-hidden">
+            <Table className="table-fixed [&_th]:h-auto [&_th]:py-3 [&_th]:text-start [&_td]:p-2 [&_th]:px-2">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[180px]">{t("dashboard.responses.columns.name")}</TableHead>
-                  <TableHead className="w-[120px]">{t("dashboard.responses.columns.attendance")}</TableHead>
+                  <TableHead className="md:w-[22%]">{t("dashboard.responses.columns.name")}</TableHead>
+                  <TableHead className="md:w-[18%]">{t("dashboard.responses.columns.attendance")}</TableHead>
                   <TableHead className="hidden md:table-cell">{t("dashboard.responses.columns.duration")}</TableHead>
                   <TableHead className="hidden md:table-cell">{t("dashboard.responses.columns.budget")}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t("dashboard.responses.columns.destination")}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t("dashboard.responses.columns.fitness")}</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
+                  <TableHead className="w-16"><span className="sr-only">{t("common.actions")}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredResponses.map((response) => {
                   const isExpanded = expandedRow === response.id;
                   return (
-                    <>
+                    <Fragment key={response.id}>
                       <TableRow
-                        key={response.id}
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => setExpandedRow(isExpanded ? null : response.id)}
                       >
@@ -239,11 +187,14 @@ export function ResponsesTab({ event, responses, isLoading }: ResponsesTabProps)
                         <TableCell className="hidden lg:table-cell">{resolve("destination", response.destination)}</TableCell>
                         <TableCell className="hidden lg:table-cell">{resolve("fitness_level", response.fitness_level)}</TableCell>
                         <TableCell>
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                          )}
+                          <button type="button" className="grid size-12 place-items-center rounded-2xl hover:bg-muted"
+                            aria-label={`${t("nativeResponses.individualResponses")} · ${response.participant}`}
+                            aria-expanded={isExpanded} onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedRow(isExpanded ? null : response.id);
+                            }}>
+                            {isExpanded ? <ChevronUp aria-hidden size={18} /> : <ChevronDown aria-hidden size={18} />}
+                          </button>
                         </TableCell>
                       </TableRow>
                       {isExpanded && (
@@ -320,14 +271,14 @@ export function ResponsesTab({ event, responses, isLoading }: ResponsesTabProps)
                           </TableCell>
                         </TableRow>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </TableBody>
             </Table>
-          </GlassCard>
-        </motion.div>
-      )}
+          </div>
+        )}
+      </>}
     </div>
   );
 }

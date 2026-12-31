@@ -5,7 +5,7 @@ import type { ControllerPartyData } from '@/games/party/controller-api';
 import { setControllerPlaylist } from '@/games/party/controller-session';
 import { moods, partyPicks, type Mood } from '@/games/party/party-picks';
 import type { PlayableGame } from '@/lib/playable-games';
-import { gameStageStyle } from '@/games/ui/GameStage';
+import { gameStageStyle } from "@/games/ui/game-theme";
 import './party-show.css';
 
 const icons = { chill: Coffee, action: Zap, think: Brain };

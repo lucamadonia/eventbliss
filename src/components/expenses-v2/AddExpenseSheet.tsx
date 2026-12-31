@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X, Save, Loader2, Calendar, StickyNote, Receipt as ReceiptIcon,
   Mic, Sparkles, ArrowLeft, ArrowRight,
@@ -33,6 +33,7 @@ interface Participant {
 interface AddExpenseSheetProps {
   open: boolean;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   eventId: string;
   participants: Participant[];
   currency?: string;
@@ -54,6 +55,7 @@ interface AddExpenseSheetProps {
 export function AddExpenseSheet({
   open,
   onClose,
+  onCloseAutoFocus,
   eventId,
   participants,
   currency = "EUR",
@@ -86,6 +88,7 @@ export function AddExpenseSheet({
   const addExpense = useAddExpenseV2();
   const receiptUpload = useReceiptUpload();
   const haptics = useHaptics();
+  const reduced = useReducedMotion();
   const voice = useVoiceInput();
   const keyboardInset = useKeyboardInset();
   const scrollBodyRef = useRef<HTMLDivElement>(null);
@@ -95,15 +98,20 @@ export function AddExpenseSheet({
   useEffect(() => {
     const body = scrollBodyRef.current;
     if (!body) return;
+    let timer: ReturnType<typeof setTimeout>;
     const onFocus = (e: FocusEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
-        setTimeout(() => t.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+        clearTimeout(timer);
+        timer = setTimeout(() => t.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }), 180);
       }
     };
     body.addEventListener("focusin", onFocus);
-    return () => body.removeEventListener("focusin", onFocus);
-  }, []);
+    return () => {
+      clearTimeout(timer);
+      body.removeEventListener("focusin", onFocus);
+    };
+  }, [open, reduced]);
   const { data: categories = [] } = useExpenseCategories(eventId);
 
   // Reset only when the sheet transitions closed → open. Deliberately NOT
@@ -257,7 +265,7 @@ export function AddExpenseSheet({
   const stepIndex = steps.indexOf(step);
   const goToStep = (next: typeof step) => {
     setStep(next);
-    scrollBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    scrollBodyRef.current?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     void haptics.light();
   };
 
@@ -298,7 +306,8 @@ export function AddExpenseSheet({
       {/* [&>button]:hidden hides Radix's built-in close X (a direct child). */}
       <SheetContent
         side="bottom"
-        className="bg-background border-t border-border text-foreground p-0 h-[92vh] max-h-[92vh] w-full max-w-full rounded-t-3xl flex flex-col overflow-hidden overscroll-contain [touch-action:pan-y] [&>button]:hidden"
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="event-sheet bg-card text-card-foreground gap-0 border-border p-0 h-[92dvh] w-full max-w-full rounded-t-3xl flex flex-col [&>button]:!hidden"
       >
         <SheetTitle className="sr-only">{t("expenses.v2.add.srTitle")}</SheetTitle>
 
@@ -311,7 +320,7 @@ export function AddExpenseSheet({
         <div className="px-5 py-3 flex items-center justify-between border-b border-border">
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-muted hover:bg-white/[0.1] flex items-center justify-center cursor-pointer transition-colors"
+            className="size-[48px] shrink-0 rounded-full bg-muted hover:bg-white/[0.1] flex items-center justify-center cursor-pointer transition-colors"
             aria-label={t("expenses.v2.common.close")}
           >
             <X className="w-4 h-4 text-muted-foreground" />
@@ -319,7 +328,7 @@ export function AddExpenseSheet({
           <div className="flex-1 text-center">
             <h2 className="text-base font-bold text-foreground">{t("expenses.v2.add.title")}</h2>
           </div>
-          <span className="w-9" aria-hidden="true" />
+          <span className="w-[48px] shrink-0" aria-hidden="true" />
         </div>
 
         <div className="flex gap-1.5 px-5 pt-3" aria-label={t("expenses.v2.add.stepProgress", "Schritt {{step}} von 4", { step: stepIndex + 1 })}>
@@ -332,7 +341,7 @@ export function AddExpenseSheet({
             fields (amount, description, notes) scroll above the keyboard. */}
         <div
           ref={scrollBodyRef}
-          className="flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain [touch-action:pan-y]"
+          className="min-h-[120px] flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain [touch-action:pan-y]"
           style={{
             scrollPaddingTop: 16,
             ...(keyboardInset ? { paddingBottom: keyboardInset + 24 } : {}),
@@ -342,11 +351,11 @@ export function AddExpenseSheet({
           {step !== "split" && <div className="px-5 py-6">
             {step === "amount" && <>
             {/* Big amount input */}
-            <div className="flex min-h-[36vh] flex-col justify-center sm:min-h-[22rem]">
+            <div className="flex min-h-[28vh] flex-col justify-center sm:min-h-[22rem]">
               <div className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 {t("expenses.amount")}
               </div>
-              <div className="relative flex min-h-48 w-full items-center rounded-[2rem] border border-violet-400/35 bg-gradient-to-br from-violet-500/15 via-background to-cyan-500/10 px-5 shadow-[0_18px_48px_-32px_rgba(139,92,246,0.75)] transition-colors focus-within:border-violet-400/80 focus-within:ring-2 focus-within:ring-violet-400/20 sm:min-h-56 sm:px-8">
+              <div className="relative flex min-h-[168px] w-full flex-col items-center justify-center rounded-[28px] border border-border bg-muted px-4 py-[40px] focus-within:ring-2 focus-within:ring-ring [container-type:inline-size]">
                 <input
                   type="text"
                   inputMode="decimal"
@@ -354,11 +363,11 @@ export function AddExpenseSheet({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                   placeholder={fmt.amountPlaceholder}
-                  className="expense-amount-input h-32 min-w-0 w-full bg-transparent text-center font-black leading-none tracking-tight text-foreground outline-none placeholder:text-muted-foreground/55 tabular-nums"
-                  style={{ fontSize: amount.replace(/\D/g, "").length > 7 ? "clamp(2.75rem, 11vw, 3.5rem)" : amount.replace(/\D/g, "").length > 4 ? "clamp(3.5rem, 15vw, 4.5rem)" : "clamp(5rem, 20vw, 6rem)" }}
+                  className="expense-amount-input h-[1.4em] min-w-0 w-full bg-transparent text-center font-semibold leading-none tracking-tight text-foreground outline-none placeholder:text-foreground/70 tabular-nums"
+                  style={{ fontSize: `clamp(1rem, ${125 / Math.max(4, amount.length)}cqw, 4rem)` }}
                   aria-label={t("expenses.amount")}
                 />
-                <span className="pointer-events-none absolute right-5 top-4 text-xl font-bold text-muted-foreground sm:right-8 sm:text-2xl">
+                <span className="pointer-events-none absolute end-4 top-2 text-sm font-semibold text-muted-foreground">
                   {fmt.currencySymbol()}
                 </span>
               </div>
@@ -371,6 +380,7 @@ export function AddExpenseSheet({
             <div className="relative">
               <input
                 type="text"
+                aria-label={t("expenses.v2.add.descriptionPlaceholder")}
                 value={description + (voice.interim ? ` ${voice.interim}` : "")}
                 onChange={(e) => {
                   setDescription(e.target.value);
@@ -382,7 +392,7 @@ export function AddExpenseSheet({
                     : t("expenses.v2.add.descriptionPlaceholder")
                 }
                 className={cn(
-                  "w-full h-12 pl-4 pr-12 rounded-2xl bg-muted border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none transition-colors",
+                  "w-full h-12 ps-4 pe-12 rounded-2xl bg-muted border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none transition-colors",
                   voice.isListening
                     ? "border-violet-400/60 bg-violet-500/10"
                     : "border-border focus:border-violet-400/40",
@@ -398,9 +408,9 @@ export function AddExpenseSheet({
                       : t("expenses.v2.add.voiceStart")
                   }
                   className={cn(
-                    "absolute top-1/2 -translate-y-1/2 right-2 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors",
+                    "absolute top-1/2 -translate-y-1/2 end-0 size-[48px] rounded-full flex items-center justify-center cursor-pointer transition-colors",
                     voice.isListening
-                      ? "bg-violet-500 text-white shadow-[0_0_0_4px_rgba(124,92,255,0.25)] animate-pulse"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-white/[0.12]",
                   )}
                 >
@@ -425,7 +435,7 @@ export function AddExpenseSheet({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     onClick={acceptSuggestion}
-                    className="mt-2 w-full h-10 rounded-xl bg-gradient-to-r from-violet-500/15 to-cyan-500/10 border border-violet-400/30 flex items-center gap-2 px-3 text-xs text-violet-700 dark:text-violet-100 hover:border-violet-400/60 cursor-pointer transition-colors"
+                    className="mt-2 w-full min-h-12 flex-wrap rounded-2xl bg-muted border border-violet-400/30 flex items-center gap-2 px-3 text-xs text-violet-700 dark:text-violet-100 hover:border-violet-400/60 cursor-pointer transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-300" />
                     <span className="opacity-80">{t("expenses.v2.add.suggestion")}</span>
@@ -444,14 +454,15 @@ export function AddExpenseSheet({
               <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">
                 {t("expenses.category")}
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))] gap-2">
                 {categories.map((c) => {
                   const active = categoryId === c.id;
                   return (
                     <motion.button
                       key={c.id}
                       type="button"
-                      whileTap={{ scale: 0.92 }}
+                      aria-pressed={active}
+                      whileTap={reduced ? undefined : { scale: 0.98 }}
                       onClick={() => {
                         setCategoryId(active ? null : c.id);
                         setEmoji(active ? null : c.emoji ?? null);
@@ -462,11 +473,11 @@ export function AddExpenseSheet({
                       className={cn(
                         "relative flex flex-col items-center gap-1 rounded-2xl border p-2 cursor-pointer transition-colors",
                         active
-                          ? "bg-gradient-to-br from-violet-500/20 to-cyan-500/10 border-violet-400/50"
+                          ? "bg-primary/10 border-primary"
                           : "bg-muted border-border hover:border-violet-400/30",
                       )}
                     >
-                      {active && (
+                      {active && !reduced && (
                         <motion.span
                           layoutId="add-expense-cat-glow"
                           className="absolute inset-0 rounded-2xl ring-2 ring-violet-400/60 -z-0"
@@ -517,7 +528,7 @@ export function AddExpenseSheet({
                   <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     <Calendar className="h-4 w-4" /> {t("expenses.v2.common.date")}
                   </div>
-                  <div className="expense-date-shell flex h-16 min-w-0 w-full max-w-full items-center overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-br from-violet-500/10 to-cyan-500/5 px-4 focus-within:border-violet-400/70 focus-within:ring-2 focus-within:ring-violet-400/20">
+                  <div className="expense-date-shell flex h-16 min-w-0 w-full max-w-full items-center overflow-hidden rounded-2xl border border-border bg-card px-4 focus-within:border-violet-400/70 focus-within:ring-2 focus-within:ring-violet-400/20">
                     <input
                       type="date"
                       value={date}
@@ -538,7 +549,8 @@ export function AddExpenseSheet({
                     onChange={(e) => setNotes(e.target.value)}
                     rows={2}
                     placeholder={t("expenses.v2.add.notePlaceholder")}
-                    className="w-full px-3 py-2 rounded-xl bg-muted border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:border-violet-400/40 resize-none"
+                    aria-label={t("expenses.v2.add.noteOptional")}
+                    className="event-field py-2"
                   />
                 </div>
 
@@ -591,26 +603,26 @@ export function AddExpenseSheet({
 
         </div>
 
-        <div className="flex shrink-0 gap-2 border-t border-border bg-background px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 flex-wrap gap-2 border-t border-border bg-card px-5 py-3">
           {stepIndex > 0 && (
-            <Button type="button" variant="outline" className="h-11" onClick={() => goToStep(steps[stepIndex - 1])}>
-              <ArrowLeft className="h-4 w-4" />
+            <Button type="button" variant="outline" className="h-auto min-h-12 flex-auto whitespace-normal rounded-2xl" onClick={() => goToStep(steps[stepIndex - 1])}>
+              <ArrowLeft className="size-4 rtl:rotate-180" />
               {t("expenses.v2.add.back", "Zurück")}
             </Button>
           )}
           {step !== "split" ? (
             <Button
               type="button"
-              className="h-11 flex-1"
+              className="event-action h-auto flex-auto whitespace-normal"
               disabled={step === "amount" ? amountNum <= 0 : step === "category" ? !description.trim() || (categories.length > 0 && !categoryId) : !payersValid}
               onClick={() => goToStep(steps[stepIndex + 1])}
             >
               {t("expenses.v2.add.next", "Weiter")}
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowRight className="size-4 rtl:rotate-180" />
             </Button>
           ) : (
-            <Button type="button" className="h-11 flex-1" onClick={handleSave} disabled={!canSave || !splitValid || addExpense.isPending}>
-              {addExpense.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            <Button type="button" className="event-action h-auto flex-auto whitespace-normal" onClick={handleSave} disabled={!canSave || !splitValid || addExpense.isPending}>
+              {addExpense.isPending ? <Loader2 className="size-4 motion-safe:animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {t("expenses.v2.common.save")}
             </Button>
           )}

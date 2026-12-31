@@ -95,14 +95,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 <div className="grid sm:grid-cols-2 gap-3 mb-6">
                   <button
                     onClick={() => window.location.reload()}
-                    className="group flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-violet-600 via-pink-600 to-amber-500 hover:shadow-[0_12px_32px_rgba(236,72,153,0.45)] transition-all text-white font-bold cursor-pointer"
+                    className="group flex items-center justify-center gap-2 h-12 rounded-xl gradient-primary text-primary-foreground font-bold cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
                     Neu laden
                   </button>
                   <button
                     onClick={() => (window.location.href = "/")}
-                    className="flex items-center justify-center gap-2 h-12 rounded-xl bg-muted hover:bg-accent border border-border hover:border-border transition-all text-foreground font-semibold cursor-pointer"
+                    className="flex items-center justify-center gap-2 h-12 rounded-xl bg-muted hover:bg-primary/10 border border-border hover:border-border transition-all text-foreground font-semibold cursor-pointer"
                   >
                     <Home className="w-4 h-4" />
                     Zur Startseite

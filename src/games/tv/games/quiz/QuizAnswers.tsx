@@ -12,11 +12,6 @@ const TILES = [
   { color: '#047857', shape: '●' },
   { color: '#c2410c', shape: '■' },
 ];
-/** Fakt oder Fake klassisch: Wahr = gruen ✓, Falsch = rot ✗. */
-export const TRUE_FALSE_TILES = [
-  { color: '#047857', shape: '✓' },
-  { color: '#be123c', shape: '✗' },
-];
 
 /**
  * Antwortkacheln (Kahoot-Raster). Bis zur Aufloesung neutral; erst wenn die

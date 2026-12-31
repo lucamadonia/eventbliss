@@ -11,7 +11,8 @@ import TVPhaseStage from '../cinema/TVPhaseStage';
 import { riseIn, staggerChildren } from '../cinema/scene';
 import { lu } from '../components/tv-lobby-scale';
 import BombFuseScene from './bomb/BombFuseScene';
-import { BombGameOver, BombStandingsList, rankBombPlayers } from './bomb/BombStandings';
+import { BombGameOver, BombStandingsList } from "./bomb/BombStandings";
+import { rankBombPlayers } from "./bomb/bomb-standings-utils";
 import { BB, bombColor, bombPid, emojiOnly, type BombPlayer } from './bomb/bomb-tv';
 
 interface ViewState {

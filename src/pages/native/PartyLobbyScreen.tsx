@@ -31,7 +31,7 @@ import { nextFittingIndex } from "@/components/native/party/setlist";
 import { TVRemote } from "@/components/native/party/TVRemote";
 import { setTvView, resetTvView, getRulesIntro, getTvView, setRulesIntro,
          subscribeTvView, rulesIntroServerSnapshot, tvViewServerSnapshot } from "@/games/tv/tv-view";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { localLobbyState } from "@/games/tv/tv-lobby-state";
 import { partyTvLinkCode } from "@/games/party/tv-link";
 import { PartyStandingsList } from "@/components/native/party/PartyStandingsList";
@@ -437,7 +437,7 @@ function LocalPartyLobby() {
                   className={cn(
                     "cursor-pointer h-11 w-11 rounded-xl flex items-center justify-center shrink-0 transition-all",
                     newName.trim() && !duplicate
-                      ? "bg-primary text-white shadow-[0_0_15px_rgba(139,92,246,0.3)]"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-foreground/5 text-muted-foreground border border-border"
                   )}
                 >
@@ -463,7 +463,7 @@ function LocalPartyLobby() {
               className={cn(
                 "eb-start cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
                 canStartGame
-                  ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-white shadow-[0_0_30px_rgba(223,142,255,0.3)]"
+                  ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-[#16101f] shadow-[0_0_30px_rgba(223,142,255,0.3)]"
                   : "bg-foreground/5 text-muted-foreground border border-border cursor-not-allowed"
               )}
             >
@@ -483,7 +483,7 @@ function LocalPartyLobby() {
               className={cn(
                 "eb-start cursor-pointer w-full min-h-[56px] rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 transition-all",
                 canStartGame
-                  ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-white shadow-[0_0_30px_rgba(223,142,255,0.3)]"
+                  ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-[#16101f] shadow-[0_0_30px_rgba(223,142,255,0.3)]"
                   : "bg-foreground/5 text-muted-foreground border border-border cursor-not-allowed"
               )}
             >

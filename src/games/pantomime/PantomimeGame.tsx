@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage, StageHeader } from '../ui/GameStage';
 import './theater.css';
 import OnlineWaiting from '../multiplayer/OnlineWaiting';
@@ -93,7 +94,7 @@ const PM = {
   elevated: '#141020',
   surface: '#1E1730',
   text: '#F5F3FF',
-  dim: '#A79FC0',
+  dim: '#C4BBD8',
   gold: '#FBBF24',
   teamA: '#F472B6',
   teamB: '#22D3EE',
@@ -407,8 +408,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
     [isOnline, isHost, online],
   );
 
-  const applyAction = useCallback(
-    (data: Record<string, unknown>) => {
+  const applyAction = useEventCallback((data: Record<string, unknown>) => {
       if (data.type === 'again' && phase === 'gameOver' && teams.some(tm => tm.players.some(p => p.id === data.__senderId))) { replay(); return; }
       if (data.__senderId !== actor?.id) return;
       const allowed: Record<string, string> = { guessed: 'playing', skip: 'playing', accept: 'extra', decline: 'extra', begin: 'turnStart', next: 'turnSummary', ready: 'fetch' };
@@ -436,9 +436,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
         default:
           break;
       }
-    },
-    [teams, actor, phase, startPlaying, doGuessed, doSkip, acceptExtra, declineExtra, beginTurn, nextTurn],
-  );
+    });
 
   useEffect(() => {
     if (!online || !isHost) return;
@@ -459,7 +457,7 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
     });
   }, [online]);
 
-  useEffect(() => {
+  const sendPlayerViews = useEventCallback(() => {
     if (!online || !isHost) return;
     for (const recipient of online.players) {
       // Eigene 🔁-Gaeste haben kein eigenes Geraet.
@@ -472,30 +470,8 @@ export default function PantomimeGame({ online }: { online?: OnlineGameProps } =
         word: recipient.id === actor?.id ? word : null,
       } });
     }
-  }, [
-    online,
-    isHost,
-    guestIds,
-    phase,
-    phaseStartsAt,
-    teams,
-    activeTeamIdx,
-    actorIdx,
-    round,
-    totalRounds,
-    mode,
-    categories,
-    extrasEnabled,
-    skipLimit,
-    skipsUsed,
-    extra,
-    extraAccepted,
-    fetchLeft,
-    deck,
-    deckPos,
-    turnResults,
-    word,
-  ]);
+  });
+  useEffect(() => sendPlayerViews(), [online, isHost, guestIds, phase, phaseStartsAt, teams, activeTeamIdx, actorIdx, round, totalRounds, mode, categories, extrasEnabled, skipLimit, skipsUsed, extra, extraAccepted, fetchLeft, deck, deckPos, turnResults, word, sendPlayerViews]);
 
   useEffect(() => {
     if (!online || isHost) return;
@@ -1464,7 +1440,7 @@ function PantomimeSetup({
             <span className="block text-sm font-black">
               {extras ? t('games.pantomime.extrasOn') : t('games.pantomime.extrasOff')}
             </span>
-            <span className="block text-[11px]" style={{ color: PM.dim }}>
+            <span className="block text-[11px]" style={{ color: PM.text }}>
               {t('games.pantomime.extrasDesc')}
             </span>
           </span>

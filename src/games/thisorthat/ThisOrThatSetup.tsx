@@ -1,3 +1,4 @@
+import { PLAYER_COLORS } from "./player-colors";
 import { GameStage } from '../ui/GameStage';
 import { duelModes, type DuelMode } from './duel-modes';
 import { useTranslation } from "react-i18next";
@@ -10,8 +11,6 @@ import { useHaptics } from "@/hooks/useHaptics";
 import { PlayerSetup } from '../ui/PlayerSetup';
 import { GameSetupBackLink } from '@/games/ui/GameSetupBackLink';
 import { useInitialRoster } from '@/games/ui/useInitialRoster';
-
-export const PLAYER_COLORS = ['#06b6d4','#0ea5e9','#8b5cf6','#f59e0b','#ef4444','#10b981','#ec4899','#f97316','#6366f1','#14b8a6'];
 
 // Sentinel used internally so import logic doesn't depend on the displayed name.
 const DEFAULT_PLAYER_SENTINEL = '__DEFAULT__';
@@ -348,7 +347,7 @@ export function ThisOrThatSetup({ onStart, onlinePlayers, haptics }: ThisOrThatS
             'w-full max-w-md min-h-14 py-3 px-4 rounded-full font-black tracking-tight text-base flex items-center justify-center gap-3 transition-all',
             canStart
               ? 'text-[#0a0e14] shadow-[0_20px_40px_rgba(223,142,255,0.35)]'
-              : 'bg-[#20262f] text-[#44484f] cursor-not-allowed',
+              : 'bg-[#20262f] text-slate-300 cursor-not-allowed',
           )}
           style={canStart ? { background: 'linear-gradient(135deg, #df8eff, #d779ff)' } : {}}
         >

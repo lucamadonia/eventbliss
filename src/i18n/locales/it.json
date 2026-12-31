@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Il tuo EventBliss",
+    "choose": "Scegli tema",
+    "hint": "Prova i colori. La scelta vale solo per questo dispositivo e puoi cambiarla in qualsiasi momento.",
+    "apply": "Applica tema"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "Tutti gli ospiti",
+      "filterStatus": "Filtra per stato degli ospiti",
+      "reset": "Reimposta filtri",
+      "showInvited": "Vedi gli invitati",
+      "openSchedule": "Apri programma",
+      "reviewExpenses": "Vedi spese",
+      "openForm": "Apri modulo",
+      "openMessages": "Vedi modelli"
+    },
+    "areas": "Tutte le sezioni",
+    "next": "Prossimo evento",
+    "open": "Apri evento",
+    "actions": "Azioni per {{name}}",
+    "remove": "Rimuovere {{name}} dall’evento?",
+    "removed": "{{name}} è stato rimosso.",
+    "irreversible": "Questa azione è irreversibile.",
+    "copyError": "Copia non riuscita. Riprova.",
+    "more": "Mostra altro",
+    "readOnly": "Sola lettura",
+    "guestCount": "Lista degli invitati",
+    "unavailable": "Dati non disponibili",
+    "responses": {
+      "forms": "Risposte al modulo",
+      "form": "Risposta al modulo",
+      "view": "Vedi risposte",
+      "reset": "Azzera filtri",
+      "loadError": "Impossibile caricare le risposte.",
+      "now": "Ora",
+      "next": "A seguire",
+      "addActivity": "Aggiungi attività",
+      "todayItems": "Programma del giorno",
+      "noMatch": "Nessuna attività corrisponde al filtro."
+    },
+    "expenses": {
+      "balance": "Il tuo saldo",
+      "credit": "Ricevi {{amount}}",
+      "debit": "Paghi {{amount}}",
+      "settled": "In pari",
+      "unavailable": "Saldo non disponibile",
+      "transfers": "Pagamenti aperti",
+      "entries": "Spese",
+      "recurring": "Ricorrenti",
+      "undo": "Annulla",
+      "shake": "Scuoti il dispositivo per ripristinare.",
+      "history": "Cronologia pagamenti",
+      "limit": "{{count}} di {{limit}} idee personali",
+      "deletePinError": "Impossibile eliminare l’idea.",
+      "partial": "Impossibile caricare tutti i dati.",
+      "shareFailure": "Spesa salvata. Verifica la ripartizione prima di continuare.",
+      "includingPlanned": "Costi previsti inclusi",
+      "readOnly": "Sola lettura"
+    },
+    "messages": {
+      "copyText": "Copia testo",
+      "fallback": "I modelli dell’evento non sono disponibili. Vedi i modelli standard.",
+      "responses": "Risposte al modulo ricevute: {{value}}",
+      "visibility": "Sezioni pubbliche",
+      "visibilityHint": "Scegli cosa possono vedere gli ospiti con il codice di accesso senza effettuare il login.",
+      "saveFailed": "Salvataggio non riuscito. Le modifiche sono ancora qui.",
+      "lockHint": "La scelta conferma subito la data e chiude il modulo.",
+      "lockFailed": "Data non confermata. Selezionala di nuovo.",
+      "noDates": "Nel modulo non ci sono ancora date proposte.",
+      "localTime": "Ora del dispositivo",
+      "teamHint": "Le modifiche al team e agli accessi sono immediate.",
+      "teamAccess": "Accesso alla panoramica",
+      "permissions": "Permessi",
+      "removeTitle": "Rimuovere {{name}}?",
+      "removeHint": "La persona verrà rimossa definitivamente dall’evento.",
+      "readOnly": "Solo gli organizzatori possono salvare queste impostazioni dell’evento.",
+      "visibilityEdit": "Per apportare modifiche è necessario accedere."
+    }
+  },
   "evening": {
     "questionsFailed": "Evento creato. Le domande non sono state salvate. Controlla il modulo prima di condividerlo.",
     "feeling": "Come proseguiamo?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "Party Pass di 24 ore",
+    "info": "Tutti i giochi e playlist illimitate per il gruppo. Vale dall’acquisto, senza rinnovo.",
+    "buy": "Acquista a {{price}}",
+    "active": "Attivo fino al {{date}}",
+    "pending": "In attesa di conferma. Non acquistare un altro pass.",
+    "check": "Verifica",
+    "error": "Acquisto non confermato. Controlla lo store."
+  },
   "agenda": {
+    "remote": "Ricevi notifiche push anche per i nuovi appuntamenti. Il dispositivo verrà registrato su EventBliss.",
     "reminders": "Promemoria per tutti gli eventi",
     "info": "Su questo dispositivo alle 9 del giorno dell’evento e all’inizio di ogni attività, nel fuso orario dell’evento. Un’attività precedente sostituisce il promemoria del mattino.",
     "today": "Oggi c’è il tuo evento!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Aggiungi ai preferiti",
     "categories": {
       "jga_games": "Giochi Addio Celibato",
       "family_games": "Giochi in Famiglia",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Elegante e raffinato"
   },
   "common": {
+    "menu": "Menu",
     "retry": "Riprova",
     "clear": "Cancella",
     "save": "Salva",
@@ -2783,6 +2875,7 @@
     "success": "Unito con successo!"
   },
   "auth": {
+    "showPassword": "Mostra password",
     "login": "Accedi",
     "register": "Registrati",
     "logout": "Esci",
@@ -8485,7 +8578,7 @@
       "subtitle": "Giochi di Gruppo",
       "title": "Pronti a divertirvi?",
       "unlockPremium": "Sblocca Premium",
-      "unlockPremiumSub": "Gioca a tutti i 17 giochi senza limiti",
+      "unlockPremiumSub": "Gioca a tutti i {{total}} giochi senza limiti",
       "isUp": "tocca a te! 🎯",
       "categories": {
         "alle": "Tutti",
@@ -8825,60 +8918,55 @@
       "joinButton": "Partecipa"
     },
     "onboarding": {
-      "slide1Title": "Dalla prima idea all’ultimo round",
-      "slide1Subtitle": "EventBliss unisce organizzazione, invitati e festa in un’unica app, trasformando i preparativi in vera attesa.",
-      "slide2Title": "Basta chat di gruppo infinite",
-      "slide2Subtitle": "Messaggi diretti, sondaggi e conferme sono tutti in un unico posto. Vedi subito cosa funziona per tutti.",
-      "slide3Title": "I professionisti giusti a portata di mano",
-      "slide3Subtitle": "Scopri location, catering ed esperienze vicino a te e tieni ogni richiesta in un unico posto.",
-      "slide4Title": "Ogni spesa. Ogni quota. Risolta.",
-      "slide4Subtitle": "EventBliss divide i costi in modo trasparente, mostra le quote ancora aperte e ti evita di rincorrere i pagamenti.",
       "skip": "Salta",
       "next": "Avanti",
-      "getStarted": "Crea il mio primo evento",
-      "slide5Title": "23 giochi. Un’unica serata insieme.",
-      "slide5Subtitle": "Create la vostra scaletta, accumulate punti tra un gioco e l’altro e trasformate ogni telefono in un controller.",
-      "slide6Title": "La TV diventa il palco di un game show",
-      "slide6Subtitle": "Percorso, punteggi e momenti più belli appaiono in diretta sulla TV mentre tutti giocano dal telefono.",
-      "slide7Title": "Non solo organizzato. Vissuto insieme.",
-      "slide7Subtitle": "Dal primo voto alla premiazione, tutto resta collegato. È questo che rende speciale EventBliss.",
-      "skipToStart": "Crea subito un evento",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "In programma",
-          "title": "Addio al nubilato a Lisbona",
-          "dateValue": "12–14 set.",
-          "location": "Lisbona",
-          "locationLabel": "Luogo"
-        },
-        "survey": {
-          "heading": "Sondaggio",
-          "question": "Ci sei nel weekend?",
-          "optionYes": "Si! 🎉",
-          "optionMaybe": "Forse",
-          "optionNo": "No",
-          "respondedCount": "{{count}} su {{total}} hanno risposto"
-        },
-        "marketplace": {
-          "catPhoto": "Fotografia",
-          "catVenue": "Location",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Totale",
-          "perPersonLabel": "A persona",
-          "settledLabel": "Tutti i conti in pari",
-          "catTransport": "Trasporti",
-          "catFood": "Cibo",
-          "catFun": "Attivita",
-          "catDrinks": "Bevande"
-        },
-        "partyMode": {
-          "scoreLabel": "punti"
-        },
-        "podium": {
-          "heading": "Classifica finale"
-        }
+      "demo": "Demo",
+      "tasks": "Attività",
+      "task": "Prenotare la terrazza",
+      "share": "a persona",
+      "browse": "Apri il marketplace",
+      "phones": "Telefoni personali · 1 codice QR",
+      "shared": "Un dispositivo per tutti",
+      "names": "Nomi nel riepilogo",
+      "plan": {
+        "label": "Organizzazione",
+        "title": "Compleanno in terrazza",
+        "body": "Scegli la data, assegna i compiti e spunta il primo qui. Poi pensa alla torta!"
+      },
+      "invite": {
+        "label": "Invito",
+        "title": "Mare o montagna?",
+        "body": "Invia un link per confermare la presenza e votare. Alla festa provate a indovinare cosa ha scelto la maggioranza."
+      },
+      "location": {
+        "label": "Marketplace",
+        "title": "Dove si festeggia?",
+        "body": "Un giardino per le nozze o uno chef per la cena? Scopri le offerte e contatta i fornitori."
+      },
+      "schedule": {
+        "label": "Programma",
+        "title": "Mancano 12 minuti alla cena",
+        "body": "Inserisci un gioco nello spazio libero. Il giorno della festa puoi ricevere un promemoria per ogni attività."
+      },
+      "costs": {
+        "label": "Spese",
+        "title": "Chi ha pagato la pizza?",
+        "body": "Indica chi ha pagato e scopri chi deve quanto a chi. Prova ad aggiungere una persona."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "A cosa giochiamo?",
+        "body": "Siete in otto e avete 30 minuti? Scegliete l’atmosfera e scoprite i giochi consigliati. Provate a rimescolarli!"
+      },
+      "tv": {
+        "label": "Festa in diretta",
+        "title": "Il telefono diventa un controller",
+        "body": "Passatevi un dispositivo o usate i vostri telefoni. Basta un codice QR per entrare senza account. La TV è facoltativa."
+      },
+      "finale": {
+        "label": "Finale",
+        "title": "Una serata, una classifica",
+        "body": "Giocate una partita dopo l’altra e sommate i punti. Decidi se mostrare i nomi nel riepilogo da condividere."
       }
     },
     "splash": {

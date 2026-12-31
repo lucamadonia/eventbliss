@@ -5,18 +5,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Bell, BellRing } from 'lucide-react';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useMyEvents } from '@/hooks/useMyEvents';
+import { onAgendaTap, syncAgendaDevice } from '@/lib/push-notifications';
 import { supabase } from '@/integrations/supabase/client';
 import { planReminders, reminderChanges, reminderEligible, REMINDER_KIND, type ReminderActivity } from '@/lib/event-reminders';
 
 const key = (account: string) => 'eventbliss:agenda:' + account;
-function optedIn(account: string) {
-  try { return !!account && localStorage.getItem(key(account)) === 'on'; } catch { return false; }
+function preference(account: string) {
+  try { return account && localStorage.getItem(key(account)); } catch { return null; }
 }
 
 const controls = createContext<{
   enabled: boolean; busy: boolean; status: string; toggle: () => void;
+  offerPush: boolean; push: boolean; togglePush: () => void;
 } | null>(null);
 
 // The native queue belongs to the device. Serialize changes across refresh,
@@ -32,15 +34,24 @@ async function reconcile(plans: ReturnType<typeof planReminders>) {
 
 export function EventReminders({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuthContext();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const client = useQueryClient();
   const account = user?.id ?? '';
   const [revision, refresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [target, setTarget] = useState<{ slug: string; day: string }>();
-  const enabled = optedIn(account);
+  const [target, setTarget] = useState<{ slug?: string; eventId?: string; day: string }>();
+  const choice = preference(account);
+  const enabled = choice === 'on' || choice === 'push';
+  // An existing opt-in for local reminders doesn't authorize token uploads.
+  const offerPush = enabled && !user?.is_anonymous && import.meta.env.VITE_AGENDA_PUSH_ENABLED === 'true';
+  const push = offerPush && choice === 'push';
+  useEffect(() => onAgendaTap(setTarget), []);
+  useEffect(() => {
+    if (!isLoading && !push) syncAgendaDevice();
+    return () => { if (push) syncAgendaDevice(); };
+  }, [account, push, isLoading]);
   useEffect(() => { setStatus(''); }, [account]);
   const { events, isLoading: loadingEvents, isError } = useMyEvents(enabled);
   const eligible = useMemo(() => events.filter(reminderEligible), [events]);
@@ -77,8 +88,9 @@ export function EventReminders({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!target || isLoading || loadingEvents) return;
-    if (enabled && eligible.some(e => e.slug === target.slug)) {
-      navigate('/e/' + encodeURIComponent(target.slug) + '/dashboard?agenda=' + target.day);
+    const event = eligible.find(e => target.eventId ? e.id === target.eventId : e.slug === target.slug);
+    if (enabled && event) {
+      navigate('/e/' + encodeURIComponent(event.slug) + '/dashboard?agenda=' + target.day);
     }
     setTarget(undefined);
   }, [target, eligible, navigate, enabled, isLoading, loadingEvents]);
@@ -118,6 +130,7 @@ export function EventReminders({ children }: { children: ReactNode }) {
       if (isError || schedule.isError) { setStatus(t('agenda.syncError')); return; }
       if (loadingEvents || (ids.length && !schedule.data)) return;
       if ((await LocalNotifications.checkPermissions()).display !== 'granted') {
+        if (!stale) syncAgendaDevice();
         if (!stale) setStatus(t('agenda.denied'));
         return;
       }
@@ -125,10 +138,24 @@ export function EventReminders({ children }: { children: ReactNode }) {
       localStorage.setItem('eventbliss:agenda-owner',account);
       const plans = planReminders(eligible,schedule.data ?? [],Date.now(),t('agenda.today'));
       const count = await reconcile(plans);
+      if (!stale && push) {
+        const bySlug = new Map(eligible.map(e => [e.slug,e.id]));
+        syncAgendaDevice({account, locale:i18n.language, planned:plans.slice(0,count).map(p => ({
+          id:bySlug.get(p.slug)!, at:p.at,
+        }))});
+      }
       if (!stale) setStatus(t('agenda.scheduled',{ count, total: plans.length }));
     }).catch(() => { if (!stale) setStatus(t('agenda.syncError')); });
     return () => { stale = true; };
-  }, [isLoading,account,enabled,eligible,ids,loadingEvents,isError,schedule.data,schedule.isError,schedule.dataUpdatedAt,revision,t]);
+  }, [isLoading,account,enabled,eligible,ids,loadingEvents,isError,schedule.data,schedule.isError,schedule.dataUpdatedAt,revision,t,i18n.language,push]);
+
+  function togglePush() {
+    if (!offerPush || busy) return;
+    try {
+      localStorage.setItem(key(account), push ? 'on' : 'push');
+      refresh(x => x+1);
+    } catch { setStatus(t('agenda.syncError')); }
+  }
 
   async function toggle() {
     if (!account || busy) return;
@@ -145,7 +172,7 @@ export function EventReminders({ children }: { children: ReactNode }) {
     } catch { setStatus(t('agenda.syncError')); }
     finally { setBusy(false); }
   }
-  return <controls.Provider value={{ enabled, busy, status, toggle }}>{children}</controls.Provider>;
+  return <controls.Provider value={{ enabled, busy, status, toggle, offerPush, push, togglePush }}>{children}</controls.Provider>;
 }
 
 export function ReminderSwitch() {
@@ -164,6 +191,11 @@ export function ReminderSwitch() {
       </span>
     </button>
     <p className="text-xs leading-relaxed text-muted-foreground">{t('agenda.info')}</p>
+    {control.offerPush && <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 border-t border-border pt-2 text-sm">
+      <input type="checkbox" className="size-5 shrink-0 accent-primary" data-testid="agenda-remote"
+        checked={control.push} disabled={busy} onChange={control.togglePush} />
+      {t('agenda.remote')}
+    </label>}
     {status && <p role="status" className="mt-1 text-xs">{status}</p>}
   </div>;
 }

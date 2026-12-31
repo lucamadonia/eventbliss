@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import './expedition.css';
 import { MapLoading } from './MapLoading';
 import { usePausableTimeout } from '../engine/TimerSystem';
@@ -130,7 +131,7 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
     if (!online?.isHost) return;
     online.broadcast('findit-map-state', { ...publicGuessRound({ roundNumber, phase, countdown, guesses, location }), phaseStartsAt: sync.phaseStartsAt });
   }, [online, roundNumber, phase, countdown, guesses, location, sync.phaseStartsAt]);
-  useEffect(() => {
+  const subscribeRound = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast('findit-map-state', data => {
       if (data.roundNumber !== roundNumber) return;
@@ -144,7 +145,8 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
       if (data.phase === 'result') { setAllDoneGuesses(incoming); setWaitingForResults(false); }
 
     });
-  }, [online, roundNumber]);
+  });
+  useEffect(() => subscribeRound(), [online, roundNumber, subscribeRound]);
 
   // --- Online: Non-host listens for results ---
   useEffect(() => {
@@ -162,13 +164,14 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
   }, [online, roundNumber]);
 
   // --- Online: Host broadcasts phase transitions ---
-  useEffect(() => {
+  const publishCountdown = useEventCallback(() => {
     if (!online?.isHost) return;
     online.broadcast('findit-map-phase', { phase, countdown, roundNumber, phaseStartsAt: sync.phaseStartsAt });
-  }, [online, phase, roundNumber, sync.phaseStartsAt]);
+  });
+  useEffect(() => publishCountdown(), [online, phase, roundNumber, sync.phaseStartsAt, publishCountdown]);
 
   // --- Online: Non-host listens for phase transitions ---
-  useEffect(() => {
+  const subscribeGuesses = useEventCallback(() => {
     if (!online || online.isHost) return;
     const unsub = online.onBroadcast('findit-map-phase', (data) => {
       if (data.roundNumber !== roundNumber) return;
@@ -177,7 +180,8 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
       if (p === 'showing') { setPhase('showing'); }
     });
     return unsub;
-  }, [online, myGuessPlaced, roundNumber, paused, inputOpen]);
+  });
+  useEffect(() => subscribeGuesses(), [online, myGuessPlaced, roundNumber, paused, inputOpen, subscribeGuesses]);
 
   usePausableTimeout(() => { setPhase('guessing'); setCountdown(timerSeconds); },
     phase === 'showing' && (!online || online.isHost) ? 2500 : null, online?.isConnected !== false);
@@ -239,7 +243,7 @@ export default function MapRound({ location: promptLocation, players, roundNumbe
   const handleMapClick = useCallback((lat: number, lng: number) => {
     if (online && (myGuessPlaced || paused || !inputOpen)) return;
     setPinPos({ lat, lng });
-  }, [online, myGuessPlaced, roundNumber, paused, inputOpen]);
+  }, [online, myGuessPlaced, paused, inputOpen]);
   const handleHandoffReady = () => { setGuessMapReady(false); setPhase('guessing'); setCountdown(timerSeconds); };
   const handleNextRound = () => { onRoundComplete((allDoneGuesses.length ? allDoneGuesses : guesses).map(g => ({ playerId: g.playerId, distanceKm: g.distanceKm }))); };
   const sortedGuesses = [...allDoneGuesses].sort((a, b) => a.distanceKm - b.distanceKm);

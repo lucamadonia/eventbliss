@@ -1,207 +1,107 @@
-import { Users, TrendingUp, Clock, Calendar, Wallet, MessageSquare, Sparkles } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEventClock } from "@/hooks/useEventClock";
+import { useWebSchedule } from "@/hooks/useWebSchedule";
+import { hhmm } from "@/lib/schedule-utils";
+import { eventAgenda, eventFocus, eventPhase, type EventCommands, type GuestTarget } from "@/lib/event-focus";
+import { Wallet, MessageSquare, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { EventGameCard } from "./EventGameCard";
+import { EventSummary } from "./EventSummary";
 import type { EventData, Participant } from "@/hooks/useEvent";
 
 interface OverviewTabProps {
   canHost?: boolean;
+  member: boolean;
+  onToday: () => void;
   event: EventData;
-  participants: Participant[];
-  responseCount: number;
+  participants?: Participant[];
+  responseCount?: number;
   slug: string;
+  allowedTabs: string[];
   onTabChange: (tab: string) => void;
 }
 
-export const OverviewTab = ({ event, participants, responseCount, slug, onTabChange, canHost }: OverviewTabProps) => {
+export function OverviewTab({ event, participants, responseCount, slug, onTabChange, canHost, allowedTabs, member, onToday }: OverviewTabProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
-
-  const getStatusLabel = (status: string) => {
-    const statusMap: Record<string, string> = {
-      draft: t('dashboard.overview.statuses.draft'),
-      planning: t('dashboard.overview.statuses.planning'),
-      active: t('dashboard.overview.statuses.active'),
-      completed: t('dashboard.overview.statuses.completed'),
-      cancelled: t('dashboard.overview.statuses.cancelled'),
-    };
-    return statusMap[status] || status;
+  type GuestFilter = Exclude<GuestTarget, "invite">;
+  const [filter, setFilter] = useState<GuestFilter>("all");
+  const listTitle = useRef<HTMLHeadingElement>(null);
+  const [jump, setJump] = useState(false);
+  const now = useEventClock();
+  const today = eventPhase(event, now) === "today";
+  const showAgenda = member && today && allowedTabs.includes("planner");
+  const { query: { data } } = useWebSchedule(event.id, !!canHost, showAgenda);
+  const live = useMemo(() => showAgenda && data ? eventAgenda(event, now, data.activities.map(item => ({
+    id: item.id, dayDate: item.day_date, title: item.title, location: item.location,
+    startTime: hhmm(item.start_time), endTime: hhmm(item.end_time),
+  }))) : null, [showAgenda, data, event, now]);
+  const showGuests = (status: GuestFilter) => {
+    setFilter(status);
+    setJump(true);
   };
+  useLayoutEffect(() => {
+    const title = listTitle.current;
+    const panel = title?.closest(".event-panel");
+    if (!jump || !panel || !title) return;
+    title.focus({ preventScroll: true });
+    panel.scrollTop += title.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16;
+    setJump(false);
+  }, [jump]);
+  const filtered = filter === "all" ? participants : participants?.filter(p => p.status === filter);
+  const commands: EventCommands = {};
+  if (allowedTabs.includes("planner")) commands.schedule = today ? onToday : () => onTabChange("planner");
+  if (allowedTabs.includes("messages")) commands.messages = () => onTabChange("messages");
+  if (allowedTabs.includes("formbuilder")) commands.form = () => onTabChange("formbuilder");
+  if (allowedTabs.includes("responses")) commands.answers = () => onTabChange("responses");
+  if (allowedTabs.includes("expenses")) commands.expenses = () => onTabChange("expenses");
+  if (canHost && participants) commands.invited = () => showGuests("invited");
+  const focus = eventFocus(event, now, commands, participants, responseCount);
+  const actions = [
+    { id: "expenses", icon: Wallet, open: () => navigate(`/e/${slug}/expenses`) },
+    { id: "messages", icon: MessageSquare, open: () => onTabChange("messages") },
+    { id: "ai", icon: Sparkles, open: () => onTabChange("ai") },
+  ];
 
-  const getParticipantStatus = (status: string) => {
-    const statusMap: Record<string, string> = {
-      confirmed: t('dashboard.overview.participantStatus.confirmed'),
-      declined: t('dashboard.overview.participantStatus.declined'),
-      maybe: t('dashboard.overview.participantStatus.maybe'),
-      invited: t('dashboard.overview.participantStatus.invited'),
-    };
-    return statusMap[status] || status;
-  };
-
-  return (
-    <div className="space-y-6">
-      {canHost && <EventGameCard key={event.id} event={event} />}
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <GlassCard className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/20">
-              <Users className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{participants.length}</p>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.participants')}</p>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-secondary/20">
-              <TrendingUp className="w-5 h-5 text-secondary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{responseCount}</p>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.responses')}</p>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-accent/20">
-              <Clock className="w-5 h-5 text-accent" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">
-                {Math.round((responseCount / Math.max(participants.length, 1)) * 100)}%
-              </p>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.responseRate')}</p>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/20">
-              <Calendar className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold capitalize">{getStatusLabel(event.status)}</p>
-              <p className="text-sm text-muted-foreground">{t('common.status')}</p>
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Missing Responses Alert */}
-      {participants.length > responseCount && (
-        <GlassCard className="p-4 border-warning/50 bg-warning/5">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-lg bg-warning/20">
-              <Clock className="w-5 h-5 text-warning" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-warning">{t('dashboard.overview.pendingResponses')}</h4>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t('dashboard.overview.pendingResponsesDesc', { count: participants.length - responseCount })}
-              </p>
-            </div>
-          </div>
-        </GlassCard>
-      )}
-
-      {/* Participants List */}
-      <GlassCard className="p-6">
-        <h3 className="font-display text-xl font-bold mb-4">{t('dashboard.overview.participants')}</h3>
-        <div className="space-y-3">
-          {participants.map((p) => (
-            <div
-              key={p.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-background/30"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground font-bold">
-                  {p.name.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="font-medium">{p.name}</p>
-                  <p className="text-sm text-muted-foreground capitalize">
-                    {p.role === "organizer" ? t('dashboard.team.roles.organizer') : t('dashboard.team.roles.guest')}
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  p.status === "confirmed"
-                    ? "bg-green-500/20 text-green-400"
-                    : p.status === "declined"
-                    ? "bg-red-500/20 text-red-400"
-                    : p.status === "maybe"
-                    ? "bg-yellow-500/20 text-yellow-400"
-                    : "bg-muted/50 text-muted-foreground"
-                }`}
-              >
-                {getParticipantStatus(p.status)}
-              </span>
-            </div>
-          ))}
-          {participants.length === 0 && (
-            <p className="text-muted-foreground text-center py-4">
-              {t('dashboard.overview.noParticipants')}
-            </p>
-          )}
-        </div>
-      </GlassCard>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <GlassCard
-          className="p-6 cursor-pointer hover:bg-background/30 transition-colors"
-          onClick={() => navigate(`/e/${slug}/expenses`)}
-        >
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-primary/20">
-              <Wallet className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h4 className="font-bold">{t('dashboard.overview.quickActions.expenses')}</h4>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.quickActions.expensesDesc')}</p>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard
-          className="p-6 cursor-pointer hover:bg-background/30 transition-colors"
-          onClick={() => onTabChange("messages")}
-        >
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-secondary/20">
-              <MessageSquare className="w-6 h-6 text-secondary" />
-            </div>
-            <div>
-              <h4 className="font-bold">{t('dashboard.overview.quickActions.messages')}</h4>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.quickActions.messagesDesc')}</p>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard
-          className="p-6 cursor-pointer hover:bg-background/30 transition-colors"
-          onClick={() => onTabChange("ai")}
-        >
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-accent/20">
-              <Sparkles className="w-6 h-6 text-accent" />
-            </div>
-            <div>
-              <h4 className="font-bold">{t('dashboard.overview.quickActions.ai')}</h4>
-              <p className="text-sm text-muted-foreground">{t('dashboard.overview.quickActions.aiDesc')}</p>
-            </div>
-          </div>
-        </GlassCard>
-      </div>
+  return <div className="space-y-4">
+    <EventSummary event={event} participants={participants} responseCount={responseCount}
+      onGuests={showGuests} onResponses={commands.answers} focus={focus} live={live} />
+    <div className="grid gap-2 sm:grid-cols-3">
+      {actions.filter(action => allowedTabs.includes(action.id) && !(focus?.step === "messages" && action.id === "messages")).map(({id, icon: Icon, open}) =>
+        <button type="button" className="event-card flex min-h-12 items-center gap-3 p-4 text-start hover:bg-muted" key={id} onClick={open}>
+          <Icon aria-hidden size={20} />
+          <span>
+            <strong className="block font-semibold">{t(`dashboard.overview.quickActions.${id}`)}</strong>
+            <span className="text-sm text-muted-foreground">{t(`dashboard.overview.quickActions.${id}Desc`)}</span>
+          </span>
+        </button>)}
     </div>
-  );
-};
+    {canHost && <EventGameCard key={event.id} event={event} />}
+    <section className="event-card p-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 ref={listTitle} tabIndex={-1} className="text-lg font-semibold">{t("dashboard.overview.participants")}
+          {filter !== "all" && <> · {t(`nativeGuests.status.${filter}`)}</>}
+        </h3>
+        {filter !== "all" && <button className="event-filter" type="button" onClick={() => showGuests("all")}>
+          {t("eventStudio.smart.reset")}
+        </button>}
+      </div>
+      {!participants && <p role="status">{t("eventStudio.unavailable")}</p>}
+      {participants?.length === 0 && <p>{t("dashboard.overview.noParticipants")}</p>}
+      {!!participants?.length && !filtered?.length && <p>{t("nativeGuests.noResults")}</p>}
+      <ul className="grid gap-x-6 md:grid-cols-2">
+        {filtered?.map(p => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-muted font-semibold">{p.name.charAt(0).toUpperCase()}</span>
+            <div className="min-w-0">
+              <p className="font-semibold">{p.name}</p>
+              <p className="text-sm text-muted-foreground">{t(`dashboard.team.roles.${p.role}`)}</p>
+            </div>
+          </div>
+          <span className="event-status bg-muted">{t(`nativeGuests.status.${p.status}`)}</span>
+        </li>)}
+      </ul>
+    </section>
+  </div>;
+}
