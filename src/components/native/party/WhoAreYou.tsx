@@ -1,3 +1,4 @@
+import { whoAreYouSeats } from "./who-are-you-utils";
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Search, UserPlus } from 'lucide-react';
@@ -12,15 +13,6 @@ import { usePartyScreenTrace } from './ui-trace';
 
 /** Search appears from seven seats on (masterplan 3.3). */
 export const WHO_SEARCH_FROM = 7;
-
-/** Guest seats (🔁) are pickable; phone seats (📱) are only listed. Banned seats never show. */
-export function whoAreYouSeats(members: readonly ControllerMember[], ownPlayerId: string | null) {
-  const visible = members.filter(m => !m.banned && m.player_id !== ownPlayerId);
-  return {
-    guests: visible.filter(m => m.controlled_by != null),
-    phones: visible.filter(m => m.controlled_by == null),
-  };
-}
 
 export interface SeatNotice { text: string; code: string | null }
 
@@ -106,7 +98,7 @@ export function WhoAreYou({ hostName, members, ownPlayerId, points, busy, notice
       </motion.ul>
 
       {phones.length > 0 && (
-        <div className="space-y-2 opacity-45">
+        <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-white/70">{t('partyPlay.who.alreadyIn', 'Schon mit eigenem Handy dabei')}</p>
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-white/80" aria-label={t('partyPlay.who.alreadyIn', 'Schon mit eigenem Handy dabei')}>
             {phones.map(member => (

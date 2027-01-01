@@ -28,7 +28,8 @@ import TVTimer from '../components/TVTimer';
 import { tvPanel, tvType } from '../tv-tokens';
 import { lu } from '../components/tv-lobby-scale';
 import type { PartyNightState } from '../party-types';
-import { PJ, PixelBuzz, PixelReveal, type PixelPlayer } from './pixeljagd/PixelMoments';
+import { PJ } from "./pixeljagd/pixel-moments-utils";
+import { PixelBuzz, PixelReveal, type PixelPlayer } from "./pixeljagd/PixelMoments";
 
 interface Props {
   gameState: Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { PJ } from "./pixel-moments-utils";
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +8,6 @@ import { lu } from '../../components/tv-lobby-scale';
 import TVPlayerAvatar from '../../cinema/TVPlayerAvatar';
 import TVBurst from '../../cinema/TVBurst';
 import { useTVCue } from '../../cinema/tv-cue-context';
-
-export const PJ = { primary: '#38BDF8', accent: '#FDE047', dim: '#94A3B8', text: '#F1F5F9', miss: '#ff6b98' };
 
 export interface PixelPlayer { id: string; name: string; color: string; score: number; avatar?: string }
 

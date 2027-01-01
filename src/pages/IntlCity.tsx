@@ -330,7 +330,7 @@ export default function IntlCity() {
               {city.region} · {meta.label}
             </Badge>
 
-            <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 leading-tight">
+            <h1 lang={lang} className="hyphens-auto [overflow-wrap:anywhere] text-[clamp(1.75rem,8vw,3rem)] md:text-7xl font-display font-bold mb-6 leading-tight">
               {meta.h1Prefix} <AuroraText as="span">{city.name}</AuroraText>
             </h1>
 

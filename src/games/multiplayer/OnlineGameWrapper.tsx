@@ -3,7 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Flag, Crown, Loader2, WifiOff, RefreshCw } from "lucide-react";
 import { gameRoomSession, useGameRoom, type RoomPlayer } from "./useGameRoom";
 import ConnectionStatus from "./ConnectionStatus";
-import { gameStageStyle } from '../ui/GameStage';
+import { gameStageStyle } from "../ui/game-theme";
 import type { OnlineGameProps } from "./OnlineGameTypes";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -17,7 +17,7 @@ import { playableGames } from "@/lib/playable-games";
 import { partyMotion } from "@/lib/party-motion";
 import { useTvLink } from "./useTvLink";
 import { tvLinked } from "./tv-link";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 
 const EP = {
   bg: "#0a0e14",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllPayouts, useUpdatePayoutStatus, useAllAffiliates } from "@/hooks/useAffiliate";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +48,7 @@ const statusColors: Record<string, string> = {
   failed: "bg-red-500",
 };
 
-const statusIcons: Record<string, any> = {
+const statusIcons: Record<string, import("lucide-react").LucideIcon> = {
   pending: Clock,
   processing: Loader2,
   completed: CheckCircle,
@@ -67,7 +67,7 @@ export function PayoutsTab() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isProcessOpen, setIsProcessOpen] = useState(false);
-  const [selectedPayout, setSelectedPayout] = useState<any>(null);
+  const [selectedPayout, setSelectedPayout] = useState<import("@/integrations/supabase/types").Tables<"affiliate_payouts"> & { affiliate?: import("@/integrations/supabase/types").Tables<"affiliates"> }>(null);
   const [payoutReference, setPayoutReference] = useState("");
 
   const { data: payouts, isLoading } = useAllPayouts();
@@ -109,7 +109,7 @@ export function PayoutsTab() {
     }).format(amount);
   };
 
-  const handleProcess = (payout: any) => {
+  const handleProcess = (payout) => {
     setSelectedPayout(payout);
     setPayoutReference("");
     setIsProcessOpen(true);
@@ -404,7 +404,7 @@ export function PayoutsTab() {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">{t("affiliate.admin.amount", "Betrag")}</p>
-                  <p className="text-2xl font-bold">{formatCurrency(parseFloat(selectedPayout.amount))}</p>
+                  <p className="text-2xl font-bold">{formatCurrency(selectedPayout.amount)}</p>
                 </div>
               </div>
 

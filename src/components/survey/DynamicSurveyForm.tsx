@@ -126,12 +126,11 @@ const DynamicSurveyForm = ({
   const config = mergeWithDefaults(previewSettings ?? settings);
   const dateBlocks = getDateBlocksArray(config.date_blocks, config.date_warnings);
   const questionConfig = config.question_config;
-  // Only require the questions the organizer actually enabled. `t` goes in so the
-  // validation messages reach guests in their own language; i18n.language is a dep
-  // so switching language rebuilds the schema instead of freezing the old strings.
+  // Only require the questions the organizer actually enabled. The translator changes
+  // when the guest switches languages, refreshing the validation messages.
   const responseSchema = useMemo(
     () => makeDynamicResponseSchema(t as unknown as SchemaTranslate, questionConfig),
-    [t, i18n.language, questionConfig],
+    [t, questionConfig],
   );
 
   // Event branding → CSS vars for the whole form body (selected states, submit,
@@ -199,11 +198,10 @@ const DynamicSurveyForm = ({
   const currentStepId = stepIds[currentStep];
   const showStep = (id: string) => !guided || currentStepId === id;
 
+  const previewIndex = previewQuestionKey ? stepIds.indexOf(previewQuestionKey) : -1;
   useEffect(() => {
-    if (!previewQuestionKey || !guided) return;
-    const index = stepIds.indexOf(previewQuestionKey);
-    if (index >= 0) setGuidedStep(index);
-  }, [previewQuestionKey, guided, stepIds.join("|")]);
+    if (guided && previewIndex >= 0) setGuidedStep(previewIndex);
+  }, [previewIndex, guided]);
 
   const goNext = async () => {
     if (currentStepId === "participant" && !previewMode) {

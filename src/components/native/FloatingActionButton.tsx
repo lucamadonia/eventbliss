@@ -1,5 +1,5 @@
 /**
- * FloatingActionButton — violet gradient FAB above the tab bar.
+ * FloatingActionButton — themed FAB above the tab bar.
  * Opens a bottom sheet with quick actions: create event, join, quick game.
  */
 import { NativeOverlayPortal } from "./NativeOverlayPortal";
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
 import { spring } from "@/lib/motion";
-import { useTabBarVisible } from "./BottomTabBar";
+import { useTabBarVisible } from "./bottom-tabs";
 import GameRoomSheet from "./GameRoomSheet";
 
 interface Action {
@@ -26,7 +26,6 @@ interface Action {
   label: string;
   path?: string;
   onClick?: () => void;
-  color: string;
 }
 
 export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
@@ -72,31 +71,26 @@ export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
       icon: QrCode,
       label: t("nativeFab.scanQr", "QR-Code scannen"),
       path: "/scan-qr",
-      color: "from-violet-500 to-cyan-400",
     },
     {
       icon: Calendar,
       label: t("nativeFab.createEvent"),
       path: "/create",
-      color: "from-violet-500 to-fuchsia-500",
     },
     {
       icon: Users,
       label: t("nativeFab.joinEvent"),
       path: "/join",
-      color: "from-cyan-500 to-teal-500",
     },
     {
       icon: Wifi,
       label: t("nativeFab.createRoom"),
       onClick: () => openRoom("create"),
-      color: "from-emerald-500 to-green-500",
     },
     {
       icon: LogIn,
       label: t("nativeFab.joinRoom"),
       path: "/join-room",
-      color: "from-sky-500 to-blue-500",
     },
     ...(isGamesTab
       ? []
@@ -105,7 +99,6 @@ export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
             icon: Gamepad2,
             label: t("nativeFab.quickGame"),
             path: "/games",
-            color: "from-amber-500 to-pink-500",
           } as Action,
         ]),
   ];
@@ -142,7 +135,7 @@ export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
         {/* FAB + action stack */}
         {/* 10px Luft ueber der Tab-Leiste - Hoehe kommt aus --tabbar-space. */}
         <div
-          className="fixed z-50 right-5 pointer-events-none"
+          className="fixed z-50 end-5 flex flex-col items-end pointer-events-none"
           style={{ bottom: "calc(var(--tabbar-space) + 10px)" }}
         >
           <AnimatePresence>
@@ -170,13 +163,11 @@ export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
                       exit={{ x: 40, opacity: 0, scale: 0.8 }}
                       transition={{ ...spring.bouncy, delay: i * 0.05 }}
                     >
-                      <span className="px-3 py-1.5 rounded-full bg-background/80 backdrop-blur border border-border text-sm text-foreground font-medium whitespace-nowrap shadow-lg">
+                      <span className="px-3 py-1.5 rounded-full bg-card border border-border text-sm text-card-foreground font-medium whitespace-nowrap shadow-lg">
                         {a.label}
                       </span>
-                      <div
-                        className={`w-12 h-12 rounded-full bg-gradient-to-br ${a.color} flex items-center justify-center shadow-lg`}
-                      >
-                        <Icon className="w-5 h-5 text-white" />
+                      <div className="w-12 h-12 rounded-full bg-card text-primary flex items-center justify-center shadow-lg">
+                        <Icon className="w-5 h-5" />
                       </div>
                     </motion.button>
                   );
@@ -191,12 +182,12 @@ export function FloatingActionButton({ inline = false }: { inline?: boolean }) {
               aria-label={t(open ? "common.close" : "common.actions")}
               aria-expanded={open}
               onClick={handleToggle}
-              className="pointer-events-auto w-14 h-14 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-[0_0_30px_rgba(139,92,246,0.5)] flex items-center justify-center border border-white/20"
+              className="pointer-events-auto w-14 h-14 rounded-full gradient-primary text-primary-foreground shadow-md flex items-center justify-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               whileTap={{ scale: 0.92 }}
               animate={{ rotate: open ? 45 : 0 }}
               transition={spring.snappy}
             >
-              <Plus className="w-6 h-6 text-white" />
+              <Plus className="w-6 h-6" />
             </motion.button>
           )}
         </div>

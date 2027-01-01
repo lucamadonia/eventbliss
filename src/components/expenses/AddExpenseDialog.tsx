@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -92,7 +93,7 @@ export const AddExpenseDialog = ({
   const [splits, setSplits] = useState<SplitShare[]>([]);
 
   // Initialize splits when participants change or dialog opens
-  useEffect(() => {
+  const initializeSplits = useEventCallback(() => {
     if (open && participants.length > 0) {
       const amount = parseFloat(formData.amount) || 0;
       const activeCount = participants.length;
@@ -108,13 +109,14 @@ export const AddExpenseDialog = ({
         }))
       );
     }
-  }, [open, participants]);
+  });
+  useEffect(() => initializeSplits(), [open, participants, initializeSplits]);
 
+  const activeSplitCount = splits.filter((s) => !s.excluded).length;
   // Recalculate splits when amount or split type changes
   useEffect(() => {
     const amount = parseFloat(formData.amount) || 0;
-    const activeSplits = splits.filter((s) => !s.excluded);
-    const activeCount = activeSplits.length;
+    const activeCount = activeSplitCount;
 
     if (splitType === "equal" && activeCount > 0) {
       const equalShare = amount / activeCount;
@@ -127,7 +129,7 @@ export const AddExpenseDialog = ({
         }))
       );
     }
-  }, [formData.amount, splitType, splits.filter((s) => !s.excluded).length]);
+  }, [formData.amount, splitType, activeSplitCount]);
 
   const handleCategorySelect = (category: string) => {
     setFormData((prev) => ({ ...prev, category }));
@@ -231,7 +233,7 @@ export const AddExpenseDialog = ({
     }
   };
 
-  const activeSplitCount = splits.filter((s) => !s.excluded).length;
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

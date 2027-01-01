@@ -32,7 +32,7 @@
 .game-poster > img { object-position:center 36%; }
 .game-poster > div:first-of-type { background:linear-gradient(0deg,var(--stage-bg),color-mix(in srgb,var(--stage-bg) 85%,transparent) 25%,transparent 80%); }
 .game-poster .stage-title { font-weight:900; text-shadow:0 2px 6px #000b; }
-.game-poster .stage-eyebrow { text-shadow:0 1px 5px #000; }
+.game-poster .stage-eyebrow { width:fit-content; padding:4px 8px; border-radius:8px; background:#090711e6; }
 .stage-progress { height:6px; border-radius:9px; }
 .stage-progress>span { background:linear-gradient(90deg,var(--stage-accent),var(--stage-secondary));border-radius:inherit; }
 .stage-action--primary { box-shadow:inset 0 2px 1px #ffffff42,inset 0 -4px 1px #09093329; }

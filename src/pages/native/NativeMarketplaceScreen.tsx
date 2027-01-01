@@ -49,8 +49,8 @@ const CATEGORY_GRADIENTS: Record<string, string> = {
 
 const TIER_COLORS: Record<string, { ring: string; badge: string; text: string }> = {
   starter: { ring: "", badge: "bg-muted", text: "text-muted-foreground" },
-  professional: { ring: "ring-1 ring-violet-500/30", badge: "bg-violet-500/15", text: "text-violet-400" },
-  enterprise: { ring: "ring-2 ring-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.1)]", badge: "bg-amber-500/15", text: "text-amber-400" },
+  professional: { ring: "ring-1 ring-violet-500/30", badge: "bg-violet-500/15", text: "text-primary" },
+  enterprise: { ring: "ring-2 ring-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.1)]", badge: "bg-amber-500/15", text: "text-warning" },
 };
 
 // ─── ServiceCard ─────────────────────────────────────────────────
@@ -89,13 +89,13 @@ function NativeServiceCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
 
         {/* Category pill */}
-        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-md text-[11px] font-medium text-white">
+        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[11px] font-medium text-white">
           {t(`marketplace.categories.${service.category}`, service.category)}
         </span>
 
         {/* Featured */}
         {service.is_featured && (
-          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 text-[10px] font-bold text-white">
+          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
             {t("marketplace.featured", "Featured")}
           </span>
         )}
@@ -120,7 +120,7 @@ function NativeServiceCard({
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
-            <Star size={12} className="fill-amber-400 text-amber-400" />
+            <Star size={12} className="fill-current text-warning" />
             <span className="text-foreground font-medium">{service.avg_rating}</span>
             <span>({service.review_count})</span>
           </div>
@@ -269,25 +269,28 @@ export default function NativeMarketplaceScreen() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...spring.soft, delay: 0.15 }}
       >
-        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-foreground/[0.06] backdrop-blur border border-border focus-within:border-primary/40 transition-colors">
+        <div className="flex items-center gap-1 ps-4 pe-1 py-1 rounded-2xl bg-foreground/[0.06] backdrop-blur border border-border focus-within:border-primary/40 transition-colors">
           <Search size={16} className="text-muted-foreground shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder={t("marketplace.searchPlaceholder", "Services suchen...")}
-            className="flex-1 bg-transparent text-foreground text-sm placeholder:text-muted-foreground/50 outline-none"
+            aria-label={t("common.search")}
+            className="min-w-0 flex-1 bg-transparent text-foreground text-sm placeholder:text-muted-foreground outline-none"
           />
           {search && (
-            <button onClick={() => { setSearch(""); setPage(1); }} className="p-0.5">
+            <button onClick={() => { setSearch(""); setPage(1); }} aria-label={t("common.clear")} className="grid h-12 w-12 shrink-0 place-items-center">
               <X size={14} className="text-muted-foreground" />
             </button>
           )}
           <button
+            aria-label={t("marketplace.filters.title")}
+            aria-expanded={showFilters}
             onClick={() => { setShowFilters((v) => !v); haptics.light(); }}
             className={cn(
-              "p-1.5 rounded-lg transition-colors",
-              showFilters ? "bg-primary/20 text-primary" : "text-muted-foreground",
+              "grid h-12 w-12 shrink-0 place-items-center rounded-xl transition-colors",
+              showFilters ? "bg-primary text-primary-foreground" : "text-muted-foreground",
             )}
           >
             <SlidersHorizontal size={16} />
@@ -343,7 +346,7 @@ export default function NativeMarketplaceScreen() {
                   value={cityFilter}
                   onChange={(e) => { setCityFilter(e.target.value); setPage(1); }}
                   placeholder={t("marketplace.filters.cityPlaceholder", "z.B. Berlin")}
-                  className="flex-1 bg-foreground/[0.06] border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 max-w-[180px]"
+                  className="flex-1 bg-foreground/[0.06] border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary max-w-[180px]"
                 />
               </div>
 
@@ -376,11 +379,11 @@ export default function NativeMarketplaceScreen() {
                   className={cn(
                     "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all border",
                     ratingFilter
-                      ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                      ? "bg-warning/10 text-warning border-amber-500/30"
                       : "bg-foreground/[0.06] text-muted-foreground border-transparent",
                   )}
                 >
-                  <Star size={11} className={ratingFilter ? "fill-amber-400 text-amber-400" : ""} />
+                  <Star size={11} className={ratingFilter ? "fill-current text-warning" : ""} />
                   {t("marketplace.filters.rating4plus", "4+ Sterne")}
                 </button>
 

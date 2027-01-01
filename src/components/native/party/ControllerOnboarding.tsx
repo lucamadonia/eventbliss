@@ -1,3 +1,4 @@
+import { myPendingClaim } from "./controller-onboarding-utils";
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Clock3 } from 'lucide-react';
@@ -14,7 +15,8 @@ import { checkPop, partyMotion, playerGlow } from '@/lib/party-motion';
 import { PartySheet, SeatAvatar } from './PartySheet';
 import { PlayerProfileEditor } from './PlayerProfileEditor';
 import { usePartyScreenTrace } from './ui-trace';
-import { whoAreYouSeats, WhoAreYou, type SeatNotice } from './WhoAreYou';
+import { whoAreYouSeats } from "./who-are-you-utils";
+import { WhoAreYou, type SeatNotice } from "./WhoAreYou";
 
 type Step = { kind: 'who' } | { kind: 'profile'; claimed: boolean } | { kind: 'pending'; guest: ControllerMember };
 interface Props {
@@ -22,9 +24,6 @@ interface Props {
   /** Full party, no own seat yet: only a guest seat can be taken (B13). */
   seatless?: boolean;
 }
-
-/** My own pending takeover (server marks it only for the claimer). */
-export const myPendingClaim = (data: ControllerPartyData) => data.members.find(m => m.pending_claim_mine) ?? null;
 
 /**
  * Fresh join: "Wer bist du?" → (claim | new seat) → profile → lobby.

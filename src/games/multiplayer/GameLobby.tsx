@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,8 +9,8 @@ import {
 } from "lucide-react";
 import { useGameRoom, getSavedRoom, getRoomHistory, removeFromRoomHistory, type RoomPlayer } from "./useGameRoom";
 import { useOpenRooms, broadcastRoomCreated, broadcastRoomClosed, broadcastRoomUpdated } from "./useOpenRooms";
-import { usePremium } from "@/hooks/usePremium";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { getBaseUrl } from "@/lib/platform";
 import { playableGames } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
@@ -19,7 +20,7 @@ import { eventGameMessage, eventRoundFor } from "./event-game-invite";
 import { shareGameMessage } from "./share-game-message";
 import { availabilityLabel, roomGameAvailability } from "./room-availability";
 import RoomGameTile from "./RoomGameTile";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { onlineRoomLobbyState } from "@/games/tv/tv-lobby-state";
 
 const EP = {
@@ -178,7 +179,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
   const [selectedGames, setSelectedGames] = useState<string[]>([gameId]);
   const [showGamePicker, setShowGamePicker] = useState(false);
 
-  const { isPremium } = usePremium();
+  const { isPremium } = usePartyAccess();
   const { user } = useAuthContext();
   const { room, players, roomHasPremium, isHost, myPlayerId, createRoom, joinRoom, leaveRoom, setReady, selectGames, startGame, kickPlayer, error, connection } = useGameRoom();
   const openRooms = useOpenRooms();
@@ -203,7 +204,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
       const valid = ids.filter((id): id is string => typeof id === 'string' && playableGames.some(g => g.id === id));
       if (valid.length) setSelectedGames(valid);
     } else if (room?.gameId) setSelectedGames([room.gameId]);
-  }, [room?.gameId, isHost, selectedGame]);
+  }, [room.gameId, isHost, selectedGame, room?.settings?.selectedGameIds]);
 
   const savedRoom = getSavedRoom();
   const selectedConfig = playableGames.find(g => g.id === selectedGame);
@@ -258,22 +259,24 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
   }, [joinRoom, joinCode, joinName, isPremium]);
 
   // Auto-join if name + room come from URL (personalized invite link)
-  useEffect(() => {
+  const joinFromLink = useEventCallback(() => {
     if (urlRoom && view === "join" && !roomMatchesTarget) {
       handleJoin();
     }
-  }, []);
+  });
+  useEffect(() => joinFromLink(), [joinFromLink]);
 
   // When game starts (for guests): auto-navigate to the SAME game the host selected.
   // CRITICAL: Use room.gameId (from host's broadcast), NOT local selectedGame.
   const navigatedSession = useRef('');
-  useEffect(() => {
+  const enterRunningGame = useEventCallback(() => {
     if (room?.status === 'lobby') navigatedSession.current = '';
     if (roomMatchesTarget && connection === "connected" && room?.status === "playing" && room.roomCode && navigatedSession.current !== room.sessionId) {
       navigatedSession.current = room.sessionId;
       onStart(players, room.roomCode, room.gameId || selectedGame);
     }
-  }, [roomMatchesTarget, connection, room?.status, room?.sessionId, room?.gameId]);
+  });
+  useEffect(() => enterRunningGame(), [roomMatchesTarget, connection, room?.status, room?.sessionId, room?.gameId, enterRunningGame]);
 
   const handleStart = useCallback(async () => {
     if (!isHost || !allReady || !room) return;
@@ -322,7 +325,7 @@ export function GameLobby({ gameId, gameName, onStart, onBack }: GameLobbyProps)
 
   const handleToggleReady = useCallback(() => {
     setReady(!myReady);
-  }, [players, setReady]);
+  }, [myReady, setReady]);
 
   const eventRound = isHost ? eventRoundFor(room, user?.id) : undefined;
   const handleShare = useCallback(async () => {

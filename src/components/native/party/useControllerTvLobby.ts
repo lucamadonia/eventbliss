@@ -8,7 +8,7 @@ import type { PartySession } from '@/games/party/session-schema';
 import { buildPartyNightState } from '@/games/party/standings';
 import { serverClock } from '@/games/party/scene-clock';
 import { controllerLobbyState } from '@/games/tv/tv-lobby-state';
-import { useTVContext } from '@/contexts/TVBroadcastContext';
+import { useTVContext } from "@/contexts/useTVContext";
 import { getBaseUrl } from '@/lib/platform';
 import { playableGames } from '@/lib/playable-games';
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfettiBurst } from '@/components/vfx/ConfettiBurst';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { NativeOverlayPortal } from '@/components/native/NativeOverlayPortal';
-import { useTVContext } from '@/contexts/TVBroadcastContext';
+import { useTVContext } from "@/contexts/useTVContext";
 import { gameRoomSession } from '@/games/multiplayer/useGameRoom';
 import { serverClock } from '@/games/party/scene-clock';
 import { sceneLocalTime } from '@/games/party/scene-schedule';

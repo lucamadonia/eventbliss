@@ -68,19 +68,19 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
       const since = new Date(Date.now() - rangeDays * 24 * 3600 * 1000).toISOString();
 
       const [imp, clk, battr, revRows] = await Promise.all([
-        (supabase.from as any)("marketplace_ai_events")
+        supabase.from("marketplace_ai_events")
           .select("*", { count: "exact", head: true })
           .eq("event_kind", "impression")
           .gte("created_at", since),
-        (supabase.from as any)("marketplace_ai_events")
+        supabase.from("marketplace_ai_events")
           .select("*", { count: "exact", head: true })
           .eq("event_kind", "click")
           .gte("created_at", since),
-        (supabase.from as any)("marketplace_ai_events")
+        supabase.from("marketplace_ai_events")
           .select("*", { count: "exact", head: true })
           .eq("event_kind", "booking_attributed")
           .gte("created_at", since),
-        (supabase.from as any)("marketplace_bookings")
+        supabase.from("marketplace_bookings")
           .select("total_price_cents, created_at, source")
           .eq("source", "ai_contextual")
           .gte("created_at", since),
@@ -102,7 +102,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     queryKey: ["admin-ai-ads-top-agencies"],
     staleTime: 60_000,
     queryFn: async (): Promise<AgencyAIPerformanceRow[]> => {
-      const { data } = await (supabase.from as any)("v_agency_ai_performance")
+      const { data } = await supabase.from("v_agency_ai_performance")
         .select("*")
         .order("impressions", { ascending: false })
         .limit(10);
@@ -117,7 +117,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     queryFn: async (): Promise<ServiceAIPerformanceRow[]> => {
       const since = new Date(Date.now() - rangeDays * 24 * 3600 * 1000).toISOString();
 
-      const { data: events } = await (supabase.from as any)("marketplace_ai_events")
+      const { data: events } = await supabase.from("marketplace_ai_events")
         .select("service_id, event_kind")
         .gte("created_at", since);
 
@@ -137,11 +137,11 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
 
       if (topIds.length === 0) return [];
 
-      const { data: services } = await (supabase.from as any)("marketplace_services")
+      const { data: services } = await supabase.from("marketplace_services")
         .select("id, slug, agencies!inner(name, marketplace_tier)")
         .in("id", topIds);
 
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("service_id, locale, title")
         .in("service_id", topIds)
         .in("locale", ["de", "en"]);
@@ -152,7 +152,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
         if (!existing || row.locale === "de") titleByService.set(row.service_id, row.title);
       }
 
-      return ((services as any[]) ?? []).map((s) => {
+      return ((services) ?? []).map((s) => {
         const c = counts.get(s.id) ?? { impressions: 0, clicks: 0 };
         const ctr = c.impressions > 0 ? c.clicks / c.impressions : 0;
         return {
@@ -174,7 +174,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     staleTime: 60_000,
     queryFn: async (): Promise<TimelinePoint[]> => {
       const since = new Date(Date.now() - rangeDays * 24 * 3600 * 1000).toISOString();
-      const { data } = await (supabase.from as any)("marketplace_ai_events")
+      const { data } = await supabase.from("marketplace_ai_events")
         .select("created_at, event_kind")
         .in("event_kind", ["impression", "click"])
         .gte("created_at", since);
@@ -200,7 +200,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     staleTime: 60_000,
     queryFn: async (): Promise<RequestTypeBucket[]> => {
       const since = new Date(Date.now() - rangeDays * 24 * 3600 * 1000).toISOString();
-      const { data } = await (supabase.from as any)("marketplace_ai_events")
+      const { data } = await supabase.from("marketplace_ai_events")
         .select("request_type, event_kind")
         .in("event_kind", ["impression", "click"])
         .gte("created_at", since);
@@ -226,7 +226,7 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     staleTime: 60_000,
     queryFn: async (): Promise<TierCtrBucket[]> => {
       const since = new Date(Date.now() - rangeDays * 24 * 3600 * 1000).toISOString();
-      const { data } = await (supabase.from as any)("marketplace_ai_events")
+      const { data } = await supabase.from("marketplace_ai_events")
         .select("agency_tier_at_event, event_kind")
         .in("event_kind", ["impression", "click"])
         .gte("created_at", since);
@@ -254,11 +254,11 @@ export function useAIAdStatsAdmin(rangeDays = 30) {
     queryKey: ["admin-ai-ads-recent"],
     staleTime: 30_000,
     queryFn: async () => {
-      const { data } = await (supabase.from as any)("marketplace_ai_events")
+      const { data } = await supabase.from("marketplace_ai_events")
         .select("id, event_kind, service_id, agency_id, request_type, match_category, match_position, section_title, city_hint, event_type_hint, agency_tier_at_event, created_at")
         .order("created_at", { ascending: false })
         .limit(20);
-      return (data as any[]) ?? [];
+      return (data) ?? [];
     },
   });
 

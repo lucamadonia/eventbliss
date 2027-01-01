@@ -5,10 +5,11 @@ import { useAmbientMotion } from '@/lib/useAmbientMotion';
 import TVPlayerAvatar from '../../cinema/TVPlayerAvatar';
 import { lu } from '../../components/tv-lobby-scale';
 import { tvType } from '../../tv-tokens';
-import { TS, alpha } from '../turn-stage/kit';
+import { TS } from "../turn-stage/kit";
+import { alpha } from "../turn-stage/kit-utils";
 
 export interface WhoAmIPlayer { id: string; name: string; color: string; avatar?: string; score: number; character: string; questionsAsked: number; guessedCorrectly: boolean; eliminated: boolean }
-export const WI_ANSWER = { yes: TS.good, maybe: TS.warn, no: TS.bad } as const;
+const WI_ANSWER = { yes: TS.good, maybe: TS.warn, no: TS.bad } as const;
 
 /**
  * Fragerunde (asking / answerVote / guessing): eine Szene — links die Person

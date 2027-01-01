@@ -11,7 +11,8 @@ import TVPhaseStage from '../cinema/TVPhaseStage';
 import { riseIn, staggerChildren } from '../cinema/scene';
 import { lu } from '../components/tv-lobby-scale';
 import WordPressStage from './wordpress/WordPressStage';
-import { WordPressGameOver, WordPressRanking, rankWordPress } from './wordpress/WordPressStandings';
+import { WordPressGameOver, WordPressRanking } from "./wordpress/WordPressStandings";
+import { rankWordPress } from "./wordpress/word-press-standings-utils";
 import { WP, accuracyOf, emojiOnly, wpColor, wpPid, type WPPlayer } from './wordpress/wp-tv';
 
 interface ViewState {

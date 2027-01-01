@@ -187,7 +187,7 @@ export function StatsOverview() {
         <h2 className="text-2xl md:text-3xl font-black mb-1">
           {t("admin.stats.title", "Platform Overview")}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/85">
           {t("admin.stats.subtitle", "Die wichtigsten KPIs auf einen Blick — live aus der Datenbank.")}
         </p>
       </div>
@@ -195,11 +195,11 @@ export function StatsOverview() {
       {kpiGroups.map((group) => (
         <section key={group.title}>
           <div className="flex items-baseline justify-between mb-4">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-foreground/60">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-foreground/85">
               {group.title}
             </h3>
             {group.subtitle && (
-              <span className="text-xs text-muted-foreground">{group.subtitle}</span>
+              <span className="text-xs text-foreground/85">{group.subtitle}</span>
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -210,7 +210,7 @@ export function StatsOverview() {
                   <div className={cn("absolute -top-8 -right-8 w-28 h-28 rounded-full blur-2xl opacity-20 group-hover:opacity-30 transition-opacity bg-gradient-to-br", card.accent)} />
                   <CardHeader className="pb-2 relative">
                     <div className="flex items-center justify-between">
-                      <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      <CardTitle className="text-xs font-medium text-foreground/85 uppercase tracking-wider">
                         {card.label}
                       </CardTitle>
                       <div className={cn("w-8 h-8 rounded-lg bg-gradient-to-br flex items-center justify-center shadow-sm", card.accent)}>
@@ -223,7 +223,7 @@ export function StatsOverview() {
                       {card.value}
                     </div>
                     {card.sub && (
-                      <div className="text-xs text-muted-foreground mt-1.5">
+                      <div className="text-xs text-foreground/85 mt-1.5">
                         {card.sub}
                       </div>
                     )}
@@ -243,7 +243,7 @@ export function StatsOverview() {
             </div>
             <div className="flex-1">
               <div className="font-bold">{t("admin.stats.alertPendingTitle", "Review erforderlich")}</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-sm text-foreground/85">
                 {t("admin.stats.alertPendingBody", "{{count}} Marketplace-Services warten auf Freigabe.", { count: stats.pendingServices })}
               </div>
             </div>

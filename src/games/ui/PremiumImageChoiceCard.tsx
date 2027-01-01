@@ -67,7 +67,7 @@ export function PremiumImageChoiceCard({
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(7,5,16,0.04) 22%, rgba(7,5,16,0.42) 55%, rgba(7,5,16,0.96) 100%)',
+            'linear-gradient(180deg, rgba(7,5,16,0.05) 12%, rgba(7,5,16,0.72) 42%, rgba(7,5,16,0.96) 100%)',
         }}
       />
       <span
@@ -80,7 +80,7 @@ export function PremiumImageChoiceCard({
       />
 
       {badge && (
-        <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-white/90 backdrop-blur-md">
+        <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-white/90 backdrop-blur-md">
           {badge}
         </span>
       )}
@@ -99,7 +99,7 @@ export function PremiumImageChoiceCard({
           {title}
         </span>
         {subtitle && (
-          <span className="mt-1 block text-[10px] font-semibold leading-snug text-white/68">
+          <span className="mt-1 block text-[10px] font-semibold leading-snug text-white/90">
             {subtitle}
           </span>
         )}

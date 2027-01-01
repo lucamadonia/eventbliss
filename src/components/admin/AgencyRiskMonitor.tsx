@@ -88,7 +88,7 @@ interface LastCancelInfo {
 }
 
 async function fetchRiskyAgencies(): Promise<AgencyRiskRow[]> {
-  const { data, error } = await (supabase.from as any)(
+  const { data, error } = await supabase.from(
     "agency_cancellation_rates",
   )
     .select("*")
@@ -107,7 +107,7 @@ async function fetchLastCancellations(
   agencyIds: string[],
 ): Promise<Record<string, string>> {
   if (agencyIds.length === 0) return {};
-  const { data, error } = await (supabase.from as any)(
+  const { data, error } = await supabase.from(
     "marketplace_booking_cancellations",
   )
     .select("agency_id, created_at")
@@ -128,7 +128,7 @@ async function fetchAgencySlugs(
   agencyIds: string[],
 ): Promise<Record<string, string>> {
   if (agencyIds.length === 0) return {};
-  const { data, error } = await (supabase.from as any)("agencies")
+  const { data, error } = await supabase.from("agencies")
     .select("id, slug")
     .in("id", agencyIds);
   if (error) return {};

@@ -1,3 +1,4 @@
+import { FI } from "./find-it-scenes-utils";
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Check, MapPin } from 'lucide-react';
@@ -7,8 +8,6 @@ import { lu } from '../../components/tv-lobby-scale';
 import { riseIn, staggerChildren } from '../../cinema/scene';
 import { ObjectBoard, ObjectPicture } from '../../../findit/VisualObjects';
 import { parseObjectGrid } from '../../../findit/visual-content';
-
-export const FI = { primary: '#22d3ee', secondary: '#a78bfa', amber: '#fbbf24', good: '#34d399', bad: '#fb7185', text: '#eef6f8', dim: '#9fb4bd', bg: '#07111a' };
 
 // Dunkle, satte Toene: weisse Schrift >= 4.5:1.
 const TILE = ['#c81e45', '#2152d8', '#a16207', '#047857', '#7e22ce', '#c2410c'];

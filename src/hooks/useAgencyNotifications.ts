@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 
 export interface AgencyNotification {
   id: string;
@@ -11,7 +11,7 @@ export interface AgencyNotification {
   is_read: boolean;
   read_at: string | null;
   created_at: string;
-  metadata: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 export function useAgencyNotifications() {
@@ -28,14 +28,14 @@ export function useAgencyNotifications() {
     if (!user) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("agency_notifications")
+      const { data, error } = await supabase.from("agency_notifications")
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(50);
 
       if (error) throw error;
-      setNotifications(data || []);
+      setNotifications((data || []) as AgencyNotification[]);
     } catch (err) {
       console.error("Error fetching notifications:", err);
     } finally {
@@ -50,7 +50,7 @@ export function useAgencyNotifications() {
   const markAsRead = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("agency_notifications")
+        const { error } = await supabase.from("agency_notifications")
           .update({ is_read: true, read_at: new Date().toISOString() })
           .eq("id", id);
         if (error) throw error;
@@ -69,7 +69,7 @@ export function useAgencyNotifications() {
   const markAllAsRead = useCallback(async () => {
     if (!user) return;
     try {
-      const { error } = await (supabase.from as any)("agency_notifications")
+      const { error } = await supabase.from("agency_notifications")
         .update({ is_read: true, read_at: new Date().toISOString() })
         .eq("user_id", user.id)
         .eq("is_read", false);
@@ -85,7 +85,7 @@ export function useAgencyNotifications() {
   const deleteNotification = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("agency_notifications")
+        const { error } = await supabase.from("agency_notifications")
           .delete()
           .eq("id", id);
         if (error) throw error;

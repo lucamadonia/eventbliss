@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { usePartySession } from "@/hooks/usePartySession";
 
 import { PartyInterstitial } from "./PartyInterstitial";
-import { useTVContext } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
 import { resetTvView, setTvView, getRulesIntro } from "@/games/tv/tv-view";
 import { buildPartyNightState } from "@/games/party/standings";
 import { nextFittingIndex } from "./setlist";

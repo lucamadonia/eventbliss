@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import {
   PieChart,
   Pie,
@@ -382,47 +381,28 @@ export const ExpenseCharts = ({ expenses, participants, currency, balances }: Ex
 
   return (
     <div className="grid md:grid-cols-2 gap-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-card p-5"
-      >
+      <section className="min-w-0 pb-4">
         <h3 className="font-display font-semibold mb-4">{t("expenses.byCategory")}</h3>
         <CategoryDonutChart expenses={expenses} currency={currency} />
-      </motion.div>
+      </section>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="glass-card p-5"
-      >
+      <section className="min-w-0 pb-4">
         <h3 className="font-display font-semibold mb-4">{t("expenses.whoPaid")}</h3>
         <PayerBarChart expenses={expenses} participants={participants} currency={currency} />
-      </motion.div>
+      </section>
 
       {/* NEW: Person Balance Chart */}
       {balances && balances.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="glass-card p-5 md:col-span-2"
-        >
+        <section className="min-w-0 pb-4 md:col-span-2">
           <h3 className="font-display font-semibold mb-4">{t("expenses.expensesPerPerson")}</h3>
           <PersonBalanceChart balances={balances} currency={currency} />
-        </motion.div>
+        </section>
       )}
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="glass-card p-5 md:col-span-2"
-      >
+      <section className="min-w-0 pb-4 md:col-span-2">
         <h3 className="font-display font-semibold mb-4">{t("expenses.timeline")}</h3>
         <TimelineAreaChart expenses={expenses} currency={currency} />
-      </motion.div>
+      </section>
     </div>
   );
 };

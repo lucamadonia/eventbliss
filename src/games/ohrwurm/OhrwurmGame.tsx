@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { publicRoundItem } from '../multiplayer/public-round-item';
 import { validTimelineSlot } from './navigation';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
@@ -265,7 +266,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
     const nextIdx = (turn + 1) % participants.length;
     const newDeck = [song, ...deck]; // verfallene Karte zurück nach unten
     gameTasks.setTimeout(() => beginTurn(participants, newDeck, nextIdx), 650);
-  }, [song, stopAudio, haptics, flash, turn, participants, deck, beginTurn, gameTasks]);
+  }, [online, song, stopAudio, haptics, flash, t, turn, participants, deck, gameTasks, beginTurn]);
 
   const roundTimer = useGameTimer(ROUND_SECONDS, handleTimeout, online?.isConnected !== false && !handover.isPaused);
   // Ref nachziehen, damit beginTurn (steht weiter oben) die Uhr zurücksetzen kann.
@@ -337,7 +338,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
     // Flip nach kurzem Moment
     gameTasks.setTimeout(() => setFlipped(true), 220);
     if (res.winnerId) void haptics.success(); else void haptics.warning();
-  }, [active, song, haptics]);
+  }, [active, song, gameTasks, haptics]);
 
   // --- Phase 2: Einordnen -------------------------------------------------
   const handlePlace = useCallback((slotIndex: number) => {
@@ -402,7 +403,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
         i === turn ? { ...p, hooks: Math.min(MAX_HOOKS, p.hooks + amount) } : p));
       flash(speedEligible ? t('games.ohrwurm.flashSpeedBonus') : t('games.ohrwurm.flashBonus'));
     }
-  }, [active, turn, haptics, flash, speedEligible]);
+  }, [active, speedEligible, haptics, flash, t, turn]);
 
   // --- Weiter / Sieg-Check ------------------------------------------------
   const handleContinue = useCallback(() => {
@@ -458,7 +459,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
     setParticipants([]);
     setWinner(null);
     setSong(null);
-  }, [stopAudio, roundTimer]);
+  }, [gameTasks, stopAudio, roundTimer, setPreviewUrl]);
 
   // --- Nochmal spielen -----------------------------------------------------
   // Keep identities and settings; deal new start cards and reset every match resource.
@@ -529,7 +530,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
     a.play().then(() => setIsAudioPlaying(true)).catch(() => setIsAudioPlaying(false));
   }, [phase, listening, audioDevice, previewUrl]);
 
-  const navigateBack = useCallback((to: 'draw' | 'place' | 'counter') => {
+  const navigateBack = useEventCallback((to: 'draw' | 'place' | 'counter') => {
     if (to === 'draw') setPhase('draw');
     if (to === 'place') {
       setPlacement(null);
@@ -537,7 +538,7 @@ export default function OhrwurmGame({ online }: { online?: OnlineGameProps } = {
       if (listening) roundTimer.start();
     }
     if (to === 'counter') { setCounteringId(null); setPhase('counter'); }
-  }, [listening, roundTimer.start]);
+  });
 
   // Host applies actions coming from remote clients.
   const applyAction = useCallback((data: Record<string, unknown>) => {

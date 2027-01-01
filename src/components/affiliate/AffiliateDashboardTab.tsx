@@ -176,7 +176,7 @@ export function AffiliateDashboardTab({ onRequestPayout, onShareVoucher }: Affil
           </p>
         ) : (
           <div className="space-y-3">
-            {recentCommissions.map((commission: any, index: number) => (
+            {recentCommissions.map((commission, index: number) => (
               <motion.div
                 key={commission.id}
                 initial={{ opacity: 0, x: -20 }}

@@ -103,8 +103,8 @@ export function SetupScreen({ onStart, onlinePlayerNames = [], locked = false }:
                 <button key={s} onClick={() => setSpeed(s)}
                   className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
                     speed === s
-                      ? 'bg-[#d5f46a] text-white'
-                      : 'bg-white/10 text-[#a8abb3] hover:bg-white/15'
+                      ? 'bg-[#d5f46a] text-slate-950'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/15'
                   }`}>
                   {s === 'slow' ? t('games.wordpress.speedSlow') : s === 'medium' ? t('games.wordpress.speedMedium') : t('games.wordpress.speedFast')}
                 </button>
@@ -124,7 +124,7 @@ export function SetupScreen({ onStart, onlinePlayerNames = [], locked = false }:
           aria-label={t('games.wordpress.startAriaLabel')}
           className={`w-full py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 transition-all ${
             canStart
-              ? 'bg-[#d5f46a] text-white  '
+              ? 'bg-[#d5f46a] text-slate-950'
               : 'bg-[#1b2028] text-[#b5bdbe] cursor-not-allowed'
           }`}
           whileHover={canStart ? { scale: 1.02 } : {}}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { toast } from "sonner";
 
 export interface Vendor {
@@ -45,13 +45,13 @@ export function useVendors() {
     if (!user) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("vendors")
+      const { data, error } = await supabase.from("vendors")
         .select("*")
         .eq("user_id", user.id)
         .order("name");
 
       if (error) throw error;
-      setVendors(data || []);
+      setVendors((data || []).map(v => ({...v, specialization:v.specialization?.join(", ") ?? null})));
     } catch (err) {
       console.error("Error fetching vendors:", err);
       toast.error("Failed to load vendors");
@@ -68,7 +68,7 @@ export function useVendors() {
     async (data: Partial<Vendor> & { name: string }) => {
       if (!user) return;
       try {
-        const { error } = await (supabase.from as any)("vendors").insert({
+        const { error } = await supabase.from("vendors").insert({
           user_id: user.id,
           name: data.name,
           company: data.company ?? null,
@@ -76,7 +76,7 @@ export function useVendors() {
           phone: data.phone ?? null,
           website: data.website ?? null,
           type: data.type ?? null,
-          specialization: data.specialization ?? null,
+          specialization: data.specialization ? [data.specialization] : null,
           tags: data.tags ?? null,
           notes: data.notes ?? null,
           city: data.city ?? null,
@@ -97,8 +97,8 @@ export function useVendors() {
   const updateVendor = useCallback(
     async (id: string, updates: Partial<Vendor>) => {
       try {
-        const { error } = await (supabase.from as any)("vendors")
-          .update(updates)
+        const { error } = await supabase.from("vendors")
+          .update({...updates,specialization:updates.specialization === null ? null : updates.specialization?.split(",").map(v => v.trim())})
           .eq("id", id);
         if (error) throw error;
         toast.success("Vendor updated");
@@ -114,7 +114,7 @@ export function useVendors() {
   const deleteVendor = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("vendors")
+        const { error } = await supabase.from("vendors")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -139,7 +139,7 @@ export function useVendors() {
             ratings.flexibility) /
           5;
 
-        const { error } = await (supabase.from as any)("vendors")
+        const { error } = await supabase.from("vendors")
           .update({
             rating: Math.round(average * 10) / 10,
             rating_quality: ratings.quality,

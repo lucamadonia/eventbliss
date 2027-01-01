@@ -12,7 +12,8 @@ import { lu } from '../components/tv-lobby-scale';
 import TVRoundHud from './broadcast/TVRoundHud';
 import TVFinalStandings from './broadcast/TVFinalStandings';
 import { emojiAvatar, useDeadlineSeconds } from './broadcast/broadcast-utils';
-import { ActiveSpot, CAT, CategoryTitle, RoundEndSpot, WordWall, type CatPlayer, type SaidWord } from './category/CategoryScenes';
+import { ActiveSpot, CategoryTitle, RoundEndSpot, WordWall, type CatPlayer, type SaidWord } from "./category/CategoryScenes";
+import { CAT } from "./category/category-scenes-utils";
 
 interface ViewState {
   partyNight?: PartyNightState;

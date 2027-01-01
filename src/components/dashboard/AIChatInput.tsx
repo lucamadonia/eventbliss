@@ -137,6 +137,8 @@ export default function AIChatInput({
 
             <motion.button
               type="button"
+              aria-label={t("dashboard.ai.ask")}
+              aria-busy={isLoading}
               onClick={() => onSubmit()}
               disabled={!canSubmit}
               whileHover={canSubmit ? { scale: 1.05 } : undefined}

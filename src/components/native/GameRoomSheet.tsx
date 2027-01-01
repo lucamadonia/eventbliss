@@ -142,7 +142,7 @@ export default function GameRoomSheet({
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 h-11 rounded-xl text-sm font-semibold border transition-colors",
                   active
-                    ? "bg-primary text-white border-primary shadow-[0_0_20px_rgba(139,92,246,0.3)]"
+                    ? "bg-primary text-primary-foreground border-primary"
                     : "bg-foreground/5 text-muted-foreground border-border",
                 )}
               >
@@ -256,8 +256,8 @@ function CreateTab({
         className={cn(
           "w-full h-14 rounded-2xl font-display font-bold text-base flex items-center justify-center gap-2 transition-all",
           selectedGame
-            ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-[0_8px_30px_-6px_rgba(139,92,246,0.5)]"
-            : "bg-foreground/[0.08] text-muted-foreground/60 cursor-not-allowed",
+            ? "gradient-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground cursor-not-allowed",
         )}
       >
         <Gamepad2 className="w-5 h-5" />
@@ -300,7 +300,7 @@ function JoinTab({
           maxLength={6}
           inputMode="text"
           autoComplete="off"
-          className="w-full h-16 px-5 rounded-2xl bg-foreground/5 border-2 border-border text-foreground text-center text-2xl font-display font-bold tracking-[0.3em] placeholder:text-muted-foreground/60 placeholder:tracking-widest placeholder:text-lg focus:outline-none focus:border-primary/60 transition-colors uppercase"
+          className="w-full h-16 px-5 rounded-2xl bg-foreground/5 border-2 border-input text-foreground text-center text-2xl font-display font-bold tracking-[0.3em] placeholder:text-muted-foreground placeholder:tracking-widest placeholder:text-lg focus:outline-none focus:border-primary transition-colors uppercase"
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
@@ -310,7 +310,7 @@ function JoinTab({
       <AnimatePresence>
         {error && (
           <motion.p
-            className="text-sm text-red-500 dark:text-red-400 text-center"
+            className="text-sm text-red-500 dark:text-destructive text-center"
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -5 }}
@@ -328,8 +328,8 @@ function JoinTab({
         className={cn(
           "w-full h-14 rounded-2xl font-display font-bold text-base flex items-center justify-center gap-2 transition-all",
           code.trim()
-            ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-[0_8px_30px_-6px_rgba(139,92,246,0.5)]"
-            : "bg-foreground/[0.08] text-muted-foreground/60 cursor-not-allowed",
+            ? "gradient-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground cursor-not-allowed",
         )}
       >
         <ArrowRight className="w-5 h-5" />

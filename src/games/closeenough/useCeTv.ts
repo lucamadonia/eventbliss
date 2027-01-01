@@ -39,7 +39,7 @@ export function useCeTv({ online, isHost, phase, phaseStartsAt, handoverTv, play
         rank: r.rank,
       };
     });
-  }, [results, players]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [results, players]);
 
   const revealQuestion = phase === 'reveal' ? question : (lastReveal.current.question ?? question);
   const truthLabel = useMemo(() => {
@@ -60,7 +60,7 @@ export function useCeTv({ online, isHost, phase, phaseStartsAt, handoverTv, play
     () => ({
       phase,
       phaseStartsAt,
-      handover: handoverTv,
+      handover: handoverKey ? JSON.parse(handoverKey) : undefined,
       players: ceTvPlayers(players, online?.players ?? [], submittedSet),
       teams: players.some((player) => player.memberIds?.length)
         ? players.map((player) => ({ name: player.name, score: player.score, players: player.memberNames ?? [] }))
@@ -103,7 +103,7 @@ export function useCeTv({ online, isHost, phase, phaseStartsAt, handoverTv, play
       revealMarks,
       truthLabel,
       t,
-    ], // eslint-disable-line react-hooks/exhaustive-deps
+    ],
   );
 
   useEffect(() => {

@@ -31,14 +31,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { TemplateSelector } from "@/components/create-event/TemplateSelector";
 import { type EventTemplate } from "@/lib/event-templates";
 import { cn } from "@/lib/utils";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
-import {
-  EventQuestionsStep,
-  defaultQuestionsOptions,
-  questionsOptionsToSettings,
-  type QuestionsOptions,
-} from "@/components/survey/EventQuestionsStep";
+import { EventQuestionsStep, type QuestionsOptions } from "@/components/survey/EventQuestionsStep";
+import { defaultQuestionsOptions, questionsOptionsToSettings } from "@/components/survey/event-question-options";
 import {
   questionConfigForEventType,
   DEFAULT_QUESTION_CONFIG,
@@ -89,7 +85,7 @@ const eventTypes = [
 // No hardcoded defaults - use empty arrays so backend/InfoCard will use localized translations
 
 const CreateEvent = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { enabled: formStudioOff } = useFeatureFlag("form_studio_off");
   const navigate = useNavigate();
   const { isAuthenticated, isPremium, isLoading: authLoading } = useAuthContext();
@@ -305,9 +301,11 @@ const CreateEvent = () => {
 
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {eventTypes.map((type) => (
-                <GlassCard
+                <button
+                  type="button"
                   key={type.value}
-                  className={`p-6 cursor-pointer transition-all duration-300 hover:scale-105 ${
+                  aria-pressed={formData.event_type === type.value}
+                  className={`glass-card min-w-0 px-3 py-6 cursor-pointer transition-colors duration-200 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
                     formData.event_type === type.value
                       ? "ring-2 ring-primary bg-primary/10"
                       : ""
@@ -318,11 +316,11 @@ const CreateEvent = () => {
                     setTimeout(() => setStep(2), 300);
                   }}
                 >
-                  <div className="text-center">
-                    <span className="text-4xl mb-3 block">{type.emoji}</span>
-                    <p className="font-medium text-sm">{t(type.labelKey)}</p>
-                  </div>
-                </GlassCard>
+                  <span aria-hidden="true" className="text-4xl mb-3 block">{type.emoji}</span>
+                  <span lang={i18n.language} className="block text-center text-sm font-medium hyphens-auto [overflow-wrap:anywhere]">
+                    {t(type.labelKey)}
+                  </span>
+                </button>
               ))}
             </div>
           </motion.div>
@@ -639,7 +637,7 @@ const CreateEvent = () => {
                   {t('createEvent.loginPrompt.benefit2')}
                 </li>
                 <li className="flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-amber-500" />
+                  <Crown className="w-4 h-4 text-primary" />
                   {t('createEvent.loginPrompt.benefit3')}
                 </li>
               </ul>
@@ -664,24 +662,24 @@ const CreateEvent = () => {
         </Dialog>
 
         {/* Header */}
-        <header className="p-4 flex items-center justify-between">
+        <header className="p-4 flex flex-wrap items-center justify-between gap-2">
           <button
             onClick={() => (step > 1 && step < 6 ? setStep(step - 1) : navigate("/"))}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+            className="flex min-h-12 items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             <span>{step > 1 && step < 6 ? t('common.back') : t('common.home')}</span>
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {isPremium && (
-              <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/30">
-                <Crown className="w-4 h-4 text-amber-500" />
-                <span className="text-xs font-medium text-amber-500">Premium</span>
+              <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-card text-foreground border border-border">
+                <Crown className="w-4 h-4 text-primary" />
+                <span className="text-xs font-medium">Premium</span>
               </div>
             )}
             {step < 6 && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
                 {Array.from({ length: totalSteps }).map((_, i) => (
                   <div
                     key={i}

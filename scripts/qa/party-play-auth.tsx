@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 // Synthetic auth for Party-Play QA; the harness signs in/out via window.partyQAAuth (A03).
 let version = 0;
@@ -12,4 +12,3 @@ let cached = { version: -1, value: value() };
 const snapshot = () => { if (cached.version !== version) cached = { version, value: value() }; return cached.value; };
 export const useAuthContext = () => useSyncExternalStore(subscribe, snapshot, snapshot);
 export const useOptionalAuthContext = useAuthContext;
-export const AuthProvider = ({ children }: { children: ReactNode }) => <>{children}</>;

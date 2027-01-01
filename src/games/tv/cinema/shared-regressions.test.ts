@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { scoreChipShadow } from '../components/TVScoreboard';
+import { scoreChipShadow } from "../components/tvscoreboard-utils";
 
 describe('TVScoreboard ring', () => {
   it('drops the active ring explicitly once nobody is active', () => {

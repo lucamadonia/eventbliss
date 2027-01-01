@@ -10,14 +10,15 @@ import { clearReportContext, getReportContext, setReportContext } from '../ui/us
 import { useBackGuard } from '@/lib/back-guard';
 import { GameStage, StageAction, StageHeader, StagePanel } from '../ui/GameStage';
 import type { PlayerSetupPlayer } from '../ui/PlayerSetup';
-import { getPlayerColor } from '../ui/PlayerAvatars';
+import { getPlayerColor } from "../ui/player-colors";
 import { serverClock } from '../party/scene-clock';
 import { abortControllerGame, leaveControllerParty } from '../party/controller-session';
 import { useInitialRoster } from '../ui/useInitialRoster';
 import { localSeats, type OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { usePreviewLoader } from '../ohrwurm/usePreviewLoader';
 import { useTvPresence } from '../ohrwurm/useTvPresence';
-import { ConfirmExitDialog, useConfirmExit } from '../ui/useConfirmExit';
+import { ConfirmExitDialog } from "../ui/useConfirmExit";
+import { useConfirmExit } from "../ui/useConfirmExitState";
 import { useSnapshotSlot, clearSnapshot, loadSnapshot, saveSnapshot } from '../ui/useGameSnapshot';
 import type { Song } from '../ohrwurm/ohrwurm-engine';
 import { songMatchesGenre } from '../ohrwurm/ohrwurm-content';

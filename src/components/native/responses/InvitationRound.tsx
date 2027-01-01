@@ -14,7 +14,7 @@ export function InvitationRound({questions,responses}:{questions:CustomQuestion[
   if(!quiz) return null;
   const total=quiz.counts[0]+quiz.counts[1];
   return <>
-    <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-primary p-4 text-start font-semibold text-primary-foreground"
+    <button type="button" className="event-card flex min-h-12 w-full items-center gap-3 p-4 text-start text-sm font-semibold hover:bg-muted"
       onClick={()=>{setGuess(undefined);setOpen(true);}}><Gamepad2/>{t('evening.playQuiz')}</button>
     <PartySheet open={open} onClose={()=>setOpen(false)} title={t('evening.playQuiz')}>
       <p className="text-sm text-white/75">{t('evening.guess')}</p>

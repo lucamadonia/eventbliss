@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import PageLoader from "@/components/ui/PageLoader";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {

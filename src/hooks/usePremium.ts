@@ -18,6 +18,7 @@ interface Subscription {
 }
 
 interface UsePremiumResult {
+  userId: string | undefined;
   isPremium: boolean;
   loading: boolean;
   subscription: Subscription | null;
@@ -173,6 +174,7 @@ export function usePremium(): UsePremiumResult {
   const data = query.data;
 
   return {
+    userId,
     isPremium: (data?.isPremium ?? false) || (data?.rcPremium ?? false),
     loading: authLoading || (query.isPending && !!userId),
     subscription: data?.subscription ?? null,

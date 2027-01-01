@@ -72,7 +72,7 @@ export function ForcePasswordChange({ open, onPasswordChanged }: ForcePasswordCh
 
       toast.success(t("auth.passwordChanged", "Passwort erfolgreich geändert"));
       onPasswordChanged();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Password change error:", error);
       toast.error(error.message || t("auth.passwordChangeError", "Fehler beim Ändern des Passworts"));
     } finally {

@@ -79,7 +79,7 @@ function useBookingDetails(bookingId: string | null) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Nicht angemeldet");
 
-      const { data: booking, error } = await (supabase.from as any)("marketplace_bookings")
+      const { data: booking, error } = await supabase.from("marketplace_bookings")
         .select("*")
         .eq("id", bookingId)
         .eq("customer_id", user.id)
@@ -89,22 +89,22 @@ function useBookingDetails(bookingId: string | null) {
 
       // Service + translation
       const [{ data: service }, { data: translations }] = await Promise.all([
-        (supabase.from as any)("marketplace_services")
+        supabase.from("marketplace_services")
           .select("slug, category, cover_image_url")
           .eq("id", booking.service_id)
           .single(),
-        (supabase.from as any)("marketplace_service_translations")
+        supabase.from("marketplace_service_translations")
           .select("title, locale")
           .eq("service_id", booking.service_id)
           .in("locale", ["de", "en"]),
       ]);
 
       const serviceTitle =
-        (translations || []).find((t: any) => t.locale === "de")?.title
+        (translations || []).find((t) => t.locale === "de")?.title
         || (translations || [])[0]?.title
         || "Dein Service";
 
-      const { data: agency } = await (supabase.from as any)("agencies")
+      const { data: agency } = await supabase.from("agencies")
         .select("name, city, slug")
         .eq("id", booking.agency_id)
         .single();
@@ -1227,7 +1227,7 @@ export default function BookingSuccess() {
           <Button
             onClick={handleDownloadIcs}
             variant="outline"
-            className="bg-muted border-border text-foreground hover:bg-accent hover:text-foreground h-11 gap-2"
+            className="bg-muted border-border text-foreground hover:bg-primary/10 hover:text-foreground h-11 gap-2"
           >
             <CalendarPlus className="w-4 h-4" />
             <span className="hidden sm:inline">Kalender</span>
@@ -1237,7 +1237,7 @@ export default function BookingSuccess() {
             <Button
               onClick={() => window.print()}
               variant="outline"
-              className="bg-muted border-border text-foreground hover:bg-accent hover:text-foreground h-11 gap-2"
+              className="bg-muted border-border text-foreground hover:bg-primary/10 hover:text-foreground h-11 gap-2"
             >
               <Printer className="w-4 h-4" />
               <span className="hidden sm:inline">PDF</span>
@@ -1246,7 +1246,7 @@ export default function BookingSuccess() {
           <Button
             onClick={handleShare}
             variant="outline"
-            className="bg-muted border-border text-foreground hover:bg-accent hover:text-foreground h-11 gap-2"
+            className="bg-muted border-border text-foreground hover:bg-primary/10 hover:text-foreground h-11 gap-2"
           >
             <Share2 className="w-4 h-4" />
             <span className="hidden sm:inline">Teilen</span>
@@ -1264,7 +1264,7 @@ export default function BookingSuccess() {
             <div className="relative group">
               <Button
                 onClick={() => navigate("/my-bookings")}
-                className="relative w-full h-12 bg-gradient-to-r from-violet-600 via-pink-500 to-amber-500 hover:opacity-95 text-white font-bold text-base shadow-lg shadow-violet-500/30 gap-2 overflow-hidden"
+                className="relative w-full h-12 gradient-primary text-primary-foreground font-bold text-base shadow-lg shadow-violet-500/30 gap-2 overflow-hidden"
               >
                 {/* Shimmer sweep on hover */}
                 <span
@@ -1315,7 +1315,7 @@ function DetailTile({
   value,
   highlight,
 }: {
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
   label: string;
   value: string;
   highlight?: boolean;
@@ -1353,7 +1353,7 @@ function TimelineStep({
   reduced,
 }: {
   step: number;
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
   title: string;
   desc: string;
   delay: number;

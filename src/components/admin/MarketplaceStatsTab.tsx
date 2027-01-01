@@ -70,10 +70,10 @@ interface StatsData {
 
 async function fetchStatsData(): Promise<StatsData> {
   const [bookingsRes, servicesRes, agenciesRes, translationsRes] = await Promise.all([
-    (supabase.from as any)("marketplace_bookings").select("id, service_id, agency_id, total_price_cents, platform_fee_cents, created_at, status"),
-    (supabase.from as any)("marketplace_services").select("id, category, agency_id, status"),
-    (supabase.from as any)("agencies").select("id, name, marketplace_tier"),
-    (supabase.from as any)("marketplace_service_translations").select("service_id, locale, title").in("locale", ["de", "en"]),
+    supabase.from("marketplace_bookings").select("id, service_id, agency_id, total_price_cents, platform_fee_cents, created_at, status"),
+    supabase.from("marketplace_services").select("id, category, agency_id, status"),
+    supabase.from("agencies").select("id, name, marketplace_tier"),
+    supabase.from("marketplace_service_translations").select("service_id, locale, title").in("locale", ["de", "en"]),
   ]);
 
   const bookings = bookingsRes.data || [];
@@ -96,11 +96,11 @@ async function fetchStatsData(): Promise<StatsData> {
   }
 
   // Total revenue & fees
-  const totalRevenue = bookings.reduce((sum: number, b: any) => sum + (b.total_price_cents || 0), 0);
-  const platformFees = bookings.reduce((sum: number, b: any) => sum + (b.platform_fee_cents || 0), 0);
+  const totalRevenue = bookings.reduce((sum: number, b) => sum + (b.total_price_cents || 0), 0);
+  const platformFees = bookings.reduce((sum: number, b) => sum + (b.platform_fee_cents || 0), 0);
 
   // Active services count
-  const activeServices = services.filter((s: any) => s.status === "approved").length;
+  const activeServices = services.filter((s) => s.status === "approved").length;
 
   // Agency count
   const agencyCount = agencies.length;

@@ -40,7 +40,7 @@ export function useBudgetItems(eventId: string | undefined) {
     if (!eventId) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("budget_items")
+      const { data, error } = await supabase.from("budget_items")
         .select("*")
         .eq("event_id", eventId)
         .order("sort_order");
@@ -88,7 +88,7 @@ export function useBudgetItems(eventId: string | undefined) {
     async (data: Partial<BudgetItem> & { category: string; planned_amount: number }) => {
       if (!eventId) return;
       try {
-        const { error } = await (supabase.from as any)("budget_items").insert({
+        const { error } = await supabase.from("budget_items").insert({
           event_id: eventId,
           category: data.category,
           subcategory: data.subcategory ?? null,
@@ -116,7 +116,7 @@ export function useBudgetItems(eventId: string | undefined) {
   const updateItem = useCallback(
     async (id: string, updates: Partial<BudgetItem>) => {
       try {
-        const { error } = await (supabase.from as any)("budget_items")
+        const { error } = await supabase.from("budget_items")
           .update(updates)
           .eq("id", id);
         if (error) throw error;
@@ -133,7 +133,7 @@ export function useBudgetItems(eventId: string | undefined) {
   const deleteItem = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("budget_items")
+        const { error } = await supabase.from("budget_items")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -150,7 +150,7 @@ export function useBudgetItems(eventId: string | undefined) {
   const approveItem = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("budget_items")
+        const { error } = await supabase.from("budget_items")
           .update({ is_approved: true })
           .eq("id", id);
         if (error) throw error;

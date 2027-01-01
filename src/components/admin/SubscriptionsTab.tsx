@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,7 +118,7 @@ export function SubscriptionsTab() {
         // Migration 20260611163700, die generierten Typen wurden seither nicht
         // neu erzeugt. Ohne die Lockerung laeuft die Typherleitung des
         // Query-Builders in TS2589 ("excessively deep").
-        query = (query as any).eq("plan_type", "trial");
+        query = (query).eq("plan_type", "trial");
       } else if (filter === "expired") {
         // Zwei Bedingungen nacheinander statt verkettet: die verkettete Form
         // treibt die Typherleitung des Query-Builders ueber ihre Grenze (TS2589).
@@ -147,9 +148,10 @@ export function SubscriptionsTab() {
     }
   };
 
-  useEffect(() => {
+  const loadSubscriptions = useEventCallback(() => {
     fetchData();
-  }, [filter]);
+  });
+  useEffect(() => loadSubscriptions(), [filter, loadSubscriptions]);
 
   const getUserDisplay = (userId: string) => {
     const profile = profiles.find(p => p.id === userId);

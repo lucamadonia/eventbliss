@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useRunSheet, RunSheetItem } from "@/hooks/useRunSheet";
 
 type RoleFilter = "all" | "moderator" | "technik" | "catering" | "crew";
@@ -70,7 +71,7 @@ export function AgencyRunOfShow() {
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>();
   const [eventsLoading, setEventsLoading] = useState(true);
 
-  useEffect(() => {
+  const loadShows = useEventCallback(() => {
     if (!user) return;
     (async () => {
       setEventsLoading(true);
@@ -79,7 +80,8 @@ export function AgencyRunOfShow() {
       if (data && data.length > 0 && !selectedEventId) setSelectedEventId(data[0].id);
       setEventsLoading(false);
     })();
-  }, [user]);
+  });
+  useEffect(() => loadShows(), [user, loadShows]);
 
   const { items, isLoading, createItem, updateItem, markActive, markComplete, skipItem, addDelay } = useRunSheet(selectedEventId);
 
@@ -107,11 +109,12 @@ export function AgencyRunOfShow() {
 
   const activeCue = items.find((c) => c.status === "active");
 
-  useEffect(() => {
+  const followCue = useEventCallback(() => {
     if (!activeCue) return;
     const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => clearInterval(interval);
-  }, [activeCue?.id]);
+  });
+  useEffect(() => followCue(), [activeCue?.id, followCue]);
 
   useEffect(() => { setElapsedSeconds(0); }, [activeCue?.id]);
 

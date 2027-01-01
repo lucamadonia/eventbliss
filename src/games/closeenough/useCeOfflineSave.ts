@@ -53,7 +53,7 @@ export function useCeOfflineSave({ slot, isOnline, phase, players, round, totalR
         setPhase('guessing');
       }
     }
-  }, [slot, isOnline]);
+  }, [slot, isOnline, setPlayers, setRound, setTotalRounds, setQuestion, setMode, setCategories, setDeck, setGuesses, setResults, setPhase, setEntryIndex]);
 
   useEffect(() => {
     if (isOnline) return;

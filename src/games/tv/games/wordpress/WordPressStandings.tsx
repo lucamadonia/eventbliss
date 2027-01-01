@@ -1,3 +1,4 @@
+import { rankWordPress, type Ranked } from "./word-press-standings-utils";
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { playerGlow } from '@/lib/party-motion';
@@ -7,13 +8,6 @@ import { riseIn, staggerChildren } from '../../cinema/scene';
 import { lu } from '../../components/tv-lobby-scale';
 import { tvPanel, tvType } from '../../tv-tokens';
 import { WP, accuracyOf, emojiOnly, wpColor, wpPid, type WPPlayer } from './wp-tv';
-
-interface Ranked { p: WPPlayer; i: number; rank: number }
-
-export function rankWordPress(players: WPPlayer[]): Ranked[] {
-  const sorted = players.map((p, i) => ({ p, i })).sort((a, b) => (b.p.score ?? 0) - (a.p.score ?? 0));
-  return sorted.map((e) => ({ ...e, rank: 1 + sorted.findIndex((x) => (x.p.score ?? 0) === (e.p.score ?? 0)) }));
-}
 
 /** Rangliste: Platz, Avatar, Name, beste Combo + Trefferquote, Punkte. */
 export function WordPressRanking({ ranked, compact = false }: { ranked: Ranked[]; compact?: boolean }) {

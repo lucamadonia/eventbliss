@@ -28,7 +28,8 @@ import TVScoreboard, { type TVScorePlayer } from '../components/TVScoreboard';
 import { tvPanel, tvType } from '../tv-tokens';
 import { lu } from '../components/tv-lobby-scale';
 import type { PartyNightState } from '../party-types';
-import { CE, CeGuessing, CeReveal, type CeRevealPayload } from './closeenough/CeStages';
+import { CE } from "./closeenough/ce-stages-utils";
+import { CeGuessing, CeReveal, type CeRevealPayload } from "./closeenough/CeStages";
 
 interface Props {
   gameState: Record<string, unknown>;

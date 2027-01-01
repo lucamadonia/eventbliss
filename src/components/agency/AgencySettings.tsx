@@ -121,7 +121,7 @@ export function AgencySettings() {
   // Hydrate from agency
   useEffect(() => {
     if (!agency) return;
-    const a = agency as any;
+    const a = agency;
     setName(a.name || "");
     setSlug(a.slug || "");
     setEmail(a.email || "");
@@ -134,13 +134,13 @@ export function AgencySettings() {
     setAccentColor(a.accent_color || "#06b6d4");
     setLogoUrl(a.logo_url || null);
     setDomain(a.custom_domain || "");
-    setDomainStatus(a.custom_domain ? (a.domain_verified ? "configured" : "pending") : "not_set");
+    setDomainStatus(a.custom_domain ? "pending" : "not_set");
   }, [agency]);
 
   const autoSlug = (val: string) => val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  const save = async (section: string, updates: Record<string, any>) => {
-    await (supabase.from("agencies" as any).update(updates as any).eq("id", agency?.id) as any);
+  const save = async (section: string, updates: Record<string, string | boolean>) => {
+    await (supabase.from("agencies").update(updates).eq("id", agency?.id));
     await fetchAgency();
     setSavedSection(section);
     setTimeout(() => setSavedSection(null), 2000);
@@ -157,7 +157,7 @@ export function AgencySettings() {
       if (error) throw error;
       const { data: urlData } = supabase.storage.from("agency-assets").getPublicUrl(path);
       setLogoUrl(urlData.publicUrl);
-      await updateAgency({ logo_url: urlData.publicUrl } as any);
+      await updateAgency({ logo_url: urlData.publicUrl });
     } catch (err) {
       console.error("Logo upload failed:", err);
     } finally {
@@ -167,13 +167,13 @@ export function AgencySettings() {
 
   const handleDelete = async () => {
     if (!agency) return;
-    await (supabase.from("agency_members" as any).delete().eq("agency_id", agency.id) as any);
-    await (supabase.from("agencies" as any).delete().eq("id", agency.id) as any);
+    await (supabase.from("agency_members").delete().eq("agency_id", agency.id));
+    await (supabase.from("agencies").delete().eq("id", agency.id));
     setDeleteOpen(false);
     window.location.reload();
   };
 
-  const currentPlan = ((agency as any)?.plan as string) || "starter";
+  const currentPlan = agency?.subscription_plan || "starter";
   const plan = PLANS.find((p) => p.id === currentPlan) || PLANS[0];
   const activeMembers = members.filter((m) => m.status === "active").length;
 
@@ -229,7 +229,7 @@ export function AgencySettings() {
           </div>
         </div>
         <div className="flex justify-end mt-5">
-          <Button onClick={() => save("profile", { name, slug, email, phone, website, address, city, country } as any)} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
+          <Button onClick={() => save("profile", { name, slug, email, phone, website, address, city, country })} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
             {savedSection === "profile" ? <><Check className="w-4 h-4" /> Gespeichert</> : "Speichern"}
           </Button>
         </div>
@@ -284,7 +284,7 @@ export function AgencySettings() {
           </div>
         </div>
         <div className="flex justify-end mt-5">
-          <Button onClick={() => save("branding", { primary_color: primaryColor, accent_color: accentColor } as any)} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
+          <Button onClick={() => save("branding", { primary_color: primaryColor, accent_color: accentColor })} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
             {savedSection === "branding" ? <><Check className="w-4 h-4" /> Gespeichert</> : "Speichern"}
           </Button>
         </div>
@@ -312,7 +312,7 @@ export function AgencySettings() {
           </div>
         </div>
         <div className="flex justify-end mt-5">
-          <Button onClick={() => { setDomainStatus(domain ? "pending" : "not_set"); save("domain", { custom_domain: domain || null } as any); }} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
+          <Button onClick={() => { setDomainStatus(domain ? "pending" : "not_set"); save("domain", { custom_domain: domain || null }); }} className="bg-violet-600 hover:bg-violet-700 text-white cursor-pointer gap-2">
             {savedSection === "domain" ? <><Check className="w-4 h-4" /> Gespeichert</> : "Speichern"}
           </Button>
         </div>

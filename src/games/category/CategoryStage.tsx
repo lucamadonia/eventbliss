@@ -1,25 +1,10 @@
+import { colorOf } from "./category-colors";
 import { avatarOrFallback } from '@/games/multiplayer/seat-avatar';
 import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { playerGlow } from '@/lib/party-motion';
 import { cn } from '@/lib/utils';
 import { CATEGORY_ACCENT, VERBAL, type CategoryPlayer, type SaidWord } from './category-rules';
-
-/**
- * Design §9 building blocks for Kategorie: one look on phone and TV.
- * Ground #060810 → panel #0d0915 (hairline + top light edge) → active #16101f
- * with glow. Player colour is light (glow/ring/gradient), never text colour.
- */
-export const colorOf = (player?: Pick<CategoryPlayer, 'color'> | null) => player?.color || CATEGORY_ACCENT;
-
-/** Stage background; the active player's colour as an 18 % radial light when it is your turn. */
-export function stageBackground(color: string, lit: boolean): CSSProperties {
-  return {
-    background: lit ? `radial-gradient(120% 70% at 50% 18%, ${color}2e 0%, transparent 62%), #060810` : '#060810',
-    transition: 'background 700ms ease',
-    '--stage-bg': '#060810',
-  } as CSSProperties;
-}
 
 export function Panel({ active = false, color, className, children, style }: { active?: boolean; color?: string; className?: string; children: ReactNode; style?: CSSProperties }) {
   return (

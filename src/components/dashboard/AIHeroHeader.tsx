@@ -65,15 +65,15 @@ export default function AIHeroHeader({
 
         <div className="mt-7 grid grid-cols-3 gap-2 border-t border-white/10 pt-5 text-xs sm:gap-4">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-1.5 text-white/45"><Check className="h-3.5 w-3.5" />{de ? "Antworten" : "Answers"}</div>
+            <div className="mb-1 flex items-center gap-1.5 text-white/55"><Check className="h-3.5 w-3.5" />{de ? "Antworten" : "Answers"}</div>
             <strong className="block truncate text-base font-semibold">{answers}</strong>
           </div>
           <div className="min-w-0 border-l border-white/10 pl-3 sm:pl-5">
-            <div className="mb-1 flex items-center gap-1.5 text-white/45"><Users className="h-3.5 w-3.5" />{de ? "Eingeladen" : "Invited"}</div>
+            <div className="mb-1 flex items-center gap-1.5 text-white/55"><Users className="h-3.5 w-3.5" />{de ? "Eingeladen" : "Invited"}</div>
             <strong className="block truncate text-base font-semibold">{participantCount ?? "—"}</strong>
           </div>
           <div className="min-w-0 border-l border-white/10 pl-3 sm:pl-5">
-            <div className="mb-1 flex items-center gap-1.5 text-white/45"><MapPin className="h-3.5 w-3.5" />{de ? "Ziel" : "Destination"}</div>
+            <div className="mb-1 flex items-center gap-1.5 text-white/55"><MapPin className="h-3.5 w-3.5" />{de ? "Ziel" : "Destination"}</div>
             <strong className="block truncate text-base font-semibold capitalize">{hasDestination ? destination : "—"}</strong>
           </div>
         </div>

@@ -63,7 +63,7 @@ export function TabItem({ tab, active }: Props) {
             className={cn(
               "w-6 h-6 transition-colors duration-200",
               active
-                ? "text-primary drop-shadow-[0_0_8px_rgba(139,92,246,0.6)]"
+                ? "text-primary"
                 : "text-muted-foreground group-hover:text-foreground/80"
             )}
             strokeWidth={active ? 2.5 : 2}
@@ -74,7 +74,6 @@ export function TabItem({ tab, active }: Props) {
             "text-[11px] md:text-sm font-semibold",
             active ? "text-primary" : "text-muted-foreground"
           )}
-          animate={{ opacity: active ? 1 : 0.95 }}
         >
           {t(tab.labelKey)}
         </motion.span>

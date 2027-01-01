@@ -20,7 +20,7 @@ export function useExpenseCategories(eventId: string | undefined) {
     queryFn: async (): Promise<ExpenseCategory[]> => {
       if (!eventId) return [];
       // Load both system-wide (event_id IS NULL) and event-specific rows
-      const { data, error } = await (supabase.from as any)("expense_categories")
+      const { data, error } = await supabase.from("expense_categories")
         .select("*")
         .or(`event_id.is.null,event_id.eq.${eventId}`)
         .order("sort_order", { ascending: true });
@@ -41,7 +41,7 @@ export async function prefetchExpensesV2(
   void qc.prefetchQuery({
     queryKey: expenseKeys.categories(eventId),
     queryFn: async (): Promise<ExpenseCategory[]> => {
-      const { data } = await (supabase.from as any)("expense_categories")
+      const { data } = await supabase.from("expense_categories")
         .select("*")
         .or(`event_id.is.null,event_id.eq.${eventId}`)
         .order("sort_order", { ascending: true });
@@ -60,7 +60,7 @@ export function useRecurringTemplates(eventId: string | undefined) {
     enabled: !!eventId,
     queryFn: async (): Promise<ExpenseRecurringTemplate[]> => {
       if (!eventId) return [];
-      const { data, error } = await (supabase.from as any)("expense_recurring_templates")
+      const { data, error } = await supabase.from("expense_recurring_templates")
         .select("*")
         .eq("event_id", eventId)
         .order("next_run_date", { ascending: true });
@@ -77,7 +77,7 @@ export function useCreateRecurringTemplate() {
     mutationFn: async (input: NewRecurringInput) => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
-      const { data, error } = await (supabase.from as any)("expense_recurring_templates")
+      const { data, error } = await supabase.from("expense_recurring_templates")
         .insert({
           event_id: input.eventId,
           title: input.title,
@@ -108,7 +108,7 @@ export function useToggleRecurringTemplate(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
-      const { error } = await (supabase.from as any)("expense_recurring_templates")
+      const { error } = await supabase.from("expense_recurring_templates")
         .update({ is_active: active })
         .eq("id", id);
       if (error) throw error;
@@ -131,7 +131,7 @@ export function useExpenseActivity(eventId: string | undefined, pageSize = 25) {
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }): Promise<ExpenseActivityEntry[]> => {
       if (!eventId) return [];
-      let query = (supabase.from as any)("expense_activity_log")
+      let query = supabase.from("expense_activity_log")
         .select("*")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false })

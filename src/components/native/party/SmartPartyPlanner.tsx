@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useHaptics } from "@/hooks/useHaptics";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { useHiddenGames } from "@/hooks/useHiddenGames";
 import type { ControllerPartyData } from "@/games/party/controller-api";
 import { MAX_PARTY_PLAYERS } from "@/games/party/session-schema";
@@ -82,7 +82,7 @@ export function SmartPartyPlanner({
 }: Props) {
   const { t } = useTranslation();
   const haptics = useHaptics();
-  const { isPremium, loading } = usePremium();
+  const { isPremium, loading } = usePartyAccess();
   const hidden = useHiddenGames();
   const [size, setSize] = useState(
     roster ||

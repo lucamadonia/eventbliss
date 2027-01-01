@@ -61,7 +61,7 @@ export function useServiceAvailability(
     enabled: !!serviceId,
     queryFn: async () => {
       // 1. Service
-      const { data: service } = await (supabase.from as any)("marketplace_services")
+      const { data: service } = await supabase.from("marketplace_services")
         .select(
           "capacity_per_slot, groups_per_slot, duration_minutes, buffer_before_minutes, buffer_after_minutes, scheduling_mode, recurrence_interval, recurrence_anchor_date, advance_booking_days, created_at",
         )
@@ -86,33 +86,33 @@ export function useServiceAvailability(
       const usesAlways = mode === "always_available";
 
       const { data: weekly } = usesWeekly
-        ? await (supabase.from as any)("marketplace_availability")
+        ? await supabase.from("marketplace_availability")
             .select("*").eq("service_id", serviceId).eq("is_active", true)
-        : { data: [] as any[] };
+        : { data: [] };
 
       // 3. Blocked dates
       const monthStart = new Date(year, month, 1).toISOString().split("T")[0];
       const monthEnd = new Date(year, month + 1, 0).toISOString().split("T")[0];
 
-      const { data: blocked } = await (supabase.from as any)("marketplace_blocked_dates")
+      const { data: blocked } = await supabase.from("marketplace_blocked_dates")
         .select("blocked_date").eq("service_id", serviceId)
         .gte("blocked_date", monthStart).lte("blocked_date", monthEnd);
 
       // 4. Specific one-off dates in month
       const { data: specific } = usesSpecific
-        ? await (supabase.from as any)("marketplace_service_dates")
+        ? await supabase.from("marketplace_service_dates")
             .select("date, start_time, end_time, max_participants, notes")
             .eq("service_id", serviceId)
             .gte("date", monthStart).lte("date", monthEnd)
-        : { data: [] as any[] };
+        : { data: [] };
 
       // 5. Existing bookings in the month (not cancelled)
-      const { data: bookings } = await (supabase.from as any)("marketplace_bookings")
+      const { data: bookings } = await supabase.from("marketplace_bookings")
         .select("booking_date, booking_time, participant_count").eq("service_id", serviceId)
         .gte("booking_date", monthStart).lte("booking_date", monthEnd)
         .not("status", "in", '("cancelled_by_customer","cancelled_by_agency","refunded")');
 
-      const blockedSet = new Set((blocked || []).map((b: any) => b.blocked_date));
+      const blockedSet = new Set((blocked || []).map((b) => b.blocked_date));
 
       // Pre-group bookings by date for buffer-aware counting
       const bookingsByDate = new Map<string, Array<{ startMin: number; endMin: number; participants: number }>>();

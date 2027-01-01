@@ -1,12 +1,7 @@
 /**
  * Datenzugriff fuer das Influencer-Programm.
  *
- * Aufgebaut wie die Outreach-Hooks der Agentur-Akquise
- * (src/hooks/useOutreachAgencyCRM.ts), inklusive der dortigen Lockerung
- * `(supabase.from as any)`: die generierten Typen in
- * src/integrations/supabase/types.ts kennen die neuen Tabellen nicht, weil sie
- * seit Monaten nicht neu erzeugt wurden. Ohne die Lockerung laeuft die
- * Typherleitung des Query-Builders in TS2589.
+ * Verwendet die generierten Tabellentypen.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +12,15 @@ import type {
 } from "@/lib/influencer-status";
 
 /* ── Typen ───────────────────────────────────────────────────────────── */
+
+function writable<T extends { id?: number }>({ id, ...fields }: T) {
+  return fields;
+}
+
+function importRow(row: Partial<Influencer>) {
+  if (!row.email || !row.handle) throw new Error("E-Mail und Handle sind erforderlich.");
+  return { ...writable(row), email:row.email, handle:row.handle };
+}
 
 export interface Influencer {
   id: number;
@@ -118,7 +122,7 @@ const KEY_PACKAGES = ["admin-influencer-packages"];
 const KEY_DEALS = ["admin-influencer-deals"];
 const KEY_DELIVERABLES = ["admin-influencer-deliverables"];
 
-const from = (table: string) => (supabase.from as any)(table);
+
 
 /* ── Verzeichnis ─────────────────────────────────────────────────────── */
 
@@ -126,7 +130,7 @@ export function useInfluencers() {
   return useQuery({
     queryKey: KEY,
     queryFn: async (): Promise<Influencer[]> => {
-      const { data, error } = await from("influencer_directory")
+      const { data, error } = await supabase.from("influencer_directory")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -139,7 +143,7 @@ export function useUpdateInfluencer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Partial<Influencer> }) => {
-      const { error } = await from("influencer_directory").update(patch).eq("id", id);
+      const { error } = await supabase.from("influencer_directory").update(writable(patch)).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
@@ -151,7 +155,7 @@ export function useCreateInfluencer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (row: Partial<Influencer>) => {
-      const { error } = await from("influencer_directory").insert(row);
+      const { error } = await supabase.from("influencer_directory").insert(importRow(row));
       if (error) throw error;
     },
     onSuccess: () => {
@@ -166,7 +170,7 @@ export function useDeleteInfluencer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const { error } = await from("influencer_directory").delete().eq("id", id);
+      const { error } = await supabase.from("influencer_directory").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -190,7 +194,7 @@ export function useImportInfluencers() {
   return useMutation({
     mutationFn: async (rows: Partial<Influencer>[]) => {
       if (rows.length === 0) throw new Error("Keine Zeilen erkannt.");
-      const { error } = await from("influencer_directory").upsert(rows, { onConflict: "email" });
+      const { error } = await supabase.from("influencer_directory").upsert(rows.map(importRow), { onConflict: "email" });
       if (error) throw error;
       return rows.length;
     },
@@ -208,7 +212,7 @@ export function useInfluencerGroups() {
   return useQuery({
     queryKey: KEY_GROUPS,
     queryFn: async (): Promise<InfluencerGroup[]> => {
-      const { data, error } = await from("influencer_groups").select("*").order("name");
+      const { data, error } = await supabase.from("influencer_groups").select("*").order("name");
       if (error) throw error;
       return (data || []) as InfluencerGroup[];
     },
@@ -219,9 +223,10 @@ export function useSaveGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (group: Partial<InfluencerGroup>) => {
+      if (!group.id && !group.name) throw new Error("Gruppenname fehlt.");
       const { error } = group.id
-        ? await from("influencer_groups").update(group).eq("id", group.id)
-        : await from("influencer_groups").insert(group);
+        ? await supabase.from("influencer_groups").update(writable(group)).eq("id", group.id)
+        : await supabase.from("influencer_groups").insert({...writable(group),name:group.name!});
       if (error) throw error;
     },
     onSuccess: () => {
@@ -236,7 +241,7 @@ export function useInfluencerPackages() {
   return useQuery({
     queryKey: KEY_PACKAGES,
     queryFn: async (): Promise<(InfluencerPackage & { items: PackageItem[] })[]> => {
-      const { data, error } = await from("influencer_packages")
+      const { data, error } = await supabase.from("influencer_packages")
         .select("*, items:influencer_package_items(*)")
         .order("name");
       if (error) throw error;
@@ -249,21 +254,23 @@ export function useSavePackage() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ pkg, items }: { pkg: Partial<InfluencerPackage>; items: Partial<PackageItem>[] }) => {
+      if (!pkg.id && !pkg.name) throw new Error("Paketname fehlt.");
+      if (items.some(item => !item.kind)) throw new Error("Bitte Art des Beitrags wählen.");
       let packageId = pkg.id;
       if (packageId) {
-        const { error } = await from("influencer_packages").update(pkg).eq("id", packageId);
+        const { error } = await supabase.from("influencer_packages").update(writable(pkg)).eq("id", packageId);
         if (error) throw error;
         // Posten werden ersetzt, nicht abgeglichen: ein Paket hat eine
         // Handvoll Zeilen, und ein Abgleich waere mehr Code als Nutzen.
-        await from("influencer_package_items").delete().eq("package_id", packageId);
+        await supabase.from("influencer_package_items").delete().eq("package_id", packageId);
       } else {
-        const { data, error } = await from("influencer_packages").insert(pkg).select().single();
+        const { data, error } = await supabase.from("influencer_packages").insert({...writable(pkg),name:pkg.name!}).select().single();
         if (error) throw error;
         packageId = data.id as number;
       }
       if (items.length) {
-        const { error } = await from("influencer_package_items")
-          .insert(items.map((it, i) => ({ ...it, package_id: packageId, sort_order: i })));
+        const { error } = await supabase.from("influencer_package_items")
+          .insert(items.map((it, i) => ({ ...writable(it), kind:it.kind!, package_id: packageId, sort_order: i })));
         if (error) throw error;
       }
       return packageId;
@@ -282,7 +289,7 @@ export function useInfluencerDeals(influencerId?: number) {
   return useQuery({
     queryKey: [...KEY_DEALS, influencerId ?? "all"],
     queryFn: async (): Promise<InfluencerDeal[]> => {
-      let q = from("influencer_deals").select("*").order("created_at", { ascending: false });
+      let q = supabase.from("influencer_deals").select("*").order("created_at", { ascending: false });
       if (influencerId) q = q.eq("influencer_id", influencerId);
       const { data, error } = await q;
       if (error) throw error;
@@ -295,7 +302,7 @@ export function useDeliverables(influencerId?: number) {
   return useQuery({
     queryKey: [...KEY_DELIVERABLES, influencerId ?? "all"],
     queryFn: async (): Promise<Deliverable[]> => {
-      let q = from("influencer_deliverables").select("*").order("due_at", { ascending: true });
+      let q = supabase.from("influencer_deliverables").select("*").order("due_at", { ascending: true });
       if (influencerId) q = q.eq("influencer_id", influencerId);
       const { data, error } = await q;
       if (error) throw error;
@@ -308,7 +315,7 @@ export function useUpdateDeliverable() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Partial<Deliverable> }) => {
-      const { error } = await from("influencer_deliverables").update(patch).eq("id", id);
+      const { error } = await supabase.from("influencer_deliverables").update(writable(patch)).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -380,14 +387,14 @@ export function useActivateDeal() {
               notes: `Influencer — Probe ${a.trialMonths ?? 3} Monate (Deal)`,
             };
 
-        const { data: existing } = await from("subscriptions")
+        const { data: existing } = await supabase.from("subscriptions")
           .select("id")
           .eq("user_id", a.influencer.user_id)
           .maybeSingle();
 
         const { error: subError } = existing
-          ? await from("subscriptions").update(patch).eq("id", existing.id)
-          : await from("subscriptions").insert({ user_id: a.influencer.user_id, ...patch });
+          ? await supabase.from("subscriptions").update(patch).eq("id", existing.id)
+          : await supabase.from("subscriptions").insert({ user_id: a.influencer.user_id, ...patch });
 
         if (subError) warnings.push(`Abo: ${subError.message}`);
       } else if (wantsAccess) {
@@ -398,7 +405,7 @@ export function useActivateDeal() {
         // Nur die Einloesefrist des Codes, nicht die Laufzeit des Zugangs.
         validUntil.setDate(validUntil.getDate() + 60);
 
-        const { data: voucher, error } = await from("vouchers")
+        const { data: voucher, error } = await supabase.from("vouchers")
           .insert({
             code,
             discount_type: a.unlimited ? "lifetime" : "free_trial",
@@ -420,7 +427,7 @@ export function useActivateDeal() {
           ? addMonths(now, a.trialMonths).toISOString()
           : null;
 
-      const { data: deal, error: dealError } = await from("influencer_deals")
+      const { data: deal, error: dealError } = await supabase.from("influencer_deals")
         .insert({
           influencer_id: a.influencer.id,
           reward_kinds: a.rewardKinds,
@@ -456,11 +463,11 @@ export function useActivateDeal() {
             };
           }),
         );
-        const { error } = await from("influencer_deliverables").insert(rows);
+        const { error } = await supabase.from("influencer_deliverables").insert(rows);
         if (error) warnings.push(`Aufgaben: ${error.message}`);
       }
 
-      await from("influencer_directory")
+      await supabase.from("influencer_directory")
         .update({ outreach_status: "accepted" })
         .eq("id", a.influencer.id);
 

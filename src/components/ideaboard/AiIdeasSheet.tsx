@@ -161,12 +161,12 @@ export function AiIdeasSheet({
     <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <SheetContent
         side="bottom"
-        className="max-h-[92vh] overflow-y-auto rounded-t-3xl border-white/10 bg-[#0d0a1a]/95 backdrop-blur-2xl"
+        className="event-sheet rounded-t-3xl border-border bg-card text-card-foreground"
       >
-        <SheetHeader className="text-left">
-          <SheetTitle className="flex items-center gap-2 text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500">
-              <Sparkles className="h-4 w-4 text-white" />
+        <SheetHeader className="pe-12 text-start">
+          <SheetTitle className="flex items-center gap-2 text-foreground">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted">
+              <Sparkles className="h-4 w-4 text-foreground" />
             </span>
             {t("ideaBoard.aiTitle", "KI-Ideen")}
           </SheetTitle>
@@ -177,15 +177,15 @@ export function AiIdeasSheet({
 
         {needsUpgrade ? (
           /* ---- Upgrade prompt (shared copy with AddPinSheet) ---- */
-          <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-fuchsia-500/10 to-violet-500/15 px-5 py-8 text-center">
+          <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-border bg-muted px-5 py-8 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/20">
-              <Crown className="h-7 w-7 text-amber-300" />
+              <Crown className="h-7 w-7 text-amber-900 dark:text-amber-200" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-semibold text-foreground">
                 {t("ideaBoard.upgradeTitle", "Premium für unbegrenzte Ideen")}
               </h3>
-              <p className="mt-1 text-sm text-white/60">
+              <p className="mt-1 text-sm text-foreground/75">
                 {t(
                   "ideaBoard.upgradeBody",
                   "Kostenlos sind {{count}} Ideen möglich. Mit Premium wird dein Board grenzenlos.",
@@ -198,7 +198,7 @@ export function AiIdeasSheet({
                 haptics.medium();
                 onUpgrade?.();
               }}
-              className="w-full bg-gradient-to-r from-amber-500 to-fuchsia-500 text-white hover:opacity-90"
+              className="event-action h-auto w-full whitespace-normal"
             >
               <Crown className="h-4 w-4" />
               {t("ideaBoard.upgradeCta", "Premium freischalten")}
@@ -208,13 +208,13 @@ export function AiIdeasSheet({
           <div className="mt-4 flex flex-col gap-5 pb-8">
             {/* Category picker */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+              <label className="text-xs font-semibold uppercase tracking-wider text-foreground/75">
                 {t("ideaBoard.aiCategoryLabel", "Wofür?")}
               </label>
               <div className="flex flex-wrap gap-2">
                 <ChoiceChip
                   active={category === "any"}
-                  emoji="✨"
+
                   label={t("ideaBoard.aiAnyCategory", "Überrasch mich")}
                   onClick={() => {
                     haptics.select();
@@ -226,7 +226,7 @@ export function AiIdeasSheet({
                     key={c.key}
                     active={category === c.key}
                     category={c.key}
-                    emoji={c.emoji}
+
                     label={t(`ideaBoard.categories.${c.key}`, c.label)}
                     onClick={() => {
                       haptics.select();
@@ -241,10 +241,10 @@ export function AiIdeasSheet({
             <Button
               onClick={generate}
               disabled={loading}
-              className="h-12 w-full bg-gradient-to-r from-violet-600 to-fuchsia-500 text-base font-bold text-white hover:opacity-90"
+              className="event-action h-auto w-full whitespace-normal"
             >
               {loading ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <Loader2 className="h-5 w-5 motion-safe:animate-spin" />
               ) : ideas ? (
                 <>
                   <RefreshCw className="h-5 w-5" />
@@ -261,8 +261,8 @@ export function AiIdeasSheet({
             {/* Loading skeleton */}
             {loading && !ideas && (
               <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <Loader2 className="h-7 w-7 animate-spin text-fuchsia-400" />
-                <p className="text-sm text-white/50">
+                <Loader2 className="h-7 w-7 motion-safe:animate-spin text-foreground" />
+                <p className="text-sm text-foreground/75">
                   {t("ideaBoard.aiGenerating", "Ideen werden gezaubert…")}
                 </p>
               </div>
@@ -277,29 +277,29 @@ export function AiIdeasSheet({
                   return (
                     <div
                       key={i}
-                      className="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5"
+                      className="flex gap-3 rounded-2xl border border-border bg-muted p-3.5"
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/8">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                         <IdeaCategoryIcon category={cat.key} className="h-6 w-6" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold leading-tight text-white">{idea.title}</p>
+                        <p className="text-sm font-semibold leading-tight text-foreground">{idea.title}</p>
                         {idea.note && (
-                          <p className="mt-1 text-sm leading-relaxed text-white/70">{idea.note}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-foreground/75">{idea.note}</p>
                         )}
                         <Button
                           size="sm"
                           onClick={() => pin(idea, i)}
                           disabled={isPinned || pinning !== null}
                           className={cn(
-                            "mt-2.5 h-8 font-semibold",
+                            "mt-2 h-auto min-h-12 max-w-full whitespace-normal font-semibold",
                             isPinned
-                              ? "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/20"
-                              : "bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white hover:opacity-90",
+                              ? "bg-muted text-foreground"
+                              : "event-filter",
                           )}
                         >
                           {pinning === i ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                           ) : isPinned ? (
                             <>
                               <Check className="h-4 w-4" />
@@ -329,13 +329,11 @@ export function AiIdeasSheet({
 
 function ChoiceChip({
   active,
-  emoji,
   category,
   label,
   onClick,
 }: {
   active: boolean;
-  emoji: string;
   category?: PinCategory;
   label: string;
   onClick: () => void;
@@ -344,17 +342,13 @@ function ChoiceChip({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all",
-        active
-          ? "bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/25"
-          : "bg-white/8 text-white/60 hover:bg-white/15",
-      )}
+      className="event-filter"
+      aria-pressed={active}
     >
       {category ? (
         <IdeaCategoryIcon category={category} className="h-4 w-4 shrink-0" />
       ) : (
-        <span>{emoji}</span>
+        <Sparkles className="size-4" aria-hidden />
       )}
       {label}
     </button>

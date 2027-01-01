@@ -128,7 +128,7 @@ export default function AkquiseAgencyDetail({ agencyId, onClose }: Props) {
   }
 
   const save = (field: string, value: unknown) => {
-    updateAgency.mutate({ id: agencyId, updates: { [field]: value } as any });
+    updateAgency.mutate({ id: agencyId, updates: { [field]: value } });
   };
 
   const handleAddNote = () => {

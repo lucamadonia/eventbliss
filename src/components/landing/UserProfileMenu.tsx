@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Settings, LogOut, Calendar, Crown, ShieldCheck, CreditCard, Loader2, Building2 } from "lucide-react";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useAgency } from "@/hooks/useAgency";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,7 +68,7 @@ export function UserProfileMenu() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <button className="relative flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <button aria-label={t("profile.account")} className="relative flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full p-1 transition-colors hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <Avatar className="h-9 w-9 border-2 border-primary/20">
             <AvatarFallback className="bg-primary/10 text-primary font-medium">
               {getInitials(user.email || "U")}

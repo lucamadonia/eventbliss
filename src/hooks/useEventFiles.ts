@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { toast } from "sonner";
 import { stripExif, sanitizeFileName } from "@/lib/exif-strip";
 
@@ -45,7 +45,7 @@ export function useEventFiles() {
       if (!user) return;
       setIsLoading(true);
       try {
-        let query = (supabase.from as any)("event_files")
+        let query = supabase.from("event_files")
           .select("*")
           .order("created_at", { ascending: false });
 
@@ -98,7 +98,7 @@ export function useEventFiles() {
 
         if (uploadError) throw uploadError;
 
-        const { error: insertError } = await (supabase.from as any)(
+        const { error: insertError } = await supabase.from(
           "event_files",
         ).insert({
           event_id: eventId,
@@ -159,7 +159,7 @@ export function useEventFiles() {
 
         await supabase.storage.from("event-files").remove([storagePath]);
 
-        const { error } = await (supabase.from as any)("event_files")
+        const { error } = await supabase.from("event_files")
           .delete()
           .eq("id", fileId);
 

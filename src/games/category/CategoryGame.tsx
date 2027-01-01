@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { GameStage } from '../ui/GameStage';
-import { useOnlineActions, useOnlineSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlineSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useGameEnd } from '../social/useGameEnd';
 import { personalResult } from '../social/result';
 import { GameEndOverlay } from '../social/GameEndOverlay';
@@ -16,7 +17,8 @@ import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useInitialRoster } from '@/games/ui/useInitialRoster';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { useBackGuard } from '@/lib/back-guard';
 import { SCENE_LEAD_MS, phaseStage } from '@/lib/party-motion';
@@ -28,7 +30,7 @@ import {
 } from './category-rules';
 import { CategorySetup } from './CategorySetup';
 import { CategoryRevealScreen, PlayingScreen, RoundEndScreen } from './CategoryScreens';
-import { colorOf, stageBackground } from './CategoryStage';
+import { colorOf, stageBackground } from "./category-colors";
 import { GameOverScreen } from './GameOverScreen';
 
 /**

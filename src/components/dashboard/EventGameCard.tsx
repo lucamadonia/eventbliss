@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Copy, Gamepad2, Loader2, Play, Share2, Users } from 'lucide-react';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { PartySheet } from '@/components/native/party/PartySheet';
 import { FREE_SETLIST_LIMIT } from '@/components/native/party/setlist';
 import { eventGameMessage, eventRoundFor, plannedGames, rememberEventRound } from '@/games/multiplayer/event-game-invite';
@@ -11,7 +11,7 @@ import { gameRoomSession, useGameRoom } from '@/games/multiplayer/useGameRoom';
 import type { EventData } from '@/hooks/useEvent';
 import { useHiddenGames } from '@/hooks/useHiddenGames';
 import { getActivePartySession, usePartySession } from '@/hooks/usePartySession';
-import { usePremium } from '@/hooks/usePremium';
+import { usePartyAccess } from '@/hooks/usePartyAccess';
 import { visibleGames } from '@/lib/app-switches';
 import { useBackGuard } from '@/lib/back-guard';
 import { getBaseUrl, isNative } from '@/lib/platform';
@@ -19,7 +19,7 @@ import { gameAvailability, playableGames } from '@/lib/playable-games';
 
 type EventInfo = Pick<EventData, 'id' | 'name' | 'event_date'>;
 const action = 'flex min-h-12 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-bold motion-safe:transition-transform active:scale-[.98] disabled:opacity-50';
-const primary = action + ' bg-[#d6b7ff] text-[#200d3b]';
+const primary = action + ' bg-[hsl(var(--on-dark))] text-[hsl(var(--on-light))]';
 const secondary = action + ' bg-white/10 text-white';
 
 export function EventGameCard({ event, scheduled }: { event: EventInfo; scheduled?: { id: string; time: string } }) {
@@ -27,7 +27,7 @@ export function EventGameCard({ event, scheduled }: { event: EventInfo; schedule
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user } = useAuthContext();
-  const { isPremium, loading } = usePremium();
+  const { isPremium, loading } = usePartyAccess();
   const hidden = useHiddenGames();
   const games = visibleGames(playableGames, hidden);
   const { session } = usePartySession();
@@ -114,13 +114,13 @@ export function EventGameCard({ event, scheduled }: { event: EventInfo; schedule
         setFeedback('');
         setOpen(true);
       }}
-      className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#322052] via-[#241640] to-[#15152f] p-4 text-start text-white shadow-sm motion-safe:transition-transform active:scale-[.99]">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#d6b7ff] text-[#2c1649]"><Gamepad2 aria-hidden /></span>
+      className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-primary/25 bg-primary/[.06] p-4 text-start text-foreground motion-safe:transition-transform active:scale-[.99]">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card text-primary"><Gamepad2 aria-hidden /></span>
       <span className="min-w-0 flex-1">
         <strong className="block font-display text-base">{!round && !otherRoom && scheduled
           ? scheduled.time + ' · ' + t(playableGames.find(g => g.id === scheduled.id)?.nameKey ?? 'eventGame.title')
           : t(otherRoom ? 'eventGame.resume' : round ? 'eventGame.invite' : 'eventGame.title')}</strong>
-        <span className="mt-1 block text-xs text-[#ddd5f7]">{round ? room?.roomCode + ' · ' + plan : t(otherRoom ? 'eventGame.active' : scheduled ? 'eventGame.title' : 'eventGame.subtitle')}</span>
+        <span className="mt-1 block text-xs text-foreground/80">{round ? room?.roomCode + ' · ' + plan : t(otherRoom ? 'eventGame.active' : scheduled ? 'eventGame.title' : 'eventGame.subtitle')}</span>
       </span>
       <ChevronRight className="shrink-0 rtl:rotate-180" aria-hidden />
     </button>
@@ -147,7 +147,7 @@ export function EventGameCard({ event, scheduled }: { event: EventInfo; schedule
           </>}
       </div>}>
       {round && room ? <div className="space-y-4">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#392555] to-[#171632]">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[hsl(var(--on-light))]">
           <div className="flex items-center gap-3 p-4">
             <div className="flex shrink-0 -space-x-5 rtl:space-x-reverse">
               {lineup.slice(0, 3).map(game => <img key={game.id} alt="" src={game.image}
@@ -155,11 +155,11 @@ export function EventGameCard({ event, scheduled }: { event: EventInfo; schedule
             </div>
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <strong className="block font-display text-lg leading-tight">{round.name}</strong>
-              <span className="mt-1 block text-sm text-[#e2d4ff]">{plan}</span>
+              <span className="mt-1 block text-sm text-[hsl(var(--on-dark))]">{plan}</span>
             </div>
           </div>
           <button type="button" data-testid="event-code" disabled={!isLive || busy} onClick={() => void share(true)}
-            className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-dashed border-white/20 bg-black/15 px-4 py-3 text-[#99fbee]">
+            className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-dashed border-white/20 bg-black/15 px-4 py-3 text-[hsl(var(--on-dark))]">
             <bdi dir="ltr" className="font-game text-2xl tracking-widest">{room.roomCode}</bdi>
             <span className="flex items-center gap-2 text-sm"><Copy size={16} />{t('eventGame.copy')}</span>
           </button>
@@ -190,12 +190,12 @@ export function EventGameCard({ event, scheduled }: { event: EventInfo; schedule
             const locked = !canPlan(game.id) && !loading;
             return <button type="button" key={game.id} aria-pressed={index >= 0} data-testid={'event-game-' + game.id}
               onClick={() => setPicked(index >= 0 ? selected.filter(id => id !== game.id) : [...selected, game.id])}
-              className="flex w-full items-center gap-3 rounded-2xl border border-transparent p-2 text-start aria-pressed:border-[#d6b7ff] aria-pressed:bg-[#d6b7ff]/10">
+              className="flex w-full items-center gap-3 rounded-2xl border border-transparent p-2 text-start aria-pressed:border-[hsl(var(--on-dark))] aria-pressed:bg-white/10">
               <img src={game.image} alt="" className="h-14 w-12 rounded-xl object-cover" loading="lazy" />
               <span className="min-w-0 flex-1"><strong className="block text-sm">{t(game.nameKey)}</strong>
-                <span className="text-xs text-white/60">{game.minPlayers}–{game.maxPlayers} {t('eventGame.players')}{locked && ' · Premium'}</span>
+                <span className="text-xs text-white/80">{game.minPlayers}–{game.maxPlayers} {t('eventGame.players')}{locked && ' · Premium'}</span>
               </span>
-              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/30 text-[#99fbee]">
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/30 text-[hsl(var(--on-dark))]">
                 {index >= 0 && (selected.length > 1 ? index + 1 : <Check size={17} />)}
               </span>
             </button>;

@@ -232,7 +232,7 @@ export default function PixelImages() {
   const activeCount = rows.filter((r) => r.is_active).length;
 
   const fieldBase =
-    'w-full px-3 py-2.5 rounded-xl bg-[#12161d] border text-sm text-[#f1f3fc] placeholder:text-[#5c6270] ' +
+    'w-full px-3 py-2.5 rounded-xl bg-[#12161d] border text-sm text-[#f1f3fc] placeholder:text-[#b8bdcb] ' +
     'outline-none transition-colors duration-200 focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/25';
 
   return (
@@ -300,7 +300,7 @@ export default function PixelImages() {
                     aria-label="Bild-Adresse"
                     className={`${fieldBase} ${touched && errors.file ? 'border-[#ff6b98]' : 'border-white/10'}`}
                   />
-                  <p className="text-[11px] text-[#5c6270] mt-1 leading-snug">
+                  <p className="text-[11px] text-[#b8bdcb] mt-1 leading-snug">
                     Das Bild bleibt beim fremden Anbieter liegen. Verschwindet es dort, ist es auch
                     hier weg — die Runde überspringt es dann. Hochgeladene Bilder sind dauerhaft.
                   </p>
@@ -343,7 +343,7 @@ export default function PixelImages() {
                   </div>
                 ) : (
                   <div className="py-9 px-4 text-center pointer-events-none">
-                    <Upload className="w-6 h-6 mx-auto text-[#5c6270]" aria-hidden="true" />
+                    <Upload className="w-6 h-6 mx-auto text-[#b8bdcb]" aria-hidden="true" />
                     <p className="text-sm mt-2 font-medium">Bild hierher ziehen</p>
                     <p className="text-[11px] text-[#a8abb3] mt-0.5">oder klicken · JPG, PNG, WebP · max. 10 MB</p>
                   </div>
@@ -401,7 +401,7 @@ export default function PixelImages() {
                 </label>
                 <input id="pj-alias" className={`${fieldBase} border-white/10`} placeholder="Panthera leo, Königslöwe"
                   value={form.aliases} onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
-                <p className="text-[11px] text-[#5c6270] mt-1">Mit Komma trennen. Tippfehler verzeiht das Spiel von allein.</p>
+                <p className="text-[11px] text-[#b8bdcb] mt-1">Mit Komma trennen. Tippfehler verzeiht das Spiel von allein.</p>
               </div>
             </div>
 
@@ -499,7 +499,7 @@ export default function PixelImages() {
           {/* Filter */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
             <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5c6270] pointer-events-none" aria-hidden="true" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#b8bdcb] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
                 value={query}
@@ -514,14 +514,14 @@ export default function PixelImages() {
                 className={`px-3 min-h-[36px] shrink-0 rounded-lg text-xs font-semibold transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#38BDF8] ${
                   filter === 'alle' ? 'bg-white/10 text-[#f1f3fc]' : 'text-[#a8abb3] hover:text-[#f1f3fc]'
                 }`}>
-                Alle {rows.length > 0 && <span className="opacity-60">({rows.length})</span>}
+                Alle {rows.length > 0 && <span className="opacity-90">({rows.length})</span>}
               </button>
               {PIXEL_CATEGORIES.map((c) => (
                 <button key={c} onClick={() => setFilter(c)} aria-pressed={filter === c}
                   className={`px-3 min-h-[36px] shrink-0 rounded-lg text-xs font-semibold transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#38BDF8] ${
                     filter === c ? 'bg-white/10 text-[#f1f3fc]' : 'text-[#a8abb3] hover:text-[#f1f3fc]'
                   }`}>
-                  {CATEGORY_LABEL[c]} <span className="opacity-60">({counts[c] ?? 0})</span>
+                  {CATEGORY_LABEL[c]} <span className="opacity-90">({counts[c] ?? 0})</span>
                 </button>
               ))}
             </div>
@@ -597,7 +597,7 @@ export default function PixelImages() {
                         {r.answers?.en && <> · {r.answers.en}</>}
                       </p>
                       <p className="text-[11px] text-[#a8abb3] mt-2 break-words leading-snug">
-                        <span className="text-[#5c6270]">Nachweis:</span> {r.credit}
+                        <span className="text-[#b8bdcb]">Nachweis:</span> {r.credit}
                         {r.source_url && (
                           <a href={r.source_url} target="_blank" rel="noopener noreferrer"
                             className="ml-1 inline-flex items-center gap-0.5 text-[#38BDF8] hover:underline cursor-pointer">

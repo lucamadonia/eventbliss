@@ -63,6 +63,7 @@ export function BoardSettingsSheet({
   ];
 
   const handleSave = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       await onSave({
@@ -84,10 +85,10 @@ export function BoardSettingsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[90vh] overflow-y-auto rounded-t-3xl border-white/10 bg-[#0d0a1a]/95 backdrop-blur-2xl"
+        className="event-sheet rounded-t-3xl border-border bg-card text-card-foreground"
       >
-        <SheetHeader className="text-left">
-          <SheetTitle className="text-white">
+        <SheetHeader className="pe-12 text-start">
+          <SheetTitle className="text-foreground">
             {t("ideaBoard.settings.title", "Board-Einstellungen")}
           </SheetTitle>
           <SheetDescription>
@@ -98,11 +99,12 @@ export function BoardSettingsSheet({
         <div className="mt-4 flex flex-col gap-5 pb-6">
           {/* Contribute mode */}
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
+            <span className="text-xs font-semibold uppercase tracking-wider text-foreground/75">
               {t("ideaBoard.settings.mode", "Modus")}
             </span>
             <RadioGroup
               value={mode}
+              aria-label={t("ideaBoard.settings.mode")}
               onValueChange={(v) => {
                 haptics.select();
                 setMode(v as ContributeMode);
@@ -119,26 +121,26 @@ export function BoardSettingsSheet({
                     className={cn(
                       "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition-colors",
                       active
-                        ? "border-fuchsia-400/40 bg-gradient-to-br from-violet-600/25 to-fuchsia-500/15"
-                        : "border-white/10 bg-white/5 hover:bg-white/10",
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-muted hover:bg-muted",
                     )}
                   >
                     <span
                       className={cn(
                         "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                        active ? "bg-fuchsia-500/25 text-fuchsia-200" : "bg-white/10 text-white/60",
+                        active ? "bg-primary/15 text-foreground" : "bg-muted text-foreground/75",
                       )}
                     >
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white">{m.label}</p>
-                      <p className="text-xs text-white/50">{m.hint}</p>
+                      <p className="text-sm font-semibold text-foreground">{m.label}</p>
+                      <p className="text-xs text-foreground/75">{m.hint}</p>
                     </div>
                     <RadioGroupItem
                       id={`mode-${m.key}`}
                       value={m.key}
-                      className="mt-1 border-white/30 text-fuchsia-400"
+                      className="mt-1 border-foreground/70 text-foreground"
                     />
                   </label>
                 );
@@ -147,36 +149,38 @@ export function BoardSettingsSheet({
           </div>
 
           {/* Switches */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-foreground">
                   {t("ideaBoard.settings.guestsView", "Gäste dürfen sehen")}
                 </p>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-foreground/75">
                   {t("ideaBoard.settings.guestsViewHint", "Board ohne Login für Gäste sichtbar.")}
                 </p>
               </div>
               <Switch
                 checked={canView}
+                aria-label={t("ideaBoard.settings.guestsView")}
                 onCheckedChange={(v) => {
                   haptics.select();
                   setCanView(v);
                 }}
               />
             </div>
-            <div className="h-px bg-white/10" />
+            <div className="h-px bg-muted" />
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-foreground">
                   {t("ideaBoard.settings.guestsPin", "Gäste dürfen pinnen")}
                 </p>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-foreground/75">
                   {t("ideaBoard.settings.guestsPinHint", "Gäste können eigene Ideen hinzufügen.")}
                 </p>
               </div>
               <Switch
                 checked={canPin}
+                aria-label={t("ideaBoard.settings.guestsPin")}
                 onCheckedChange={(v) => {
                   haptics.select();
                   setCanPin(v);
@@ -188,10 +192,10 @@ export function BoardSettingsSheet({
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="h-12 w-full bg-gradient-to-r from-violet-600 to-fuchsia-500 text-base font-bold text-white hover:opacity-90"
+            className="event-action h-auto w-full whitespace-normal"
           >
             {saving ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 motion-safe:animate-spin" />
             ) : (
               t("ideaBoard.settings.save", "Speichern")
             )}

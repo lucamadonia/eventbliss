@@ -6,7 +6,7 @@ import type { ControllerPartyData } from '@/games/party/controller-api';
 import { setControllerPlaylist } from '@/games/party/controller-session';
 import { availabilityStatus, chipFor, controllerGameAvailability, nextAvailableIndex, sittingOutNames } from '@/games/party/party-availability';
 import { MAX_PARTY_PLAYERS } from '@/games/party/session-schema';
-import { gameStageStyle } from '@/games/ui/GameStage';
+import { gameStageStyle } from "@/games/ui/game-theme";
 import { playableGames } from '@/lib/playable-games';
 import { visibleGames } from '@/lib/app-switches';
 import { useHiddenGames } from '@/hooks/useHiddenGames';

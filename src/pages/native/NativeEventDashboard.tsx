@@ -3,9 +3,11 @@
  * Replaces the desktop EventDashboard for native mobile.
  * Route: /e/:slug/dashboard
  *
- * Design: glassmorphism cards, spring animations, haptics,
- * horizontal pill tab navigation with layoutId morphing.
  */
+import { EventHeading, EventNavigation } from "@/components/dashboard/EventNavigation";
+import { useAuthContext } from "@/components/auth/auth-context";
+import { keptSections, nativeSectionVisible, resolveSection } from "@/lib/event-sections";
+import { EventAction } from "@/components/dashboard/EventSurface";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -26,7 +28,6 @@ import {
   Users,
   Calendar,
   Wallet,
-  HelpCircle,
   Sparkles,
   Settings,
   Check,
@@ -54,7 +55,11 @@ import { useEvent, type EventData, type Participant } from "@/hooks/useEvent";
 import { useParticipantPermissions } from "@/hooks/useParticipantPermissions";
 import { useAppSwitches } from "@/hooks/useAppSwitches";
 import { hiddenEventTabs } from "@/lib/app-switches";
-import { eventHeroImage, eventTypeMeta } from "@/lib/event-visuals";
+import { EventSummary } from "@/components/dashboard/EventSummary";
+import { calendarDay } from "@/lib/event-list";
+import { useEventClock } from "@/hooks/useEventClock";
+import { useNativeSchedule } from "@/hooks/useNativeSchedule";
+import { eventAgenda, eventFocus, eventPhase, type EventCommands, type GuestTarget } from "@/lib/event-focus";
 import appI18n from "@/i18n";
 import { GuestEventWarning } from "@/components/dashboard/GuestEventWarning";
 import { EventGameCard } from "@/components/dashboard/EventGameCard";
@@ -169,7 +174,7 @@ const TABS: TabDef[] = [
   { id: "ideenboard",    labelKey: "nativeDashboard.tabs.ideaboard",    icon: LayoutGrid },
   { id: "ausgaben",      labelKey: "nativeDashboard.tabs.expenses",     icon: Wallet },
   { id: "nachrichten",  labelKey: "nativeDashboard.tabs.messages",     icon: MessageSquare },
-  { id: "ki",            labelKey: "nativeDashboard.tabs.ai",           icon: Sparkles },
+  { id: "ki",            labelKey: "nativeDashboard.tabs.planning",           icon: Sparkles },
   { id: "marketplace",   labelKey: "nativeDashboard.tabs.marketplace",  icon: Store },
   { id: "dienstleister", labelKey: "nativeDashboard.tabs.services",     icon: ShoppingBag },
   { id: "einstellungen", labelKey: "nativeDashboard.tabs.settings",     icon: Settings },
@@ -179,63 +184,10 @@ const TABS: TabDef[] = [
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Dates follow the app language, not a fixed German format. */
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString(appI18n.language, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-/** Circular progress ring SVG */
-function ProgressRing({ progress, size = 72, stroke = 5 }: { progress: number; size?: number; stroke?: number }) {
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - Math.min(progress, 1));
-
-  return (
-    <svg width={size} height={size} className="rotate-[-90deg]">
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={stroke}
-        className="text-foreground/10"
-      />
-      <motion.circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="url(#ring-gradient)"
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        initial={{ strokeDashoffset: circumference }}
-        animate={{ strokeDashoffset: offset }}
-        transition={spring.soft}
-      />
-      <defs>
-        <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#06b6d4" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Overview Tab (inline)                                              */
-/* ------------------------------------------------------------------ */
-
 /** Whole days until the event: negative once it has passed, null without a date. */
-function daysUntil(eventDate: string | null | undefined): number | null {
+function daysUntil(now: number, eventDate: string | null | undefined, timezone?: string): number | null {
   if (!eventDate) return null;
-  return Math.ceil((new Date(eventDate).getTime() - Date.now()) / 86400000);
+  return (Date.parse(eventDate.slice(0, 10)) - Date.parse(calendarDay(new Date(now), timezone))) / 86400000;
 }
 
 /** "Today" is only said about today: a past event and a missing date have their own words. */
@@ -247,201 +199,69 @@ function countdownLabel(days: number | null, t: (key: string, opts?: Record<stri
   return t("nativeDashboard.countdown.inDays", { count: days });
 }
 
-function OverviewTab({ event, participants, activities, onSwitchTab, hiddenTabs, canHost }: { event: EventData; participants: Participant[]; activities: ActivityEntry[]; onSwitchTab: (tab: TabId) => void; hiddenTabs: string[]; canHost: boolean }) {
+type Shortcut = GuestTarget | "add" | "today";
+
+function OverviewTab({ event, participants, activities, onSwitchTab, allowed, canHost, member, answers, now }: {
+  event: EventData; participants?: Participant[]; activities: ActivityEntry[];
+  onSwitchTab: (tab: TabId, shortcut?: Shortcut) => void; allowed: TabId[];
+  canHost: boolean; member: boolean; answers?: number; now: number;
+}) {
   const { t } = useTranslation();
-  const haptics = useHaptics();
-  const days = daysUntil(event.event_date);
-  const typeMeta = eventTypeMeta(event.event_type);
-  const yesCount = participants.filter(p => p.status === "confirmed").length;
-  const maybeCount = participants.filter(p => p.status === "maybe").length;
-  const participantCount = participants.length;
-  const responseProgress = participantCount > 0 ? (yesCount + maybeCount) / participantCount : 0;
+  const canListGuests = allowed.includes("gaeste") && !!participants;
+  const onGuests = canListGuests ? (target: GuestTarget) => onSwitchTab("gaeste", target) : undefined;
+  const today = eventPhase(event, now) === "today";
+  const showAgenda = member && today && allowed.includes("zeitplan");
+  const { data: agenda } = useNativeSchedule(event.slug, showAgenda);
+  const live = useMemo(() => showAgenda && agenda?.eventId === event.id
+    ? eventAgenda(event, now, agenda.activities)
+    : null, [showAgenda, agenda, event, now]);
 
-  const quickActions = useMemo(() => [
-    { label: t("nativeDashboard.quickActions.inviteGuests"),    icon: UserPlus, gradient: "from-violet-500 to-purple-600", tab: "gaeste" as TabId },
-    { label: t("nativeDashboard.quickActions.planActivity"),    icon: Calendar, gradient: "from-cyan-500 to-blue-600",     tab: "zeitplan" as TabId },
-    { label: t("nativeDashboard.quickActions.addExpense"),      icon: Receipt,  gradient: "from-emerald-500 to-green-600",  tab: "ausgaben" as TabId },
-    { label: t("nativeDashboard.quickActions.browseMarketplace"), icon: Store, gradient: "from-fuchsia-500 to-pink-600",  tab: "marketplace" as TabId },
-  ], [t]);
-
-  return (
-    <motion.div
-      className="space-y-4"
-      variants={stagger}
-      initial="initial"
-      animate="animate"
-    >
-      <motion.div variants={staggerItem}><GuestEventWarning event={event} /></motion.div>
-
-      {/* Event Card — AI-generated hero matching the event type */}
-      <motion.div
-        variants={staggerItem}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border"
-      >
-        <img
-          src={eventHeroImage(event.event_type)}
-          alt=""
-          loading="lazy"
-          onError={(e) => { e.currentTarget.style.display = "none"; }}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        {/* Legibility overlay over the hero image */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/60 to-background/30" />
-
-        {/* Gradient accent bar */}
-        <div className={cn("relative h-1.5 w-full bg-gradient-to-r", typeMeta.color)} />
-
-        <div className="relative p-4 space-y-3">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <h2 className="text-xl font-display font-bold text-foreground drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">{event.name}</h2>
-              <p className="text-sm text-foreground/70 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">{t("nativeDashboard.honoree")}: {event.honoree_name}</p>
-            </div>
-            <span className="text-2xl drop-shadow-[0_0_12px_rgba(0,0,0,0.5)]">{typeMeta.emoji}</span>
-          </div>
-
-          <div className="flex items-center gap-3 text-sm text-foreground/70">
-            <span className="flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
-              <Calendar className="w-3.5 h-3.5" />
-              {event.event_date ? formatDate(event.event_date) : t("nativeDashboard.noDate")}
-            </span>
-            <span className="flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
-              <span className="text-xs">{typeMeta.emoji}</span>
-              {t(typeMeta.labelKey)}
-            </span>
+  const commands: EventCommands = {};
+  if (allowed.includes("zeitplan")) commands.schedule = () => onSwitchTab("zeitplan", today ? "today" : undefined);
+  if (allowed.includes("ausgaben")) commands.expenses = () => onSwitchTab("ausgaben");
+  if (allowed.includes("antworten")) commands.answers = () => onSwitchTab("antworten");
+  if (allowed.includes("formular")) commands.form = () => onSwitchTab("formular");
+  if (allowed.includes("nachrichten")) commands.messages = () => onSwitchTab("nachrichten");
+  if (onGuests && canHost) {
+    commands.invite = () => onGuests("invite");
+    commands.invited = () => onGuests("invited");
+  }
+  const focus = eventFocus(event, now, commands, participants, answers);
+  const quickActions = [
+    { key: "inviteGuests", icon: UserPlus, tab: "gaeste", skip: focus?.step === "invite" },
+    { key: "planActivity", icon: Calendar, tab: "zeitplan", skip: !canHost && focus?.step === "schedule" },
+    { key: "addExpense", icon: Receipt, tab: "ausgaben", skip: !canHost && focus?.step === "expenses" },
+    { key: "browseMarketplace", icon: Store, tab: "marketplace", skip: false },
+  ] as const;
+  const actions = quickActions.filter(a => allowed.includes(a.tab) && !a.skip);
+  return <div className="space-y-4">
+    <GuestEventWarning event={event} />
+    <EventSummary event={event} participants={participants} focus={focus} live={live} onGuests={onGuests} />
+    {actions.length > 0 && <div className="grid gap-2 min-[365px]:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+      {actions.map(({ key, tab, icon: Icon }) => {
+        const direct = canHost && tab !== "marketplace" && (tab !== "gaeste" || canListGuests);
+        const shortcut = direct ? tab === "gaeste" ? "invite" : "add" : undefined;
+        return <button key={key} type="button" onClick={() => onSwitchTab(tab, shortcut)}
+          className="event-card flex min-h-12 items-center gap-2 p-3 text-start text-sm font-semibold hover:bg-muted active:bg-muted min-[365px]:last:odd:col-span-2 lg:last:odd:col-span-1">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted"><Icon aria-hidden size={19} /></span>
+          {direct || tab === "marketplace" ? t(`nativeDashboard.quickActions.${key}`) : t(TABS.find(a => a.id === tab)!.labelKey)}
+        </button>;
+      })}
+    </div>}
+    {canHost && <EventGameCard key={event.id} event={event} />}
+    {activities.length > 0 && <section className="event-card space-y-3 p-4">
+      <h3 className="font-semibold">{t("nativeDashboard.recentActivity")}</h3>
+      {activities.map(({ id, text, time, icon: Icon }) => (
+        <div key={id} className="flex items-center gap-3 border-t border-border pt-3">
+          <Icon size={18} aria-hidden />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{text}</p>
+            <p className="text-xs text-muted-foreground">{time}</p>
           </div>
         </div>
-      </motion.div>
-
-      {canHost && <motion.div variants={staggerItem}><EventGameCard key={event.id} event={event} /></motion.div>}
-
-      {/* Quick Stats Row */}
-      <motion.div variants={staggerItem} className="grid grid-cols-3 gap-2.5">
-        {/* Teilnehmer */}
-        <div className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-3 text-center space-y-1">
-          <div className="mx-auto w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-            <Users className="w-4 h-4 text-white" />
-          </div>
-          <p className="text-lg font-display font-bold text-foreground">{participantCount}</p>
-          <p className="text-[10px] text-muted-foreground leading-tight">{t("nativeDashboard.participants")}</p>
-        </div>
-
-        {/* Zusagen */}
-        <div className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-3 text-center space-y-1">
-          <div className="mx-auto w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
-            <Check className="w-4 h-4 text-white" />
-          </div>
-          <p className="text-lg font-display font-bold text-foreground">{yesCount}</p>
-          <p className="text-[10px] text-muted-foreground leading-tight">{t("nativeDashboard.confirmed")}</p>
-        </div>
-
-        {/* Vielleicht */}
-        <div className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-3 text-center space-y-1">
-          <div className="mx-auto w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
-            <HelpCircle className="w-4 h-4 text-white" />
-          </div>
-          <p className="text-lg font-display font-bold text-foreground">{maybeCount}</p>
-          <p className="text-[10px] text-muted-foreground leading-tight">{t("nativeDashboard.maybe")}</p>
-        </div>
-      </motion.div>
-
-      {/* Countdown Card */}
-      <motion.div
-        variants={staggerItem}
-        className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-5 flex items-center gap-5"
-      >
-        <div className="relative flex-shrink-0">
-          <ProgressRing progress={responseProgress} />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <motion.span
-              className="text-base font-display font-bold text-foreground tabular-nums"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={spring.bouncy}
-            >
-              {/* The ring fills by response rate, so it says the response rate. */}
-              {Math.round(responseProgress * 100)}%
-            </motion.span>
-          </div>
-        </div>
-        <div className="space-y-1">
-          <p className="text-base font-display font-semibold text-foreground">
-            {countdownLabel(days, t)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t("nativeDashboard.confirmedOf", { yes: yesCount, total: participantCount })}
-          </p>
-          <div className="h-1.5 w-full rounded-full bg-foreground/10 overflow-hidden">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500"
-              initial={{ width: 0 }}
-              animate={{ width: `${responseProgress * 100}%` }}
-              transition={spring.soft}
-            />
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Quick Actions Grid 2x2 */}
-      <motion.div variants={staggerItem} className="grid grid-cols-2 gap-2.5">
-        {quickActions.filter((action) => !hiddenTabs.includes(action.tab)).map((action) => {
-          const Icon = action.icon;
-          return (
-            <motion.button
-              key={action.label}
-              whileTap={{ scale: 0.96 }}
-              transition={spring.snappy}
-              onClick={() => {
-                haptics.medium();
-                onSwitchTab(action.tab);
-              }}
-              className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-4 flex flex-col items-center gap-2.5 text-center group"
-            >
-              <div className={cn(
-                "w-10 h-10 rounded-xl bg-gradient-to-br flex items-center justify-center shadow-lg",
-                action.gradient,
-              )}>
-                <Icon className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-xs font-medium text-foreground leading-tight">{action.label}</p>
-            </motion.button>
-          );
-        })}
-      </motion.div>
-
-      {/* Activity Feed */}
-      <motion.div variants={staggerItem} className="space-y-2">
-        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-1">
-          {t("nativeDashboard.recentActivity")}
-        </h3>
-        <div className="space-y-2">
-          {activities.length === 0 && (
-            <div className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-4 text-center">
-              <p className="text-sm text-muted-foreground">{t("nativeDashboard.noActivity")}</p>
-            </div>
-          )}
-          {activities.map((activity) => {
-            const Icon = activity.icon;
-            return (
-              <motion.div
-                key={activity.id}
-                whileTap={{ scale: 0.98 }}
-                className="rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border p-3.5 flex items-center gap-3"
-              >
-                <div className="w-9 h-9 rounded-xl bg-foreground/10 flex items-center justify-center flex-shrink-0">
-                  <Icon className={cn("w-4 h-4", activity.color)} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">{activity.text}</p>
-                  <p className="text-[11px] text-muted-foreground">{activity.time}</p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.div>
-    </motion.div>
-  );
+      ))}
+    </section>}
+  </div>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -736,129 +556,139 @@ function NativeServicesTab({ eventId, eventSlug, marketplaceOff }: { eventId: st
 
 export default function NativeEventDashboard() {
   const { slug } = useParams<{ slug: string }>();
+  const { user } = useAuthContext();
+  return <EventWorkspace key={JSON.stringify([slug, user?.id])} slug={slug} />;
+}
+
+function EventWorkspace({ slug }: { slug?: string }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const haptics = useHaptics();
-  const [activeTab, setActiveTab] = useState<TabId>("uebersicht");
-  const { search, key: visit } = useLocation();
+  const [requested, setActiveTab] = useState<TabId>("uebersicht");
+  const { search, key, state } = useLocation();
+  const visit = state?.eventAreas ?? key;
+  const now = useEventClock();
+  const sequence = useRef(0);
+  const [shortcut, setShortcut] = useState<{ id: number; tab: TabId; target: Shortcut } | null>(null);
+  const [agendaJump, setAgendaJump] = useState<{ visit: string; id: number; day: string } | null>(null);
   const agendaDay = new URLSearchParams(search).get('agenda');
   useEffect(() => {
+    setShortcut(null);
+    setAgendaJump(null);
     if (agendaDay && /^\d{4}-\d{2}-\d{2}$/.test(agendaDay)) setActiveTab('zeitplan');
   }, [visit, agendaDay]);
   // Keep-alive: once a tab has been visited it stays mounted (display:none),
   // so switching back is instant — same pattern as the app's main TabsLayer.
   const visitedTabsRef = useRef<Set<TabId>>(new Set(["uebersicht"]));
-  visitedTabsRef.current.add(activeTab);
+
   const { enabled: expensesV2Off } = useFeatureFlag("expenses_v2_off");
   const qc = useQueryClient();
   // Form Studio is the DEFAULT editor; the flag is a kill-switch (missing
   // feature_flags row = studio on). Legacy FormBuilderTab stays one flag
   // away as the emergency fallback.
   const { enabled: formStudioOff } = useFeatureFlag("form_studio_off");
-  const { event, participants, responseCount, isLoading, errorKind, refetch } = useEvent(slug);
+  const { event, participants, participantsKnown, responseCount, responseCountKnown, isLoading, errorKind, refetch } = useEvent(slug);
   const activities = useEventActivities(event?.id, t);
   // Areas an admin switched off for the whole app (no release needed).
   const appSwitches = useAppSwitches();
   const hiddenTabs = useMemo(() => hiddenEventTabs(appSwitches), [appSwitches]);
   // Same rules as the web dashboard: organiser tools only for those who may use them.
   const { isOrganizer, permissions, currentParticipant } = useParticipantPermissions(event, participants);
-  const visibleTabs = useMemo(() => TABS.filter(tab => {
-    if (hiddenTabs.includes(tab.id)) return false;
-    if (isOrganizer) return true;
-    if (tab.id === "formular" || tab.id === "einstellungen") return permissions.can_edit_settings;
-    if (tab.id === "antworten") return permissions.can_view_responses;
-    if (tab.id === "ausgaben") return permissions.can_add_expenses || permissions.can_view_all_expenses;
-    return true;
-  }), [isOrganizer, permissions, hiddenTabs]);
-  // A tab switched off while it is open must not stay on screen.
+  const visibleTabs = useMemo(() => TABS.filter(tab =>
+    nativeSectionVisible(tab.id, hiddenTabs, isOrganizer, permissions)
+  ), [isOrganizer, permissions, hiddenTabs]);
+  const activeTab = resolveSection(visibleTabs.map(tab => tab.id), requested) ?? "uebersicht";
+  visitedTabsRef.current.add(activeTab);
   useEffect(() => {
-    if (!visibleTabs.some(tab => tab.id === activeTab)) setActiveTab("uebersicht");
-  }, [visibleTabs, activeTab]);
+    if (requested !== activeTab) setActiveTab(activeTab);
+  }, [requested, activeTab]);
 
-  // Warm expenses caches once the event id is known (instant tab + picker).
   useEffect(() => {
-    if (!expensesV2Off && event?.id) void prefetchExpensesV2(qc, event.id);
-  }, [expensesV2Off, event?.id, qc]);
+    if (shortcut && (shortcut.tab !== activeTab || !isOrganizer && shortcut.target === "add"
+        || shortcut.tab === "gaeste" && !participantsKnown)) setShortcut(null);
+  }, [shortcut, activeTab, isOrganizer, participantsKnown]);
+
+  const showExpenses = visibleTabs.some(tab => tab.id === "ausgaben");
+  useEffect(() => {
+    if (showExpenses && !expensesV2Off && event?.id) void prefetchExpensesV2(qc, event.id);
+  }, [showExpenses, expensesV2Off, event?.id, qc]);
 
   // Build stats from responses — for now pass null, AI will work with basic context
   const stats = null;
 
-  const daysUntilEvent = daysUntil(event?.event_date);
+  const daysUntilEvent = daysUntil(now, event?.event_date, event?.timezone);
 
-  const statusBadge = useMemo(() => {
-    switch (event?.status) {
-      case "active":   return { label: t("nativeDashboard.status.active"),   color: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" };
-      case "planning": return { label: t("nativeDashboard.status.planning"), color: "bg-amber-500/20 text-amber-400 border-amber-500/30" };
-      default:         return { label: t("nativeDashboard.status.draft"), color: "bg-foreground/10 text-muted-foreground border-border" };
-    }
-  }, [event?.status]);
-
-  const switchTab = (tab: TabId) => {
+  const switchTab = (tab: TabId, target?: Shortcut) => {
     if (!visibleTabs.some(visible => visible.id === tab)) return;
     haptics.select();
+    const id = ++sequence.current;
+    if (target === "today" && event?.event_date) {
+      setAgendaJump({ visit, id, day: event.event_date.slice(0, 10) });
+    }
+    setShortcut(target && target !== "today" ? { tab, id, target } : null);
     setActiveTab(tab);
   };
 
+  const goBack = () => {
+    haptics.light();
+    if (window.history.state?.idx === 0) navigate("/my-events", { replace: true });
+    else navigate(-1);
+  };
   if (isLoading) {
     return (
-      <div className="relative h-full flex flex-col items-center justify-center bg-background safe-top">
-        <Loader2 className="w-10 h-10 animate-spin text-violet-500 mb-3" />
-        <p className="text-sm text-muted-foreground">{t("nativeDashboard.loading")}</p>
-      </div>
-    );
-  }
-
-  // A failed connection is not a missing event: say so and offer another try.
-  if (!event && errorKind === "network") {
-    return (
-      <div className="relative h-full flex flex-col items-center justify-center bg-background safe-top px-6">
-        <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-        <h2 className="text-lg font-display font-bold text-foreground mb-1">{t("nativeDashboard.loadError")}</h2>
-        <p className="text-sm text-muted-foreground text-center mb-6">{t("nativeDashboard.loadErrorDesc")}</p>
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          onClick={() => { haptics.select(); void refetch(); }}
-          className="px-5 h-11 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-medium"
-        >
-          {t("nativeDashboard.retry")}
-        </motion.button>
-        <button onClick={() => navigate(-1)} className="mt-3 h-11 px-5 text-sm text-muted-foreground">
-          {t("nativeDashboard.back")}
-        </button>
+      <div role="status" className="safe-top mx-auto max-w-6xl space-y-4 px-5">
+        <p className="sr-only">{t("nativeDashboard.loading")}</p>
+        <div className="h-24 rounded-2xl bg-muted" />
+        <div className="h-64 rounded-[28px] bg-muted" />
       </div>
     );
   }
 
   if (!event) {
-    return (
-      <div className="relative h-full flex flex-col items-center justify-center bg-background safe-top px-6">
-        <AlertCircle className="w-12 h-12 text-destructive mb-4" />
-        <h2 className="text-lg font-display font-bold text-foreground mb-1">{t("nativeDashboard.notFound")}</h2>
-        <p className="text-sm text-muted-foreground text-center mb-6">{t("nativeDashboard.notFoundDesc")}</p>
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          onClick={() => navigate(-1)}
-          className="px-5 h-10 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-medium"
-        >
-          {t("nativeDashboard.back")}
-        </motion.button>
-      </div>
-    );
+    const offline = errorKind === "network";
+    return <div className="safe-top native-scroll mx-auto h-full max-w-lg px-5">
+      <section role="alert" className="event-card mt-6 space-y-4 p-5">
+        <AlertCircle size={28} aria-hidden />
+        <h1 className="text-xl font-semibold">{t(offline ? "nativeDashboard.loadError" : "nativeDashboard.notFound")}</h1>
+        <p>{t(offline ? "nativeDashboard.loadErrorDesc" : "nativeDashboard.notFoundDesc")}</p>
+        {offline && <EventAction onClick={() => void refetch()}>{t("nativeDashboard.retry")}</EventAction>}
+        <button type="button" className="block min-h-12" onClick={goBack}>{t("nativeDashboard.back")}</button>
+      </section>
+    </div>;
   }
 
+  const canInvite = !!(isOrganizer || currentParticipant || event.access_code);
+  const canViewResponses = visibleTabs.some(tab => tab.id === "antworten");
+  const consume = () => setShortcut(current => current?.id === shortcut?.id ? null : current);
+  const addProps = (tab: TabId) => ({
+    addRequest: isOrganizer && activeTab === tab && shortcut?.tab === tab && shortcut.target === "add" ? shortcut.id : undefined,
+    onAddConsumed: consume,
+  });
+  const guestRequest = activeTab === "gaeste" && shortcut?.tab === "gaeste" && shortcut.target !== "add" && shortcut.target !== "today"
+    ? { id: shortcut.id, target: shortcut.target } : undefined;
+  const jump = agendaJump?.visit === visit ? agendaJump : null;
   const renderTabContent = (tabId: TabId) => {
     switch (tabId) {
       case "uebersicht":
-        return event ? <OverviewTab event={event} canHost={isOrganizer} participants={participants} activities={activities} onSwitchTab={switchTab} hiddenTabs={hiddenTabs} /> : null;
+        return <OverviewTab event={event} canHost={isOrganizer} member={isOrganizer || !!currentParticipant}
+          now={now} participants={participantsKnown ? participants : undefined} activities={activities}
+          answers={canViewResponses && responseCountKnown ? responseCount : undefined}
+          onSwitchTab={switchTab} allowed={visibleTabs.map(tab => tab.id)} />;
       case "gaeste":
-        return <NativeEventGuests eventSlug={slug!} participants={participants} accessCode={event?.access_code} onRefetch={refetch} />;
+        if (!participantsKnown) return <div role="alert">{t("eventStudio.unavailable")} <button type="button" className="event-filter" onClick={refetch}>{t("common.retry")}</button></div>;
+        return <NativeEventGuests eventSlug={slug!} participants={participants} accessCode={event.access_code} onRefetch={refetch}
+          guestRequest={guestRequest} onGuestConsumed={consume}
+          canManage={visibleTabs.some(tb => tb.id === "einstellungen")} canInvite={canInvite} />;
       case "zeitplan":
-        return <NativeEventSchedule eventSlug={slug!} eventName={event.name} agendaDay={agendaDay} canManage={isOrganizer} participants={participants} currency={event.currency || "EUR"}
+        return <NativeEventSchedule eventId={event.id} eventSlug={slug!} eventName={event.name} timezone={event.timezone}
+          {...addProps("zeitplan")} agendaDay={jump?.day ?? agendaDay} agendaVisit={jump ? `${visit}-${jump.id}` : visit} canManage={isOrganizer} participants={participants} currency={event.currency || "EUR"}
           canRecordExpense={!expensesV2Off && (isOrganizer || permissions.can_add_expenses)} currentParticipantId={currentParticipant?.id} />;
       case "ideenboard":
-        return event ? <IdeaBoardTab event={event} /> : null;
+        return <IdeaBoardTab event={event} active={activeTab === "ideenboard"} />;
       case "ausgaben":
-        return expensesV2Off ? <NativeEventExpenses eventSlug={slug!} /> : <EventExpensesV2 event={event} participants={participants} />;
+        return expensesV2Off ? <NativeEventExpenses {...addProps("ausgaben")} eventId={event.id} eventSlug={slug!} currency={event.currency || "EUR"}
+          currentParticipantId={currentParticipant?.id} canViewAll={permissions.can_view_all_expenses}
+          canAdd={isOrganizer || permissions.can_add_expenses} /> : <EventExpensesV2 {...addProps("ausgaben")} event={event} participants={participants} />;
       case "marketplace":
         return event ? <NativeMarketplaceEmbed eventId={event.id} /> : null;
       case "dienstleister":
@@ -872,124 +702,37 @@ export default function NativeEventDashboard() {
       case "antworten": {
         if (!event) return null;
         const merged = mergeWithDefaults(event.settings);
-        return <NativeResponsesTab eventId={event.id} participantCount={participants.length} customQuestions={merged.custom_questions ?? []} settings={merged} />;
+        return <NativeResponsesTab eventId={event.id} onInvite={canInvite && participantsKnown && visibleTabs.some(tab => tab.id === "gaeste") ? () => switchTab("gaeste", "invite") : undefined}
+          customQuestions={merged.custom_questions ?? []} settings={merged} />;
       }
       case "nachrichten":
-        return event ? <MessagesTab event={event} slug={slug!} participants={participants} responseCount={responseCount} /> : null;
+        return <MessagesTab event={event} slug={slug!} participants={participantsKnown ? participants : undefined} canViewResponses={canViewResponses}
+          responseCount={responseCountKnown && canViewResponses ? responseCount : undefined} />;
       case "ki":
         return event ? <AIAssistantTab event={event} stats={stats} participantCount={participants.length} responseCount={responseCount} /> : null;
       case "einstellungen":
-        return event ? <SettingsTab event={event} participants={participants} onUpdate={refetch} /> : null;
+        return <SettingsTab event={event} participants={participants} participantsKnown={participantsKnown} onUpdate={refetch} />;
       default:
         return null;
     }
   };
 
   return (
-    <div className="relative h-full flex flex-col bg-background safe-top">
-      {/* Header */}
-      <div className="px-5 pt-4 pb-2">
-        <div className="flex items-center gap-3">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            transition={spring.snappy}
-            onClick={() => {
-              haptics.light();
-              navigate(-1);
-            }}
-            className="w-9 h-9 rounded-xl bg-foreground/10 flex items-center justify-center flex-shrink-0"
-          >
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </motion.button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-display font-bold text-foreground truncate">
-              {event.name}
-            </h1>
-            <p className="text-sm text-muted-foreground truncate">
-              {t("nativeDashboard.honoree")}: {event.honoree_name}
-            </p>
+    <div className="event-dashboard relative flex h-full flex-col bg-background safe-top">
+      <div className="event-bar mx-auto w-full max-w-6xl shrink-0 print:hidden">
+        <EventHeading name={event.name} context={daysUntilEvent == null && activeTab === "uebersicht" ? undefined : countdownLabel(daysUntilEvent, t)}
+          onBack={goBack} />
+        <EventNavigation tabs={visibleTabs} active={activeTab} onChange={switchTab} />
+      </div>
+      {keptSections(visibleTabs, visitedTabsRef.current, activeTab).map(tb => (
+        <div key={tb.id} className="event-panel native-scroll min-h-0 flex-1" data-section={tb.id}
+          data-original={["ki","formular","marketplace","dienstleister"].includes(tb.id) || undefined}
+          style={{ display: tb.id === activeTab ? undefined : "none" }} aria-hidden={tb.id !== activeTab}>
+          <div className="mx-auto w-full max-w-6xl px-5 pt-1 pb-[calc(24px+env(safe-area-inset-bottom))]">
+            {renderTabContent(tb.id)}
           </div>
         </div>
-      </div>
-
-      {/* Event Status Bar */}
-      <div className="px-5 pb-3 flex items-center gap-2.5">
-        {/* Countdown chip */}
-        <div className="flex items-center gap-1.5 px-3 h-7 rounded-full bg-foreground/5 border border-border text-xs text-muted-foreground">
-          <Clock className="w-3 h-3" />
-          {countdownLabel(daysUntilEvent, t)}
-        </div>
-
-        {/* Status badge */}
-        <div className={cn(
-          "px-3 h-7 rounded-full border text-xs font-medium flex items-center",
-          statusBadge.color,
-        )}>
-          {statusBadge.label}
-        </div>
-
-        {/* Participant count */}
-        <div className="flex items-center gap-1.5 px-3 h-7 rounded-full bg-foreground/5 border border-border text-xs text-muted-foreground">
-          <Users className="w-3 h-3" />
-          {participants.length}
-        </div>
-      </div>
-
-      {/* Tab Navigation — horizontal scrollable pill tabs */}
-      <div className="pb-3">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar px-5">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <motion.button
-                key={tab.id}
-                // Stabiler Griff fuer die Store-Aufnahmen: Ohne ihn muss
-                // scripts/_capture_native.mjs die Reiter ueber ihre Position
-                // ansteuern — und trifft nach jedem Umsortieren lautlos den
-                // falschen, ohne dass irgendetwas fehlschlaegt.
-                data-tab={tab.id}
-                whileTap={{ scale: 0.94 }}
-                onClick={() => switchTab(tab.id)}
-                className={cn(
-                  "relative flex-shrink-0 flex items-center gap-1.5 px-4 h-9 rounded-full text-sm font-medium border transition-colors",
-                  active
-                    ? "text-white border-transparent"
-                    : "bg-foreground/5 text-muted-foreground border-border",
-                )}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="active-dashboard-tab"
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-violet-500 to-purple-600 shadow-[0_0_20px_rgba(139,92,246,0.4)]"
-                    transition={spring.snappy}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Icon className="w-3.5 h-3.5" />
-                  {t(tab.id === "ki" ? "nativeDashboard.tabs.planning" : tab.labelKey)}
-                </span>
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Tab Content — visited tabs stay mounted; switching is a visibility
-          flip (no exit-animation wait, no remount, no re-fetch). */}
-      <div className="flex-1 overflow-y-auto native-scroll pb-tabbar">
-        <div className="px-5 pt-1 pb-6">
-          {TABS.filter((tb) => visitedTabsRef.current.has(tb.id)).map((tb) => (
-            <div
-              key={tb.id}
-              style={{ display: tb.id === activeTab ? undefined : "none" }}
-              aria-hidden={tb.id !== activeTab}
-            >
-              {renderTabContent(tb.id)}
-            </div>
-          ))}
-        </div>
-      </div>
+      ))}
     </div>
   );
 }

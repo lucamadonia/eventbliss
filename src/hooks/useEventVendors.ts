@@ -32,7 +32,7 @@ export function useEventVendors(eventId: string | undefined) {
     if (!eventId) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("event_vendors")
+      const { data, error } = await supabase.from("event_vendors")
         .select("*, vendors(name, company, email, phone, type, rating)")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false });
@@ -60,7 +60,7 @@ export function useEventVendors(eventId: string | undefined) {
     }) => {
       if (!eventId) return;
       try {
-        const { error } = await (supabase.from as any)("event_vendors").insert({
+        const { error } = await supabase.from("event_vendors").insert({
           event_id: eventId,
           vendor_id: data.vendor_id,
           service_description: data.service_description ?? null,
@@ -83,8 +83,8 @@ export function useEventVendors(eventId: string | undefined) {
   const updateAssignment = useCallback(
     async (id: string, updates: Partial<EventVendor>) => {
       try {
-        const { vendors: _vendors, ...cleanUpdates } = updates as any;
-        const { error } = await (supabase.from as any)("event_vendors")
+        const { vendors: _vendors, ...cleanUpdates } = updates;
+        const { error } = await supabase.from("event_vendors")
           .update(cleanUpdates)
           .eq("id", id);
         if (error) throw error;
@@ -101,7 +101,7 @@ export function useEventVendors(eventId: string | undefined) {
   const removeVendor = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("event_vendors")
+        const { error } = await supabase.from("event_vendors")
           .delete()
           .eq("id", id);
         if (error) throw error;

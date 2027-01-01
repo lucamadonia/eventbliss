@@ -8,7 +8,7 @@ import { normalizePartyData } from './controller-normalize';
 import { controllerPartySession, ownMember } from './controller-session';
 import { controllerGameAvailability } from './party-availability';
 import { PLAYER_AVATARS, PLAYER_COLORS } from './session-schema';
-import { whoAreYouSeats } from '@/components/native/party/WhoAreYou';
+import { whoAreYouSeats } from "@/components/native/party/who-are-you-utils";
 import { controllerLobbyState } from '@/games/tv/tv-lobby-state';
 
 /** Exactly what the pre-migration RPC returns: no avatar/color/guest fields, no server_now/min_client. */

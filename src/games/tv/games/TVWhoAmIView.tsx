@@ -14,7 +14,8 @@ import { riseIn, staggerChildren } from '../cinema/scene';
 import { lu } from '../components/tv-lobby-scale';
 import { tvPanel, tvType } from '../tv-tokens';
 import WhoAmIRound, { type WhoAmIPlayer } from './whoami/WhoAmIRound';
-import { TS, TVTopBar, Wash, emojiOnly, hexOr } from './turn-stage/kit';
+import { TS, TVTopBar, Wash } from "./turn-stage/kit";
+import { emojiOnly, hexOr } from "./turn-stage/kit-utils";
 
 interface ViewState {
   partyNight?: PartyNightState;

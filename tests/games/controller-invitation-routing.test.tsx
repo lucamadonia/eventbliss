@@ -19,7 +19,7 @@ vi.mock('@/components/native/party/PartySceneLayer', () => ({ PartySceneLayer: (
 vi.mock('@/components/native/party/KickUndoSnackbar', () => ({ KickUndoSnackbar: () => null }));
 vi.mock('@/games/party/party-scene', () => ({ usePartyScene: () => null, clearPartyScene: () => {} }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate, useLocation: () => ({ pathname: state.pathname, search: '' }) }));
-vi.mock('@/components/auth/AuthProvider', () => ({ useAuthContext: () => ({ isLoading: false, user: { id: 'guest', user_metadata: {} } }) }));
+vi.mock('@/components/auth/auth-context', () => ({ useAuthContext: () => ({ isLoading: false, user: { id: 'guest', user_metadata: {} } }) }));
 vi.mock('@/games/party/controller-session', () => ({
   openControllerParty: state.open, stopControllerParty: state.stop, refreshControllerParty: async () => {},
   ownMember: (data: { members: { user_id: string }[] } | null, userId: string) => data?.members.find(m => m.user_id === userId) ?? null,

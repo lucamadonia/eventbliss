@@ -1,11 +1,14 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import '../headup/classic-stage.css';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
-import { useOnlineActions, useOnlineSnapshot, useOnlinePrivateSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlineSnapshot, useOnlinePrivateSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { gravityPitch, HeadUpTiltTracker } from './tilt-tracker';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, ChevronRight, Trophy, Check, X, Play, ArrowLeft, ChevronUp, ChevronDown } from 'lucide-react';
 import { Haptics } from '@capacitor/haptics';
@@ -22,11 +25,13 @@ import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { removeFromHeadUp } from './roster-change';
-import { useHeadUpParty, PhaseInputGate, HeadUpReadyStage } from './useHeadUpParty';
+import { useHeadUpParty } from "./useHeadUpSession";
+import { PhaseInputGate, HeadUpReadyStage } from "./useHeadUpParty";
 import { useHeadUpCountdown, countdownStartNow, headUpTurnClosed } from './useHeadUpCountdown';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -176,7 +181,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
     setIsArmed(false);
     triggerHaptic('heavy');
     setScreen('roundResult');
-  }, [online?.isHost]);
+  }, [online]);
 
   const [remoteTime, setRemoteTime] = useState(60);
   const actionRef = useRef<(name: string, ...args: unknown[]) => void>(() => {});
@@ -201,7 +206,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
     setCountdownStartsAt(null);
   }, [selectedCategory]);
 
-  useEffect(() => {
+  const advanceCountdown = useEventCallback(() => {
     if (countdown === null || (online && !online.isHost)) return;
     if (countdown === 0) {
       setCountdownStartsAt(null); setScreen('playing'); resetTimer(timerDuration); startTimer();
@@ -221,7 +226,8 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
       }
       return;
     }
-  }, [countdown, timerDuration, resetTimer, startTimer]);
+  });
+  useEffect(() => advanceCountdown(), [countdown, timerDuration, resetTimer, startTimer, advanceCountdown]);
 
   const currentWord = wordQueue[currentWordIndex] ?? '';
   const correctCount = roundWords.filter((w) => w.correct).length;
@@ -252,7 +258,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
       return next;
     });
     setTimeout(() => { cooldownRef.current = false; }, 300);
-  }, [currentWord, wordQueue.length, online, correctCount, skippedCount, timeLeft, currentRound, totalRounds, playerNames, selectedCategory, wordQueue]);
+  }, [correctCount, skippedCount, setTimeout, currentWord, online, wordQueue.length, playerNames, currentRound, t, timeLeft, totalRounds, selectedCategory?.name]);
 
   // ── Tilt-Erkennung (Gravitationsvektor, orientierungsunabhängig) ─────────────
   // Der bisherige Weg über DeviceOrientation.beta war im Querformat mehrdeutig
@@ -296,8 +302,10 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
     setAllRounds((prev) => [...prev, { playerName: name, correct: correctCount, skipped: skippedCount, words: [...roundWords] }]);
     if (currentRound >= totalRounds) setScreen('gameOver');
     else { setCurrentRound((r) => r + 1); handleStartRound(); }
-  }, [currentRound, totalRounds, playerNames, roundWords, correctCount, skippedCount, handleStartRound]);
+  }, [playerNames, currentRound, t, totalRounds, correctCount, skippedCount, roundWords, handleStartRound]);
 
+  const finalRounds = allRounds;
+  const totalCorrect = finalRounds.reduce((s, r) => s + r.correct, 0);
   useEffect(() => {
     if (screen === 'gameOver' && !gameRecordedRef.current) {
       gameRecordedRef.current = true;
@@ -306,7 +314,7 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
       recordEnd('headup', ownScore, !online || ownScore === Math.max(...allRounds.map(r => r.correct)));
     }
     if (screen === 'setup') gameRecordedRef.current = false;
-  }, [screen]);
+  }, [allRounds, online, order, recordEnd, screen, totalCorrect]);
   const handleRestart = useCallback(() => {
     setScreen('setup'); setSelectedCategory(null); setCurrentRound(1); setAllRounds([]); setRoundWords([]);
     orientationActiveRef.current = false;
@@ -350,8 +358,6 @@ export default function HeadUpGame({ online }: { online?: OnlineGameProps }) {
   if (online && !online.isHost && screen === 'setup') return <OnlineWaiting />;
   if (party.handover.overlay) return <>{party.handover.overlay}</>; // Handy unterwegs: nur der deckende Weitergabe-Bildschirm
 
-  const finalRounds = allRounds;
-  const totalCorrect = finalRounds.reduce((s, r) => s + r.correct, 0);
   const bestRound = finalRounds.reduce((b, r) => (r.correct > b.correct ? r : b), finalRounds[0] ?? { playerName: '', correct: 0, skipped: 0, words: [] });
 
   const featured = getHeadUpCategories()[0], view = party.gate.shown; // gerendert wird die gemeinsam gezeigte Phase

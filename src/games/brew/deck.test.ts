@@ -57,7 +57,7 @@ function simulateGame(playerCount: number, length: RecipeLength, rng: Rng): SimR
   let discardPile: DeckCard[] = [];
   const players: SimPlayer[] = recipes.map((recipe) => ({ recipe, glass: [] }));
 
-  let theke: IngredientId[] = [];
+  const theke: IngredientId[] = [];
   let reshuffles = 0;
   // Grosszuegige Obergrenze: bei Erfolg braucht eine Partie nur einen
   // Bruchteil davon. Wird sie erreicht, ist das ein echter Fehlschlag

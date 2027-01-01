@@ -31,12 +31,12 @@ export function EventSelectorDropdown({ selectedEventId, onSelect }: EventSelect
 
       const { data } = await supabase
         .from("events")
-        .select("id, name, status" as any)
+        .select("id, name, status")
         .eq("created_by", user.id)
-        .is("deleted_at" as any, null)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false });
 
-      setEvents((data as any[] || []).map((e: any) => ({
+      setEvents((data || []).map((e) => ({
         id: e.id,
         name: e.name || "Untitled Event",
         status: e.status || "planning",

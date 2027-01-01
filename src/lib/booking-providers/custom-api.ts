@@ -26,14 +26,14 @@ export class CustomApiProvider implements BookingProvider {
 
   // ---- Configuration check ----
 
-  isConfigured(config: Record<string, any>): boolean {
+  isConfigured(config: Partial<import('./types').ProviderConfig>): boolean {
     const endpoints = config.customEndpoints || {};
     return Boolean(endpoints.availability || endpoints.createBooking);
   }
 
   // ---- Availability ----
 
-  async getAvailability(config: Record<string, any>, dateRange: DateRange): Promise<TimeSlot[]> {
+  async getAvailability(config: Partial<import('./types').ProviderConfig>, dateRange: DateRange): Promise<TimeSlot[]> {
     const endpoint = config.customEndpoints?.availability;
     if (!endpoint) {
       throw new Error('Custom API: availability-Endpoint ist nicht konfiguriert');
@@ -56,9 +56,9 @@ export class CustomApiProvider implements BookingProvider {
 
     // Expect the external API to return an array of slot objects.
     // We attempt to map common field names to our TimeSlot interface.
-    const rawSlots: any[] = Array.isArray(data) ? data : data.slots || data.data || [];
+    const rawSlots: Partial<TimeSlot & {day:string;start:string;start_time:string;end:string;end_time:string;max_capacity:number;current_bookings:number}>[] = Array.isArray(data) ? data : data.slots || data.data || [];
 
-    return rawSlots.map((slot: any) => ({
+    return rawSlots.map((slot) => ({
       date: slot.date || slot.day || '',
       startTime: slot.startTime || slot.start_time || slot.start || '',
       endTime: slot.endTime || slot.end_time || slot.end || '',
@@ -71,7 +71,7 @@ export class CustomApiProvider implements BookingProvider {
   // ---- Create booking ----
 
   async createBooking(
-    config: Record<string, any>,
+    config: Partial<import('./types').ProviderConfig>,
     params: ExternalBookingParams,
   ): Promise<ExternalBookingResult> {
     const endpoint = config.customEndpoints?.createBooking;
@@ -117,7 +117,7 @@ export class CustomApiProvider implements BookingProvider {
 
   // ---- Cancel booking ----
 
-  async cancelBooking(config: Record<string, any>, externalBookingId: string): Promise<void> {
+  async cancelBooking(config: Partial<import('./types').ProviderConfig>, externalBookingId: string): Promise<void> {
     const endpoint = config.customEndpoints?.cancelBooking;
     if (!endpoint) {
       throw new Error('Custom API: cancelBooking-Endpoint ist nicht konfiguriert');
@@ -191,7 +191,7 @@ export class CustomApiProvider implements BookingProvider {
 
 // ---- Helpers ----
 
-function buildAuthHeaders(config: Record<string, any>): Record<string, string> {
+function buildAuthHeaders(config: Partial<import('./types').ProviderConfig>): Record<string, string> {
   const headers: Record<string, string> = {};
   if (config.apiKey) {
     headers['Authorization'] = `Bearer ${config.apiKey}`;

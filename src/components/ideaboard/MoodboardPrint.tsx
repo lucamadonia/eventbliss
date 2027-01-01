@@ -5,6 +5,7 @@
  * light, document-style moodboard that the browser / iOS WebView can "Save as
  * PDF". Pure inline styles so nothing depends on the neon app theme.
  */
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { BoardPin } from "@/hooks/useIdeaBoard";
 import { CATEGORY_META } from "./categories";
@@ -21,19 +22,17 @@ const PRINT_CSS = `
 .moodboard-print { display: none; }
 @media print {
   @page { margin: 14mm; }
-  body * { visibility: hidden; }
-  .moodboard-print, .moodboard-print * { visibility: visible; }
+  html, body { height: auto !important; overflow: visible !important; background: white !important; }
+  body > :not(.moodboard-print) { display: none !important; }
   .moodboard-print {
     display: block !important;
-    position: absolute;
-    left: 0;
-    top: 0;
+    overflow-wrap: anywhere;
     width: 100%;
     background: #ffffff;
     color: #1a1523;
   }
   .moodboard-print img { break-inside: avoid; }
-  .mb-cat { break-inside: avoid; }
+  .mb-cat > h2 { break-after: avoid; }
 }
 `;
 
@@ -46,7 +45,8 @@ export function MoodboardPrint({ title, eventName, pins }: MoodboardPrintProps) 
     pins: pins.filter((p) => p.category === cat),
   })).filter((g) => g.pins.length > 0);
 
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <>
       <style>{PRINT_CSS}</style>
       <div
@@ -91,7 +91,7 @@ export function MoodboardPrint({ title, eventName, pins }: MoodboardPrintProps) 
                   borderBottom: "1px solid #e6e2ee",
                 }}
               >
-                {meta.emoji} {label}
+                {label}
               </h2>
 
               {/* Images grid */}
@@ -184,7 +184,7 @@ export function MoodboardPrint({ title, eventName, pins }: MoodboardPrintProps) 
           );
         })}
       </div>
-    </>
+    </>, document.body,
   );
 }
 

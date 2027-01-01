@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useRef } from 'react';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { acceptOnlineAction } from './online-action';
@@ -7,7 +8,7 @@ import { reportLateIntent } from './late-intent';
 import { privateRecipients } from '../multiplayer/private-recipients';
 
 /** `answer`: a vote/guess/choice that closes with its turn — a late one gets the „zu spät“ notice (F12). */
-type Action = { allow: (sender: string, args: any[]) => boolean; run: (...args: any[]) => void; answer?: boolean };
+type Action = { allow: (sender: string, args: unknown[]) => boolean; run: (...args: unknown[]) => void; answer?: boolean };
 
 /** All mutations run on the host; clients submit intent against a turn token. */
 export function useOnlineAuthority(online: OnlineGameProps | undefined, game: string, token: string,
@@ -37,7 +38,7 @@ export function useOnlineAuthority(online: OnlineGameProps | undefined, game: st
   };
   /** Seat the host device acts for right now (own seat or a 🔁 guest): read it in `run` instead of myPlayerId. */
   const seat = useRef<string | null>(null);
-  useEffect(() => {
+  const subscribeActions = useEventCallback(() => {
     if (!online?.isHost) return;
     return online.onBroadcast(`${game}-action`, (data) => {
       const sender = data.__senderId;
@@ -56,8 +57,9 @@ export function useOnlineAuthority(online: OnlineGameProps | undefined, game: st
         queueMicrotask(() => { busy.current = false; });
       }
     });
-  }, [online?.isHost, online?.onBroadcast, game, online?.players]);
-  return Object.assign((action: string, args: any[] = []) => {
+  });
+  useEffect(() => subscribeActions(), [online?.isHost, online?.onBroadcast, game, online?.players, subscribeActions]);
+  return Object.assign((action: string, args: unknown[] = []) => {
     const state = current.current;
     if (!state.online || executing.current) return false;
     if (state.online.isConnected === false) return true;
@@ -77,42 +79,46 @@ export function useOnlineAuthority(online: OnlineGameProps | undefined, game: st
   }, { actingSeat: () => seat.current });
 }
 
-export { default as OnlineWaiting } from '../multiplayer/OnlineWaiting';
+
 
 export function useOnlineSnapshot(online: OnlineGameProps | undefined, event: string,
-  snapshot: Record<string, unknown>, receive: (data: any) => void) {
+  snapshot: Record<string, unknown>, receive: (data) => void) {
   const receiveRef = useRef(receive);
   receiveRef.current = receive;
   const serialized = JSON.stringify(snapshot);
-  useEffect(() => {
+  const publishSnapshot = useEventCallback(() => {
     if (online?.isHost) online.broadcast(event, JSON.parse(serialized));
-  }, [online?.isHost, online?.broadcast, event, serialized]);
-  useEffect(() => {
+  });
+  useEffect(() => publishSnapshot(), [online?.isHost, online?.broadcast, event, serialized, publishSnapshot]);
+  const subscribeSnapshot = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast(event, data => {
       if (data.__senderId !== (online.hostPlayerId ?? online.players.find(p => p.isHost)?.id)) return;
       receiveRef.current(data);
     });
-  }, [online?.isHost, online?.onBroadcast, online?.players, event]);
+  });
+  useEffect(() => subscribeSnapshot(), [online?.isHost, online?.onBroadcast, online?.players, event, subscribeSnapshot]);
 }
 
 /** Send only the recipient's permitted view; shared channels never carry secrets. */
 export function usePrivateSnapshot(online: OnlineGameProps | undefined, event: string,
-  snapshot: Record<string, unknown>, project: (state: any, recipient: string) => Record<string, unknown>,
-  receive: (data: any) => void) {
+  snapshot: Record<string, unknown>, project: (state, recipient: string) => Record<string, unknown>,
+  receive: (data) => void) {
   const callbacks = useRef({ project, receive });
   callbacks.current = { project, receive };
   const serialized = JSON.stringify(snapshot);
-  useEffect(() => {
+  const publishPrivateSnapshot = useEventCallback(() => {
     if (!online?.isHost) return;
     const state = JSON.parse(serialized);
     // Own-device seats only: guests' private views stay on this device (handover reveal), never on the wire.
     for (const recipient of privateRecipients(online.players, online.myPlayerId)) online.broadcastTo?.(recipient.id, event, callbacks.current.project(state, recipient.id));
-  }, [serialized, online?.isHost, online?.broadcastTo, online?.players, online?.myPlayerId, event]);
-  useEffect(() => {
+  });
+  useEffect(() => publishPrivateSnapshot(), [serialized, online?.isHost, online?.broadcastTo, online?.players, online?.myPlayerId, event, publishPrivateSnapshot]);
+  const subscribePrivateSnapshot = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast(event, data => {
       if (data.__senderId === (online.hostPlayerId ?? online.players.find(p => p.isHost)?.id)) callbacks.current.receive(data);
     });
-  }, [online?.isHost, online?.onBroadcast, online?.players, event]);
+  });
+  useEffect(() => subscribePrivateSnapshot(), [online?.isHost, online?.onBroadcast, online?.players, event, subscribePrivateSnapshot]);
 }

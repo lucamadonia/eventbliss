@@ -1,3 +1,4 @@
+import { loadHomeScreen, loadEventsScreen, loadGamesScreen, loadIdeasScreen, loadProfileScreen } from "./tab-loaders";
 /**
  * TabsLayer — keep-alive host for the five bottom-tab root screens.
  *
@@ -13,24 +14,8 @@
  */
 import { lazy, Suspense, useRef } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import PageLoader from "@/components/ui/PageLoader";
-
-// Loader factories are exported so NativeApp can warm the chunks during the
-// splash animation (same modules — lazy() below reuses the cached import).
-export const loadHomeScreen = () => import("@/pages/native/HomeScreen");
-export const loadEventsScreen = () => import("@/pages/native/EventsScreen");
-export const loadGamesScreen = () => import("@/pages/native/GamesScreen");
-export const loadIdeasScreen = () => import("@/pages/native/IdeasScreen");
-export const loadProfileScreen = () => import("@/pages/native/ProfileScreen");
-
-export const TAB_SCREEN_LOADERS = [
-  loadHomeScreen,
-  loadEventsScreen,
-  loadGamesScreen,
-  loadIdeasScreen,
-  loadProfileScreen,
-];
 
 const HomeScreen = lazy(loadHomeScreen);
 const EventsScreen = lazy(loadEventsScreen);
@@ -53,7 +38,7 @@ const TAB_SCREENS: TabScreen[] = [
   { path: "/profile", Comp: ProfileScreen, requiresAuth: true },
 ];
 
-export const TAB_ROOT_PATHS = TAB_SCREENS.map((t) => t.path);
+
 
 export function TabsLayer() {
   const { pathname } = useLocation();

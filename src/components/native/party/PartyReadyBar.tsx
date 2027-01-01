@@ -30,7 +30,7 @@ export function PartyReadyBar({ ready, color, onToggle }: Props) {
         onClick={() => toggle(!ready)}
         className={cn('flex min-h-16 w-full items-center justify-center gap-3 rounded-full px-6 text-lg font-black transition-[background,box-shadow] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ff5ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060810]',
           // Loud = the action; ready = calm and done (own colour only as the ring).
-          ready ? 'bg-[#16101f] text-white' : 'bg-gradient-to-r from-[#df8eff] to-[#ff6b98] text-white shadow-[0_16px_50px_rgba(223,142,255,.35)]')}
+          ready ? 'bg-[#16101f] text-white' : 'bg-gradient-to-r from-[#df8eff] to-[#ff6b98] text-[#16101f] shadow-[0_16px_50px_rgba(223,142,255,.35)]')}
         style={ready ? { boxShadow: playerGlow(color, 'active') } : undefined}>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={ready ? 'ready' : 'idle'} variants={partyMotion('checkPop', reduced)} initial="initial" animate="animate" exit="exit" className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight, Check, Loader2, Smartphone, Tv, UsersRound } from 'lucide-react';
-import { useTVContext } from '@/contexts/TVBroadcastContext';
+import { useTVContext } from "@/contexts/useTVContext";
 import { PartyInviteCard } from './PartyInviteCard';
 import './party-stage.css';
 

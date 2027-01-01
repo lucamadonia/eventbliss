@@ -92,7 +92,7 @@ const PRICE_FILTERS = [
 
 const TIER_COLORS: Record<string, { bg: string; text: string; labelKey: string; verified: boolean; glow: string }> = {
   starter: { bg: "bg-zinc-700/50", text: "text-zinc-300", labelKey: "starter", verified: false, glow: "" },
-  professional: { bg: "bg-purple-500/20", text: "text-[#cf96ff]", labelKey: "professional", verified: true, glow: "ring-1 ring-[#cf96ff]/20" },
+  professional: { bg: "bg-purple-500/20", text: "text-primary", labelKey: "professional", verified: true, glow: "ring-1 ring-[#cf96ff]/20" },
   enterprise: { bg: "bg-gradient-to-r from-amber-500/25 to-yellow-500/25", text: "text-amber-400", labelKey: "enterprise", verified: true, glow: "ring-2 ring-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.15)]" },
 };
 
@@ -160,7 +160,7 @@ function ServiceCard({ service, onClick }: { service: ServiceItem; onClick: () =
       {/* Content */}
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-game font-semibold text-foreground text-[15px] leading-tight line-clamp-1 group-hover:text-[#cf96ff] transition-colors">
+          <h3 className="font-game font-semibold text-foreground text-[15px] leading-tight line-clamp-1 group-hover:text-primary transition-colors">
             {service.title}
           </h3>
           <div className="shrink-0 text-right">
@@ -367,7 +367,7 @@ export default function Marketplace() {
       <div className="relative z-10 max-w-6xl mx-auto px-4 pb-20">
         {/* Header */}
         <div className="flex items-center gap-3 pt-6 pb-2">
-          <button onClick={() => navigate(-1)} className="p-2 rounded-xl bg-muted hover:bg-muted/70 transition-colors">
+          <button aria-label={t("common.back")} onClick={() => navigate(-1)} className="p-2 rounded-xl bg-muted hover:bg-muted/70 transition-colors">
             <ArrowLeft size={20} className="text-muted-foreground" />
           </button>
         </div>
@@ -379,7 +379,7 @@ export default function Marketplace() {
           transition={{ duration: 0.5 }}
           className="pt-4 pb-8 text-center"
         >
-          <h1 className="font-game text-4xl sm:text-5xl font-extrabold bg-gradient-to-r from-[#cf96ff] via-[#00e3fd] to-[#ff7350] bg-clip-text text-transparent pb-2">
+          <h1 className="font-game text-4xl sm:text-5xl font-extrabold text-gradient-primary pb-2">
             {t("marketplace.title", "Marketplace")}
           </h1>
           <p className="text-muted-foreground font-['Be_Vietnam_Pro'] text-sm sm:text-base max-w-md mx-auto">
@@ -446,7 +446,7 @@ export default function Marketplace() {
             <SlidersHorizontal size={15} />
             <span>{t("marketplace.filters.title", "Filter")}</span>
             {activeFilterCount > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-[#cf96ff]/30 text-[#cf96ff] text-[11px] font-bold flex items-center justify-center">
+              <span className="ml-1 w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -503,7 +503,7 @@ export default function Marketplace() {
                         onClick={() => setActivePriceIdx(idx)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
                           activePriceIdx === idx
-                            ? "bg-[#cf96ff]/20 text-[#cf96ff] border border-[#cf96ff]/30"
+                            ? "bg-primary/10 text-primary border border-[#cf96ff]/30"
                             : "bg-muted text-muted-foreground border border-transparent hover:bg-muted/70"
                         }`}
                       >
@@ -699,7 +699,7 @@ export default function Marketplace() {
             </p>
             <button
               onClick={clearFilters}
-              className="mt-4 px-4 py-2 rounded-xl bg-[#cf96ff]/10 text-[#cf96ff] text-sm font-medium font-['Be_Vietnam_Pro'] hover:bg-[#cf96ff]/20 transition-colors"
+              className="mt-4 px-4 py-2 rounded-xl bg-primary/10 text-primary text-sm font-medium font-['Be_Vietnam_Pro'] hover:bg-primary/10 transition-colors"
             >
               {t("marketplace.resetFilters", "Filter zurücksetzen")}
             </button>

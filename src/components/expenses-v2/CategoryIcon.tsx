@@ -2,8 +2,8 @@
  * CategoryIcon — a clean monochrome line icon per expense category.
  *
  * Uses the app's lucide icon set (native, instant, no image assets), tinted via
- * currentColor so callers control the tone. The outer box is sized by
- * `className` (e.g. w-10 h-10); the glyph sits centered at half that size.
+ * currentColor so callers control the tone. Picker icons fill the given box.
+ * List rows and detail tiles keep their existing inset.
  */
 import {
   Car,
@@ -42,7 +42,7 @@ export function CategoryIcon({
   className,
 }: {
   category: CategoryLike | null | undefined;
-  size?: "row" | "tile";
+  size?: "row" | "tile" | "picker";
   selected?: boolean;
   className?: string;
 }) {
@@ -52,11 +52,11 @@ export function CategoryIcon({
     <span
       className={cn(
         "inline-flex items-center justify-center",
-        selected ? "text-primary" : "text-foreground/70",
+        size === "picker" ? "text-current" : selected ? "text-primary" : "text-foreground/70",
         className,
       )}
     >
-      <Icon className="w-1/2 h-1/2" strokeWidth={1.9} aria-hidden />
+      <Icon className={size === "picker" ? "size-full" : "w-1/2 h-1/2"} strokeWidth={1.9} aria-hidden />
     </span>
   );
 }

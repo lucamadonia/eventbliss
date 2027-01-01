@@ -22,13 +22,13 @@ export class CalcomProvider implements BookingProvider {
 
   // ---- Configuration check ----
 
-  isConfigured(config: Record<string, any>): boolean {
+  isConfigured(config: Partial<import('./types').ProviderConfig>): boolean {
     return Boolean(config.apiKey);
   }
 
   // ---- Availability ----
 
-  async getAvailability(config: Record<string, any>, dateRange: DateRange): Promise<TimeSlot[]> {
+  async getAvailability(config: Partial<import('./types').ProviderConfig>, dateRange: DateRange): Promise<TimeSlot[]> {
     const { apiKey, eventTypeId } = config;
 
     if (!apiKey || !eventTypeId) {
@@ -56,7 +56,7 @@ export class CalcomProvider implements BookingProvider {
     const data = await response.json();
 
     // cal.com v2 returns { data: { slots: { "YYYY-MM-DD": [{ time: "..." }] } } }
-    const slotsMap: Record<string, any[]> = data.data?.slots || {};
+    const slotsMap: Record<string, {time:string}[]> = data.data?.slots || {};
     const slots: TimeSlot[] = [];
 
     for (const [date, daySlots] of Object.entries(slotsMap)) {
@@ -80,7 +80,7 @@ export class CalcomProvider implements BookingProvider {
   // ---- Create booking ----
 
   async createBooking(
-    config: Record<string, any>,
+    config: Partial<import('./types').ProviderConfig>,
     params: ExternalBookingParams,
   ): Promise<ExternalBookingResult> {
     const { apiKey, eventTypeId } = config;
@@ -132,7 +132,7 @@ export class CalcomProvider implements BookingProvider {
 
   // ---- Cancel booking ----
 
-  async cancelBooking(config: Record<string, any>, externalBookingId: string): Promise<void> {
+  async cancelBooking(config: Partial<import('./types').ProviderConfig>, externalBookingId: string): Promise<void> {
     const { apiKey } = config;
     if (!apiKey) {
       throw new Error('Cal.com: apiKey wird für Stornierung benötigt');

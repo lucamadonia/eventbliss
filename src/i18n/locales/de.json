@@ -1,4 +1,84 @@
 {
+  "appDesign": {
+    "title": "Dein EventBliss",
+    "choose": "Design wählen",
+    "hint": "Probiere die Farben aus. Deine Auswahl gilt nur auf diesem Gerät und lässt sich jederzeit ändern.",
+    "apply": "Design übernehmen"
+  },
+  "eventStudio": {
+    "smart": {
+      "allGuests": "Alle Gäste",
+      "filterStatus": "Nach Gästestatus filtern",
+      "reset": "Filter zurücksetzen",
+      "showInvited": "Eingeladene ansehen",
+      "openSchedule": "Zeitplan öffnen",
+      "reviewExpenses": "Ausgaben ansehen",
+      "openForm": "Formular öffnen",
+      "openMessages": "Vorlagen ansehen"
+    },
+    "areas": "Alle Bereiche",
+    "next": "Nächstes Event",
+    "open": "Event öffnen",
+    "actions": "Aktionen für {{name}}",
+    "remove": "{{name}} aus dem Event entfernen?",
+    "removed": "{{name}} wurde entfernt.",
+    "irreversible": "Das lässt sich nicht rückgängig machen.",
+    "copyError": "Kopieren fehlgeschlagen. Bitte versuche es erneut.",
+    "more": "Mehr anzeigen",
+    "readOnly": "Nur Ansicht",
+    "guestCount": "Gästeliste",
+    "unavailable": "Daten nicht verfügbar",
+    "responses": {
+      "forms": "Formularantworten",
+      "form": "Formularantwort",
+      "view": "Antworten ansehen",
+      "reset": "Filter zurücksetzen",
+      "loadError": "Antworten konnten nicht geladen werden.",
+      "now": "Jetzt",
+      "next": "Als Nächstes",
+      "addActivity": "Programmpunkt hinzufügen",
+      "todayItems": "Tagesprogramm",
+      "noMatch": "Keine Programmpunkte für diesen Filter."
+    },
+    "expenses": {
+      "balance": "Dein Saldo",
+      "credit": "Du bekommst {{amount}} zurück",
+      "debit": "Du zahlst {{amount}}",
+      "settled": "Ausgeglichen",
+      "unavailable": "Saldo nicht verfügbar",
+      "transfers": "Offene Ausgleiche",
+      "entries": "Einträge",
+      "recurring": "Wiederkehrend",
+      "undo": "Rückgängig",
+      "shake": "Schüttle dein Gerät zum Wiederherstellen.",
+      "history": "Zahlungsverlauf",
+      "limit": "{{count}} von {{limit}} eigenen Ideen",
+      "deletePinError": "Idee konnte nicht gelöscht werden.",
+      "partial": "Nicht alle Angaben konnten geladen werden.",
+      "shareFailure": "Die Ausgabe wurde gespeichert. Prüfe die Aufteilung, bevor du fortfährst.",
+      "includingPlanned": "Inklusive geplanter Kosten",
+      "readOnly": "Nur ansehen"
+    },
+    "messages": {
+      "copyText": "Text kopieren",
+      "fallback": "Eventvorlagen sind gerade nicht erreichbar. Du siehst die Standardvorlagen.",
+      "responses": "Eingegangene Formularantworten: {{value}}",
+      "visibility": "Öffentliche Bereiche",
+      "visibilityHint": "Wähle aus, welche Bereiche Gäste mit dem Zugangscode ohne Anmeldung sehen können.",
+      "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen sind noch da.",
+      "lockHint": "Die Auswahl legt den Termin sofort fest und schliesst das Formular.",
+      "lockFailed": "Termin konnte nicht fixiert werden. Bitte wähle ihn erneut.",
+      "noDates": "Im Formular gibt es noch keine Terminvorschläge.",
+      "localTime": "Ortszeit dieses Geräts",
+      "teamHint": "Änderungen an Team und Zugriffen gelten sofort.",
+      "teamAccess": "Zugang zur Übersicht",
+      "permissions": "Berechtigungen",
+      "removeTitle": "{{name}} entfernen?",
+      "removeHint": "Das entfernt diese Person dauerhaft aus dem Event.",
+      "readOnly": "Nur die Organisation kann diese Eventeinstellungen speichern.",
+      "visibilityEdit": "Zum Bearbeiten ist eine Anmeldung erforderlich."
+    }
+  },
   "evening": {
     "questionsFailed": "Das Event ist erstellt. Prüfe vor dem Teilen die Fragen im Formular, sie konnten nicht gespeichert werden.",
     "feeling": "Wie soll es weitergehen?",
@@ -27,7 +107,17 @@
     "electric": "Electric",
     "minimal": "Minimal"
   },
+  "partyPass": {
+    "title": "24-Stunden-Party-Pass",
+    "info": "Alle Spiele und unbegrenzte Spielelisten für deine Gruppe. Gilt ab Kauf, endet automatisch.",
+    "buy": "Für {{price}} kaufen",
+    "active": "Aktiv bis {{date}}",
+    "pending": "Wir warten auf die Kaufbestätigung. Bitte kaufe den Pass nicht erneut.",
+    "check": "Status prüfen",
+    "error": "Der Kauf konnte nicht bestätigt werden. Prüfe deinen Store."
+  },
   "agenda": {
+    "remote": "Auch per Push erinnern, wenn neue Termine dazukommen. Dafür wird dieses Gerät bei EventBliss registriert.",
     "reminders": "Erinnerungen für alle Events",
     "info": "Auf diesem Gerät am Eventtag um 9 Uhr und zu jedem Programmbeginn. Startet ihr früher, gilt der erste Termin. Es zählt die Ortszeit des Events.",
     "today": "Dein Event ist heute!",
@@ -425,6 +515,7 @@
     }
   },
   "gamesLibrary": {
+    "favoriteToggle": "Als Favorit markieren",
     "categories": {
       "jga_games": "JGA-Spiele",
       "family_games": "Familienspiele",
@@ -1562,6 +1653,7 @@
     "roseDesc": "Elegant & stilvoll"
   },
   "common": {
+    "menu": "Menü",
     "retry": "Erneut versuchen",
     "clear": "Löschen",
     "save": "Speichern",
@@ -2763,6 +2855,7 @@
     "success": "Erfolgreich beigetreten!"
   },
   "auth": {
+    "showPassword": "Passwort anzeigen",
     "login": "Anmelden",
     "register": "Registrieren",
     "logout": "Abmelden",
@@ -8461,7 +8554,7 @@
       "subtitle": "Party Games",
       "title": "Bereit für Spaß?",
       "unlockPremium": "Premium freischalten",
-      "unlockPremiumSub": "Alle 17 Spiele unbegrenzt spielen",
+      "unlockPremiumSub": "Alle {{total}} Spiele unbegrenzt spielen",
       "isUp": "ist dran! 🎯",
       "categories": {
         "alle": "Alle",
@@ -8618,6 +8711,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Mehr laden",
+      "discovery": {
+        "volume": "Lautstärke",
+        "mute": "Stummschalten",
+        "saved": "Merkliste",
+        "emptySaved": "Zum Merken auf das Herz tippen. Deine Auswahl bleibt auf diesem Gerät.",
+        "remove": "Von der Merkliste entfernen",
+        "next": "Andere Idee",
+        "pick": "Unser Tipp",
+        "evening": "Den ganzen Abend",
+        "partyTime": "Während der Feier",
+        "ceremony": "Während der Zeremonie",
+        "saveError": "Die Merkliste konnte nicht gespeichert werden."
+      },
       "playableTitle": "Direkt spielbar",
       "playableSubtitle": "Sofort loslegen — in der App integriert",
       "playableAll": "Alle",
@@ -8801,60 +8907,55 @@
       "joinButton": "Beitreten"
     },
     "onboarding": {
-      "slide1Title": "Von der ersten Idee bis zur letzten Runde",
-      "slide1Subtitle": "EventBliss verbindet Planung, Gäste und Party in einer App — damit aus Organisation echte Vorfreude wird.",
-      "slide2Title": "Keine endlosen Gruppenchats mehr",
-      "slide2Subtitle": "Direktnachrichten, Abstimmungen und Zusagen landen an einem Ort. Du siehst sofort, was für alle passt.",
-      "slide3Title": "Die richtigen Profis direkt griffbereit",
-      "slide3Subtitle": "Entdecke Locations, Catering und Erlebnisse in deiner Nähe und behalte jede Anfrage an einem Ort.",
-      "slide4Title": "Jeder Betrag. Jeder Anteil. Geklärt.",
-      "slide4Subtitle": "EventBliss verteilt Kosten nachvollziehbar, zeigt offene Beträge und erspart dir das Hinterherlaufen.",
-      "slide5Title": "23 Spiele. Eine gemeinsame Partynacht.",
-      "slide5Subtitle": "Stellt eure Set-Liste zusammen, sammelt spielübergreifend Punkte und macht jedes Handy zum Controller.",
-      "slide6Title": "Euer Fernseher wird zur Gameshow-Bühne",
-      "slide6Subtitle": "Route, Spielstände und große Momente erscheinen live auf dem TV — während ihr mit den Handys spielt.",
-      "slide7Title": "Nicht nur geplant. Gemeinsam erlebt.",
-      "slide7Subtitle": "Vom ersten Voting bis zur Siegerehrung bleibt alles verbunden. Genau das macht EventBliss besonders.",
       "skip": "Überspringen",
       "next": "Weiter",
-      "getStarted": "Mein erstes Event starten",
-      "skipToStart": "Jetzt Event erstellen",
-      "scene": {
-        "eventCard": {
-          "statusBadge": "Geplant",
-          "title": "Junggesellinnenabschied Lissabon",
-          "dateValue": "12.–14.09.",
-          "location": "Lissabon",
-          "locationLabel": "Ort"
-        },
-        "survey": {
-          "heading": "Umfrage",
-          "question": "Bist du am Wochenende dabei?",
-          "optionYes": "Ja! 🎉",
-          "optionMaybe": "Vielleicht",
-          "optionNo": "Nein",
-          "respondedCount": "{{count}} von {{total}} haben geantwortet"
-        },
-        "marketplace": {
-          "catPhoto": "Fotografie",
-          "catVenue": "Location",
-          "catCatering": "Catering"
-        },
-        "expenses": {
-          "totalLabel": "Gesamt",
-          "perPersonLabel": "Pro Person",
-          "settledLabel": "Alle Salden ausgeglichen",
-          "catTransport": "Transport",
-          "catFood": "Essen",
-          "catFun": "Aktivitäten",
-          "catDrinks": "Getränke"
-        },
-        "partyMode": {
-          "scoreLabel": "Punkte"
-        },
-        "podium": {
-          "heading": "Endstand des Abends"
-        }
+      "demo": "Demo",
+      "tasks": "Aufgaben",
+      "task": "Dachterrasse reservieren",
+      "share": "pro Person",
+      "browse": "Marktplatz öffnen",
+      "phones": "Eigene Handys · 1 QR-Code",
+      "shared": "Ein Gerät für alle",
+      "names": "Namen im Rückblick",
+      "plan": {
+        "label": "Eventplanung",
+        "title": "Geburtstag auf dem Dach",
+        "body": "Entdecke Ideen für deine Feier, lege den Termin fest und verteile Aufgaben. Hake hier die erste ab."
+      },
+      "invite": {
+        "label": "Einladung",
+        "title": "Meer oder Berge?",
+        "body": "Schick die Einladung per Link. Gäste sagen zu und stimmen ab. Am Abend ratet ihr, was die Mehrheit gewählt hat."
+      },
+      "location": {
+        "label": "Marktplatz",
+        "title": "Wo feiert ihr?",
+        "body": "Ein Garten für die Hochzeit oder ein Koch für den Abend? Entdecke passende Angebote und frage direkt an."
+      },
+      "schedule": {
+        "label": "Zeitplan",
+        "title": "Noch 12 Minuten bis zum Essen",
+        "body": "Füge ein passendes Spiel in die Lücke ein. Am Eventtag kannst du dich an jeden Programmpunkt erinnern lassen."
+      },
+      "costs": {
+        "label": "Ausgaben",
+        "title": "Wer zahlt die Pizza?",
+        "body": "Trage ein, wer bezahlt hat. EventBliss zeigt, wer wem noch Geld schuldet. Probier es mit einer Person mehr."
+      },
+      "games": {
+        "label": "Smart Party",
+        "title": "Was spielen wir heute?",
+        "body": "Acht Leute, 30 Minuten und Lust zu lachen? EventBliss findet passende Spiele. Tippe auf die Pfeile für eine neue Mischung."
+      },
+      "tv": {
+        "label": "Live-Party",
+        "title": "Dein Handy als Controller",
+        "body": "Gebt ein Gerät herum oder spielt mit eigenen Handys. Ein QR-Code bringt alle ohne Konto in die Lobby. Der TV ist optional."
+      },
+      "finale": {
+        "label": "Finale",
+        "title": "Ein Abend, eine Rangliste",
+        "body": "Spielt mehrere Spiele nacheinander. Am Ende zählt der Gesamtstand. Beim Teilen des Rückblicks entscheidest du, ob Namen sichtbar sind."
       }
     },
     "splash": {

@@ -21,7 +21,7 @@ supabase.from = (table?:string) => {
   const query = new Proxy({}, {get(_,key) {
     if (key==='then') {
       const data = table==='events' ? (single ? event : [event]) : table==='participants' ? people : [...fixture.rows];
-      return (resolve:Function)=>resolve({data,error:null});
+      return (resolve:(result:{data:typeof data;error:null})=>void)=>resolve({data,error:null});
     }
     return (args:object)=>{
       if(key==='maybeSingle') single=true;

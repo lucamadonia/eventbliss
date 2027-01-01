@@ -1,3 +1,4 @@
+import { OW } from "./ohrwurm-hero-utils";
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Swords, Headphones, Mic } from 'lucide-react';
@@ -5,8 +6,6 @@ import { partyEase } from '@/lib/party-motion';
 import { useAmbientMotion } from '@/lib/useAmbientMotion';
 import { tvType } from '../../tv-tokens';
 import { lu } from '../../components/tv-lobby-scale';
-
-export const OW = { primary: '#FF2E88', secondary: '#26E0C4', accent: '#FFD23F', urgent: '#ff5d73', text: '#F7F2E9', dim: '#b3a8c9', bg: '#0d0915' };
 
 export interface OhrwurmReveal { year: number; title: string; artist: string; flag?: string; genre?: string }
 

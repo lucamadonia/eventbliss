@@ -11,7 +11,8 @@ import TVRoundHud, { TVHudChip } from './broadcast/TVRoundHud';
 import TVTimerRing from './broadcast/TVTimerRing';
 import TVFinalStandings from './broadcast/TVFinalStandings';
 import { emojiAvatar } from './broadcast/broadcast-utils';
-import { EG, EmojiPuzzle, ReadySpot, type EmojiPlayer } from './emojiguess/EmojiStage';
+import { EG } from "./emojiguess/emoji-stage-utils";
+import { EmojiPuzzle, ReadySpot, type EmojiPlayer } from "./emojiguess/EmojiStage";
 
 interface ViewState {
   partyNight?: PartyNightState;

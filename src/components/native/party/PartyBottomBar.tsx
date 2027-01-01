@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NativeOverlayPortal } from '@/components/native/NativeOverlayPortal';
-import { useTabBarVisible } from '@/components/native/BottomTabBar';
+import { useTabBarVisible } from "@/components/native/bottom-tabs";
 
 /** The route wants the tab bar AND it is really on screen (embedded hosts may not render it). */
 function useTabBarOnScreen(): boolean {

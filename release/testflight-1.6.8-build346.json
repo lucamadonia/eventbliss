@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Entdecke unter „Ideen“ die neuen Illustrationen und wechsle zwischen Spielen und Themen. Probiere die Suche und die Filter aus. Schalte in deinem Design auf eine andere Vorlage um und prüfe die Lesbarkeit auch mit grosser Schrift.\n\nMerke dir ein Spiel und ein Motto mit dem Herz. Öffne EventBliss auf demselben Gerät erneut und prüfe, ob beide noch in deiner Merkliste stehen. Teste auch Vorlesen, Kopieren und Teilen in den Details.",
+    "en-US": "Open Ideas to explore the new illustrations and switch between games and themes. Try the search and filters. Change your design template and check readability with large text enabled.\n\nUse the heart to save a game and a theme. Reopen EventBliss on the same device and check that both are still in your favorites. Try reading instructions aloud, copying and sharing from the detail views."
+  }
+}

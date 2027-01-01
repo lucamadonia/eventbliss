@@ -37,7 +37,7 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-500",
 };
 
-const statusIcons: Record<string, any> = {
+const statusIcons: Record<string, import("lucide-react").LucideIcon> = {
   pending: Clock,
   approved: Check,
   paid: CreditCard,

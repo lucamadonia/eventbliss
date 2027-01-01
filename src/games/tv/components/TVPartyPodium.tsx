@@ -18,7 +18,7 @@ import type { PartyStanding } from '../party-types';
  */
 const entrance = { type: 'spring' as const, stiffness: 230, damping: 22, mass: 0.8 };
 /** Medaillenfarben Gold, Silber, Bronze fuer Sockelnummer und Punkte (Cyan heisst bei uns: bereit). */
-export const MEDAL_COLORS = ['#f9ca24', '#d7dce4', '#e0a36b'] as const;
+const MEDAL_COLORS = ['#f9ca24', '#d7dce4', '#e0a36b'] as const;
 const PLACE_COLOR = MEDAL_COLORS;
 const REVEAL_DELAY = [0.42, 0.1, 0.24];
 

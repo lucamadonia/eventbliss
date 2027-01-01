@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 /**
  * CLOSE ENOUGH — Fragenpflege.
  *
@@ -212,6 +213,7 @@ function GroupedNumberInput({
 
 export default function CloseEnoughQuestions() {
   const navigate = useNavigate();
+  const { t: translate } = useTranslation();
   const [rows, setRows] = useState<QuestionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -490,7 +492,7 @@ export default function CloseEnoughQuestions() {
       <div className="border-b border-white/5 px-6 py-4 sticky top-0 z-20 bg-[#0a0e14]/95 backdrop-blur">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/admin/games')}
+            aria-label={translate("common.back")} onClick={() => navigate('/admin/games')}
             className="p-2 rounded-xl hover:bg-white/5"
           >
             <ArrowLeft className="w-5 h-5 text-[#a8abb3]" />

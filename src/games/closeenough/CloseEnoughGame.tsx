@@ -29,7 +29,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useGameTimer } from '../engine/TimerSystem';
-import { getPlayerColor } from '../ui/PlayerAvatars';
+import { getPlayerColor } from "../ui/player-colors";
 import { ResultScreen } from '../ui/ResultScreen';
 import { useBackGuard } from '@/lib/back-guard';
 import { useSnapshotSlot, clearSnapshot } from '../ui/useGameSnapshot';
@@ -273,7 +273,7 @@ export default function CloseEnoughGame({ online }: { online?: OnlineGameProps }
           break;
       }
     },
-    [phase, players, doGuess, roundToken, online?.isConnected],
+    [phase, players, online?.isConnected, online?.players, roundToken, doGuess],
   );
 
   useEffect(() => {
@@ -391,7 +391,7 @@ export default function CloseEnoughGame({ online }: { online?: OnlineGameProps }
       restoredRef.current = true;
       beginRound(shuffled, 0, ps, (MODES.find(option => option.id === cfg.mode) ?? MODES[1]).duration);
     },
-    [isHost, pool, beginRound, flash, t],
+    [isHost, pool, restoredRef, beginRound, flash, t],
   );
 
   // =========================================================================

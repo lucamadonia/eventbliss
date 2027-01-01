@@ -3,7 +3,7 @@ import { RotateCcw, Share2, ShieldCheck } from 'lucide-react';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { hasShellBackButton } from '../ui/shell-back';
 import { SeatAvatar } from '@/components/native/party/PartySheet';
-import { useSeatAvatar } from '../ui/PartyTurnRibbon';
+import { useSeatAvatar } from "../ui/useSeatAvatar";
 import type { GameState } from './BombGame';
 import { bombRanks } from './rules';
 import './bomb-console.css';

@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,9 +88,10 @@ export function VouchersTab() {
     }
   };
 
-  useEffect(() => {
+  const loadVouchers = useEventCallback(() => {
     fetchVouchers();
-  }, []);
+  });
+  useEffect(() => loadVouchers(), [loadVouchers]);
 
   const generateCode = () => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -186,7 +188,7 @@ export function VouchersTab() {
         valid_until: "",
       });
       fetchVouchers();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error creating voucher:", error);
       toast({
         title: t("common.error"),

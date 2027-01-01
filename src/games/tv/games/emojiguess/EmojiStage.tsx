@@ -1,3 +1,4 @@
+import { EG } from "./emoji-stage-utils";
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { partyEase, playerGlow } from '@/lib/party-motion';
@@ -7,7 +8,6 @@ import TVPlayerAvatar from '../../cinema/TVPlayerAvatar';
 import { riseIn, staggerChildren } from '../../cinema/scene';
 
 export interface EmojiPlayer { id: string; name: string; color?: string; avatar?: string; score?: number; streak?: number; team?: number }
-export const EG = { primary: '#df8eff', cyan: '#8ff5ff', amber: '#fbbf24', text: '#f1f3fc', dim: '#a8abb3', bg: '#060810' };
 
 /** „Bereit“: Spotlight auf den, der gleich raet — das Raetsel ist noch verdeckt. */
 export function ReadySpot({ player }: { player: EmojiPlayer | null }) {

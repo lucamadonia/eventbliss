@@ -9,7 +9,7 @@ import { lu } from '../../components/tv-lobby-scale';
  * letzten fuenf Sekunden pocht sie und tickt. Nur transform/opacity laufen
  * dauerhaft; der Ring selbst bewegt sich nur bei neuen Werten.
  */
-export function timerTone(fraction: number): string {
+function timerTone(fraction: number): string {
   if (fraction > 0.5) return '#8ff5ff';
   if (fraction > 0.2) return '#fbbf24';
   return '#ff6b98';

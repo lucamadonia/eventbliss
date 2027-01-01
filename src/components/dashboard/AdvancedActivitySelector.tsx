@@ -217,7 +217,7 @@ export const AdvancedActivitySelector = ({
       </div>
 
       {/* Category Tabs */}
-      <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as any)}>
+      <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as typeof activeCategory)}>
         <div className="w-full overflow-x-auto pb-2">
           <TabsList className="inline-flex h-auto p-1 w-max min-w-full">
             <TabsTrigger value="all" className="data-[state=active]:bg-primary/20">

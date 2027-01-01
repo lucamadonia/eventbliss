@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { Scene } from '@/games/party/scene-schedule';
 import { playableGames } from '@/lib/playable-games';
 import { SceneCountdown } from './SceneCountdown';
-import { gameStageStyle } from './GameStage';
+import { gameStageStyle } from "./game-theme";
 import './game-show.css';
 
 /** Phone and TV use the same scene clock. Artwork never gates the start. */

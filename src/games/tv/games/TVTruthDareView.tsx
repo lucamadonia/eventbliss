@@ -12,7 +12,8 @@ import { riseIn, staggerChildren } from '../cinema/scene';
 import { lu } from '../components/tv-lobby-scale';
 import { tvType } from '../tv-tokens';
 import { ChoiceScene, RevealScene, SpinScene, TD, VoteScene, type TDPlayer } from './truthdare/TruthDareScenes';
-import { TS, TVTopBar, Wash, alpha, emojiOnly, hexOr } from './turn-stage/kit';
+import { TS, TVTopBar, Wash } from "./turn-stage/kit";
+import { alpha, emojiOnly, hexOr } from "./turn-stage/kit-utils";
 
 interface ViewState {
   partyNight?: PartyNightState;

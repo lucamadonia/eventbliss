@@ -72,7 +72,7 @@ export function AffiliatesTab() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [selectedAffiliate, setSelectedAffiliate] = useState<any>(null);
+  const [selectedAffiliate, setSelectedAffiliate] = useState<import("@/integrations/supabase/types").Tables<"affiliates">>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const { data: affiliates, isLoading } = useAllAffiliates();
@@ -144,6 +144,9 @@ export function AffiliatesTab() {
     await updateAffiliate.mutateAsync({
       id: selectedAffiliate.id,
       ...formData,
+      commission_type: formData.commission_type as typeof selectedAffiliate.commission_type,
+      tier: formData.tier as typeof selectedAffiliate.tier,
+      status: formData.status as typeof selectedAffiliate.status,
     });
     setIsEditOpen(false);
     resetForm();
@@ -178,7 +181,7 @@ export function AffiliatesTab() {
     setSelectedAffiliate(null);
   };
 
-  const openEdit = (affiliate: any) => {
+  const openEdit = (affiliate) => {
     setSelectedAffiliate(affiliate);
     setFormData({
       contact_name: affiliate.contact_name,
@@ -196,7 +199,7 @@ export function AffiliatesTab() {
     setIsEditOpen(true);
   };
 
-  const openAssign = (affiliate: any) => {
+  const openAssign = (affiliate) => {
     setSelectedAffiliate(affiliate);
     setIsAssignOpen(true);
   };
@@ -484,8 +487,8 @@ function AffiliateForm({
   isLoading,
   submitLabel,
 }: {
-  formData: any;
-  setFormData: (data: any) => void;
+  formData: { contact_name:string; email:string; company_name:string; phone:string; website:string; tax_id:string; commission_type:string; commission_rate:number; status:string; tier:string; notes:string };
+  setFormData: (data) => void;
   onSubmit: () => void;
   isLoading: boolean;
   submitLabel: string;

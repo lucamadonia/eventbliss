@@ -18,8 +18,9 @@ import { AnimatePresence } from "framer-motion";
 import { isNative } from "@/lib/platform";
 import { useBackGuard } from "@/lib/back-guard";
 import { useLaunchFlow } from "@/hooks/useLaunchFlow";
+import { useTheme } from "next-themes";
+import { updateStatusBar } from "@/lib/native-setup";
 import { SplashExperience } from "./SplashExperience";
-import { OnboardingSlides } from "./OnboardingSlides";
 import { NativeShell } from "./NativeShell";
 import { PageTransition } from "./PageTransition";
 import { NativeStackPage } from "./NativeStackPage";
@@ -33,8 +34,9 @@ import PageLoader from "@/components/ui/PageLoader";
 // The five tab-root screens live in TabsLayer (keep-alive, mounted once for
 // the whole session). Their loader factories are re-used here to warm the
 // chunks during the splash animation.
-import { TabsLayer, TAB_SCREEN_LOADERS } from "./TabsLayer";
-import { TABS } from "./BottomTabBar";
+import { TabsLayer } from "./TabsLayer";
+import { TAB_SCREEN_LOADERS } from "./tab-loaders";
+import { TABS } from "./bottom-tabs";
 
 const loadCreateEventFlow = () => import("@/pages/native/CreateEventFlow");
 const CreateEventFlow = lazy(loadCreateEventFlow);
@@ -92,6 +94,7 @@ import { partyForRoute } from "@/games/ui/useGamePartySession";
 import { TVBroadcastProvider } from "@/contexts/TVBroadcastContext";
 import { getActivePartySession, subscribePartySession } from "@/hooks/usePartySession";
 const EventDashboard = lazy(() => import("@/pages/EventDashboard"));
+const OnboardingSlides = lazy(() => import("./OnboardingSlides"));
 const EventExpenses = lazy(() => import("@/pages/EventExpenses"));
 const EventExpensesV2 = lazy(() => import("@/pages/EventExpensesV2"));
 const MyBookings = lazy(() => import("@/pages/MyBookings"));
@@ -199,8 +202,13 @@ function RouteFallback() {
 
 export function NativeApp() {
   const { stage, completeSplash } = useLaunchFlow();
-  const navigate = useNavigate();
   const { pathname: shellPath, search: shellSearch } = useLocation();
+  const { resolvedTheme } = useTheme();
+  // The tour and full-screen games use their own permanently dark stage.
+  const barTheme = /^\/(tour|games|party|tv)(\/|$)/.test(shellPath) ? "dark" : resolvedTheme;
+  useEffect(() => {
+    if (stage === "ready" && isNative()) void updateStatusBar(barTheme).catch(() => {});
+  }, [barTheme, stage]);
   /**
    * EIN Fernseh-Kanal fuer die ganze App.
    *
@@ -243,7 +251,7 @@ export function NativeApp() {
             <Routes>
               {/* Tab root pages (/, /my-events, /games, /ideas, /profile)
                   are handled by TabsLayer above. */}
-              <Route path="/tour" element={<OnboardingSlides onComplete={() => navigate("/", { replace: true })} />} />
+              <Route path="/tour" element={<OnboardingSlides />} />
               <Route
                 path="/marketplace"
                 element={<MarketplaceGate><Suspense fallback={<PageLoader />}><NativeMarketplaceScreen /></Suspense></MarketplaceGate>}
@@ -311,7 +319,7 @@ export function NativeApp() {
               {/* Legacy deep link — v2 is now the canonical /expenses page. */}
               <Route
                 path="/e/:slug/expenses-v2"
-                element={<Navigate to="../expenses" replace />}
+                element={<Navigate to="../expenses" relative="path" replace />}
               />
 
               {/* Booking flow — mirrors App.tsx so users don't bounce out of

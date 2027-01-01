@@ -40,7 +40,7 @@ import { NativeOverlayPortal } from "@/components/native/NativeOverlayPortal";
 import { ease } from "@/lib/motion";
 import { INGREDIENTS, type IngredientId, type Skin } from "./brew-content";
 import { IngredientIcon } from "./IngredientIcon";
-import { POUR_BEATS, ingredientPlate } from "./BrewFX";
+import { POUR_BEATS, ingredientPlate } from "./brew-fx-utils";
 
 export interface PourPlan {
   /** Wer eingiesst — ONLINE die Wahrheit, nicht `activeIdx`. */

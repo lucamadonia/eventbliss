@@ -17,6 +17,14 @@ try {
   await host.click('agenda-toggle');
   await waitCount(4);
   await page.waitForFunction(()=>document.body.innerText.includes('4 von 4'));
+  const remote = () => page.$eval('[data-testid=agenda-remote]', input => input.checked);
+  assert.equal(await remote(), false);
+  await host.click('agenda-remote');
+  assert.equal(await remote(), true);
+  await host.click('agenda-remote');
+  assert.equal(await remote(), false);
+  await waitCount(4);
+  console.log('PASS remote opt-in is separate and leaves local reservations in place');
   await host.shot('plan');
   console.log('PASS denied, opt in, one morning alert and three activities');
   await host.click('schedule-game');

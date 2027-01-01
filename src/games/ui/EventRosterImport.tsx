@@ -29,7 +29,7 @@ export function EventRosterImport({ onSelect, remaining, taken, nameLimit, accen
     <div style={{ ['--accent' as string]: accent }}>
       <button type="button" aria-haspopup="dialog" data-testid="event-import" disabled={busy || remaining <= 0}
         onClick={() => { void haptics.light(); setOpen(true); }}
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-3 text-sm font-semibold text-[var(--accent)] transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60">
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-3 text-sm font-semibold text-[var(--accent)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:border-white/15 disabled:text-slate-300 disabled:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60">
         <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden />
         <span>{t('games.setup.importFromEvent')}
           {remaining <= 0 && <span className="block text-xs font-normal">{fullText ?? t('partyPlay.roster.full')}</span>}

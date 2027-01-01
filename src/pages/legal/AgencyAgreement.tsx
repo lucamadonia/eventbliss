@@ -214,16 +214,16 @@ const AgencyAgreement = () => {
                   <div className="text-[10px] uppercase tracking-[0.3em] text-[#6b5b95] font-bold font-sans">
                     MYFAMBLISS GROUP LTD
                   </div>
-                  <div className="text-[11px] text-[#1a1410]/60 mt-1 font-sans leading-snug">
+                  <div className="text-[11px] text-[#1a1410]/75 mt-1 font-sans leading-snug">
                     Gladstonos 12-14 · 8046 Paphos · Cyprus<br />
                     Reg. No. HE 473088 · VAT ID CY60165018Q · www.mfg.cy
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] uppercase tracking-[0.25em] text-[#1a1410]/50 font-sans font-semibold">
+                  <div className="text-[10px] uppercase tracking-[0.25em] text-[#1a1410]/75 font-sans font-semibold">
                     {ui("partnerBadge")}
                   </div>
-                  <div className="text-[10px] font-mono text-[#1a1410]/50 mt-1">
+                  <div className="text-[10px] font-mono text-[#1a1410]/75 mt-1">
                     {ui("versionBadge")}
                   </div>
                 </div>
@@ -238,7 +238,7 @@ const AgencyAgreement = () => {
               <h1 className="text-3xl sm:text-[2.65rem] font-bold leading-[1.1] text-[#1a1410] tracking-tight">
                 {t("legal.agency_agreement.title")}
               </h1>
-              <div className="mt-4 inline-flex items-center gap-3 text-xs text-[#1a1410]/60 font-sans">
+              <div className="mt-4 inline-flex items-center gap-3 text-xs text-[#1a1410]/75 font-sans">
                 <span>{ui("asOfLabel")} {today}</span>
                 <span className="w-1 h-1 rounded-full bg-[#1a1410]/30" />
                 <span>{ui("lastUpdatedLabel")}: April 2026</span>
@@ -258,24 +258,24 @@ const AgencyAgreement = () => {
                 </p>
                 <dl className="mt-3 text-[11px] font-sans space-y-0.5">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#1a1410]/55">Reg. No.</dt>
+                    <dt className="text-[#1a1410]/75">Reg. No.</dt>
                     <dd className="font-mono text-[#1a1410]/90">HE 473088</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#1a1410]/55">VAT ID</dt>
+                    <dt className="text-[#1a1410]/75">VAT ID</dt>
                     <dd className="font-mono text-[#1a1410]/90">CY60165018Q</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#1a1410]/55">Website</dt>
+                    <dt className="text-[#1a1410]/75">Website</dt>
                     <dd className="text-[#1a1410]/90">www.mfg.cy</dd>
                   </div>
                 </dl>
-                <p className="text-[10px] italic text-[#1a1410]/55 mt-3 leading-relaxed font-sans">
+                <p className="text-[10px] italic text-[#1a1410]/75 mt-3 leading-relaxed font-sans">
                   {ui("platformBrand")}
                 </p>
               </div>
               <div className="p-6 relative">
-                <div className="text-[10px] uppercase tracking-[0.2em] text-[#c8a27a] font-bold font-sans mb-3">
+                <div className="text-[10px] uppercase tracking-[0.2em] text-[#79502c] font-bold font-sans mb-3">
                   {ui("agencyLabel")} · Partei 2
                 </div>
                 {agencyParty ? (
@@ -290,49 +290,49 @@ const AgencyAgreement = () => {
                     <dl className="mt-3 text-[11px] font-sans space-y-0.5">
                       {agencyParty.regNo && (
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#1a1410]/55">Reg. No.</dt>
+                          <dt className="text-[#1a1410]/75">Reg. No.</dt>
                           <dd className="font-mono text-[#1a1410]/90">{agencyParty.regNo}</dd>
                         </div>
                       )}
                       {agencyParty.vatId && (
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#1a1410]/55">VAT ID</dt>
+                          <dt className="text-[#1a1410]/75">VAT ID</dt>
                           <dd className="font-mono text-[#1a1410]/90">{agencyParty.vatId}</dd>
                         </div>
                       )}
                       {agencyParty.contactEmail && (
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#1a1410]/55">E-Mail</dt>
+                          <dt className="text-[#1a1410]/75">E-Mail</dt>
                           <dd className="text-[#1a1410]/90">{agencyParty.contactEmail}</dd>
                         </div>
                       )}
                       {agencyParty.contactName && (
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#1a1410]/55">Vertreter</dt>
+                          <dt className="text-[#1a1410]/75">Vertreter</dt>
                           <dd className="text-[#1a1410]/90">{agencyParty.contactName}</dd>
                         </div>
                       )}
                       {agencyParty.website && (
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#1a1410]/55">Website</dt>
+                          <dt className="text-[#1a1410]/75">Website</dt>
                           <dd className="text-[#1a1410]/90">{agencyParty.website}</dd>
                         </div>
                       )}
                     </dl>
-                    <p className="text-[10px] italic text-[#1a1410]/55 mt-3 leading-relaxed font-sans">
+                    <p className="text-[10px] italic text-[#1a1410]/75 mt-3 leading-relaxed font-sans">
                       Angaben {agencySource === "session" ? "aus der Agentur-Session" : "aus dem Vertragslink"} übernommen. Weitere Pflichtangaben werden bei Onboarding erfasst und Bestandteil dieses Vertrages.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="font-bold text-[#1a1410]/50 leading-snug italic">
+                    <p className="font-bold text-[#1a1410]/75 leading-snug italic">
                       [Agentur-Name wird bei Onboarding ausgefüllt]
                     </p>
-                    <p className="text-sm text-[#1a1410]/50 mt-1 leading-relaxed italic">
+                    <p className="text-sm text-[#1a1410]/75 mt-1 leading-relaxed italic">
                       Anschrift · Stadt, Land<br />
                       Handelsregister-Nr. · USt-IdNr.
                     </p>
-                    <p className="text-[10px] italic text-[#1a1410]/55 mt-3 leading-relaxed font-sans">
+                    <p className="text-[10px] italic text-[#1a1410]/75 mt-3 leading-relaxed font-sans">
                       Die verbindliche Identifikation der Agentur (Firmenname, Rechtsform, Anschrift, Handelsregister-Nummer, USt-IdNr., vertretungsberechtigte Person) erfolgt bei der Aktivierung des Agentur-Profils und ist integraler Bestandteil dieses Vertrages.
                     </p>
                   </>
@@ -352,7 +352,7 @@ const AgencyAgreement = () => {
 
             {/* TOC */}
             <section className="mb-10 p-5 rounded-lg bg-[#1a1410]/[0.035] border border-[#1a1410]/10 print:break-inside-avoid">
-              <div className="text-[10px] uppercase tracking-[0.25em] text-[#1a1410]/60 font-bold font-sans mb-3">
+              <div className="text-[10px] uppercase tracking-[0.25em] text-[#1a1410]/75 font-bold font-sans mb-3">
                 {ui("tocTitle")}
               </div>
               <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
@@ -366,7 +366,7 @@ const AgencyAgreement = () => {
                           : "text-[#1a1410]/80 hover:text-[#1a1410]"
                       }`}
                     >
-                      <span className="flex-shrink-0 w-6 text-right font-mono text-[11px] text-[#1a1410]/45">
+                      <span className="flex-shrink-0 w-6 text-right font-mono text-[11px] text-[#1a1410]/75">
                         §{entry.num}
                       </span>
                       <span className="flex-1">{entry.label}</span>
@@ -463,15 +463,15 @@ const AgencyAgreement = () => {
                 className="scroll-mt-24 border-l-4 border-[#c8a27a] pl-6 print:break-inside-avoid"
               >
                 <div className="flex items-baseline gap-4 mb-2">
-                  <span className="font-mono text-[11px] text-[#c8a27a] font-bold tracking-wider uppercase pt-1 flex-shrink-0 w-12">
+                  <span className="font-mono text-[11px] text-[#79502c] font-bold tracking-wider uppercase pt-1 flex-shrink-0 w-12">
                     § 7
                   </span>
                   <h2 className="text-xl font-bold text-[#1a1410] tracking-tight flex-1 flex items-center gap-2">
-                    <TrendingDown className="w-5 h-5 text-[#c8a27a] flex-shrink-0" />
+                    <TrendingDown className="w-5 h-5 text-[#79502c] flex-shrink-0" />
                     {t("legal.agency_agreement.cancellationRates.title")}
                   </h2>
                 </div>
-                <div className="text-[10px] uppercase tracking-[0.2em] text-[#c8a27a] font-bold font-sans mb-4 pl-0 sm:pl-16">
+                <div className="text-[10px] uppercase tracking-[0.2em] text-[#79502c] font-bold font-sans mb-4 pl-0 sm:pl-16">
                   {ui("clauseCriticalCanc")}
                 </div>
                 <p className="text-[14px] text-[#1a1410]/85 italic mb-5 leading-[1.7] pl-0 sm:pl-16">
@@ -490,17 +490,17 @@ const AgencyAgreement = () => {
                     </thead>
                     <tbody>
                       <tr className="border-t border-[#1a1410]/10">
-                        <td className="px-3 py-2 font-mono">≤ 15 %</td>
+                        <td className="px-3 py-2 font-mono text-[#1a1410]">≤ 15 %</td>
                         <td className="px-3 py-2 text-emerald-700 font-semibold">{ui("riskOk")}</td>
                         <td className="px-3 py-2 text-[#1a1410]/75">{ui("riskOkSub")}</td>
                       </tr>
                       <tr className="border-t border-[#1a1410]/10 bg-[#c8a27a]/5">
-                        <td className="px-3 py-2 font-mono">&gt; 15 %</td>
-                        <td className="px-3 py-2 text-[#8a6d3d] font-semibold">{ui("riskWarning")}</td>
+                        <td className="px-3 py-2 font-mono text-[#1a1410]">&gt; 15 %</td>
+                        <td className="px-3 py-2 text-[#765421] font-semibold">{ui("riskWarning")}</td>
                         <td className="px-3 py-2 text-[#1a1410]/75">{ui("riskWarningSub")}</td>
                       </tr>
                       <tr className="border-t border-[#1a1410]/10 bg-[#a0432a]/5">
-                        <td className="px-3 py-2 font-mono">&gt; 20 %</td>
+                        <td className="px-3 py-2 font-mono text-[#1a1410]">&gt; 20 %</td>
                         <td className="px-3 py-2 text-[#a0432a] font-semibold">{ui("riskCritical")}</td>
                         <td className="px-3 py-2 text-[#1a1410]/75">{ui("riskCriticalSub")}</td>
                       </tr>
@@ -512,8 +512,8 @@ const AgencyAgreement = () => {
                   {cancellationClauses.map((clause, idx) => (
                     <div key={clause}>
                       <h3 className="font-bold text-[#1a1410] mb-1.5 text-[15px] flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-[#c8a27a]">§ 7.{idx + 1}</span>
-                        <Clock className="w-3.5 h-3.5 text-[#c8a27a]/70" />
+                        <span className="font-mono text-[11px] text-[#79502c]">§ 7.{idx + 1}</span>
+                        <Clock className="w-3.5 h-3.5 text-[#79502c]/70" />
                         {t(`legal.agency_agreement.cancellationRates.${clause}.title`)}
                       </h3>
                       <p className="text-[14px] text-[#1a1410]/85 whitespace-pre-line leading-[1.7]">
@@ -570,7 +570,7 @@ const AgencyAgreement = () => {
                 id="sec-signatures"
                 className="mt-12 pt-10 border-t-2 border-double border-[#1a1410]/25 print:break-inside-avoid"
               >
-                <div className="text-[10px] uppercase tracking-[0.3em] text-[#1a1410]/55 font-bold font-sans mb-6 text-center">
+                <div className="text-[10px] uppercase tracking-[0.3em] text-[#1a1410]/75 font-bold font-sans mb-6 text-center">
                   {ui("signatureHeading")}
                 </div>
                 <p className="text-[13px] text-[#1a1410]/75 leading-[1.7] mb-10 max-w-2xl mx-auto text-center italic">
@@ -581,13 +581,13 @@ const AgencyAgreement = () => {
                     <div className="h-16 border-b border-[#1a1410]/40 flex items-end pb-1">
                       <span className="text-[#1a1410] font-bold">MYFAMBLISS GROUP LTD</span>
                     </div>
-                    <div className="text-[10px] text-[#1a1410]/55 mt-2 font-sans uppercase tracking-wider">
+                    <div className="text-[10px] text-[#1a1410]/75 mt-2 font-sans uppercase tracking-wider">
                       {ui("signatureForPlatform")}
                     </div>
-                    <div className="text-[11px] text-[#1a1410]/55 mt-0.5 font-sans">
+                    <div className="text-[11px] text-[#1a1410]/75 mt-0.5 font-sans">
                       Paphos, Cyprus · {today}
                     </div>
-                    <div className="text-[10px] text-[#1a1410]/40 mt-3 font-sans italic">
+                    <div className="text-[10px] text-[#1a1410]/75 mt-3 font-sans italic">
                       Elektronisch signiert · eIDAS
                     </div>
                   </div>
@@ -596,17 +596,17 @@ const AgencyAgreement = () => {
                       {agencyParty ? (
                         <span className="text-[#1a1410] font-bold">{agencyParty.name}</span>
                       ) : (
-                        <span className="text-[#1a1410]/35 italic">[Agentur]</span>
+                        <span className="text-[#1a1410]/75 italic">[Agentur]</span>
                       )}
                     </div>
-                    <div className="text-[10px] text-[#1a1410]/55 mt-2 font-sans uppercase tracking-wider">
+                    <div className="text-[10px] text-[#1a1410]/75 mt-2 font-sans uppercase tracking-wider">
                       {ui("signatureForAgency")}
                     </div>
-                    <div className="text-[11px] text-[#1a1410]/55 mt-0.5 font-sans">
+                    <div className="text-[11px] text-[#1a1410]/75 mt-0.5 font-sans">
                       {agencyParty?.contactName || ui("signatureDateRep")}
                       {agencyParty && <> · {today}</>}
                     </div>
-                    <div className="text-[10px] text-[#1a1410]/40 mt-3 font-sans italic">
+                    <div className="text-[10px] text-[#1a1410]/75 mt-3 font-sans italic">
                       {agencyParty
                         ? "Elektronisch angenommen bei Onboarding · eIDAS"
                         : ui("signatureElectronic")}
@@ -617,7 +617,7 @@ const AgencyAgreement = () => {
             </div>
 
             {/* Document footer */}
-            <footer className="mt-14 pt-6 border-t border-[#1a1410]/15 text-center text-[11px] text-[#1a1410]/55 font-sans leading-relaxed">
+            <footer className="mt-14 pt-6 border-t border-[#1a1410]/15 text-center text-[11px] text-[#1a1410]/75 font-sans leading-relaxed">
               <p className="italic">{ui("footerBinding")}</p>
               <p className="mt-1">
                 © 2026 MYFAMBLISS GROUP LTD · Gladstonos 12-14, 8046 Paphos, Cyprus · HE 473088 · CY60165018Q

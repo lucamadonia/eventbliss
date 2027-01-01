@@ -12,7 +12,7 @@ import { detectLanguageFromCountry, getOutreachTemplates, getAvailableTemplateLa
 import AkquiseTemplateEditor from "./AkquiseTemplateEditor";
 
 interface AkquiseComposeEmailProps {
-  agency: { id: number; name: string; email: string; city: string; contact_person: string | null; country?: string; country_code?: string };
+  agency: { website?: string | null; description?: string | null; id: number; name: string; email: string; city: string; contact_person: string | null; country?: string; country_code?: string };
   onClose: () => void;
   onSent: () => void;
 }
@@ -34,7 +34,7 @@ function prefillWithRealData(
     .replaceAll("{{contact_name}}", ag.contact_person || ag.name || "")
     .replaceAll("{{city}}", ag.city || "")
     .replaceAll("{{country}}", ag.country || "")
-    .replaceAll("{{website}}", (ag as any).website || "")
+    .replaceAll("{{website}}", (ag).website || "")
     .replaceAll("{{sender_name}}", sender)
     .replaceAll("{{signup_url}}", `https://event-bliss.com/agency-apply?invite=${ag.name.toLowerCase().replace(/\s+/g, "-").slice(0, 12)}`);
 }
@@ -183,12 +183,12 @@ export default function AkquiseComposeEmail({ agency, onClose, onSent }: Akquise
                   <span>📍 {agency.city}{agency.country ? `, ${agency.country}` : ""}</span>
                   {agency.contact_person && <span>👤 {agency.contact_person}</span>}
                   <span>📧 {agency.email}</span>
-                  {(agency as any).website && (
-                    <a href={(agency as any).website} target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 flex items-center gap-0.5">
+                  {(agency).website && (
+                    <a href={(agency).website} target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 flex items-center gap-0.5">
                       <ExternalLink className="w-3 h-3" /> Website
                     </a>
                   )}
-                  {(agency as any).description && <span>📝 {(agency as any).description}</span>}
+                  {(agency).description && <span>📝 {(agency).description}</span>}
                 </div>
               </div>
               <Button onClick={handleAiPersonalize} disabled={aiLoading} size="sm"

@@ -27,7 +27,7 @@ export function useAgencyDirectory(filters?: {
   return useQuery({
     queryKey: ["agency-directory", filters],
     queryFn: async () => {
-      let query = (supabase.from as any)("agency_directory")
+      let query = supabase.from("agency_directory")
         .select("*")
         .order("country", { ascending: true })
         .order("city", { ascending: true })
@@ -56,7 +56,7 @@ export function useAgencyDirectoryCountries() {
   return useQuery({
     queryKey: ["agency-directory-countries"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .select("country, country_code")
         .order("country");
       if (error) throw error;
@@ -86,7 +86,7 @@ export function useCreateDirectoryAgency() {
       email?: string;
       description?: string;
     }) => {
-      const { error } = await (supabase.from as any)("agency_directory").insert({
+      const { error } = await supabase.from("agency_directory").insert({
         name: agency.name,
         city: agency.city,
         country: agency.country,
@@ -115,7 +115,7 @@ export function useUpdateDirectoryAgency() {
       id,
       ...updates
     }: Partial<DirectoryAgency> & { id: number }) => {
-      const { error } = await (supabase.from as any)("agency_directory")
+      const { error } = await supabase.from("agency_directory")
         .update(updates)
         .eq("id", id);
       if (error) throw error;
@@ -132,7 +132,7 @@ export function useDeleteDirectoryAgency() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const { error } = await (supabase.from as any)("agency_directory")
+      const { error } = await supabase.from("agency_directory")
         .delete()
         .eq("id", id);
       if (error) throw error;
@@ -150,7 +150,7 @@ export function useInviteDirectoryAgency() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const { error } = await (supabase.from as any)("agency_directory")
+      const { error } = await supabase.from("agency_directory")
         .update({ status: "invited" })
         .eq("id", id);
       if (error) throw error;

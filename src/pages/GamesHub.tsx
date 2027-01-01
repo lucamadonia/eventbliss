@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { GAME_TIERS, isGamePremium, getFreePlaysUsed, recordFreePlay } from "@/games/premium/gameConfig";
-import { TVBroadcastProvider, useTVContext } from "@/contexts/TVBroadcastContext";
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from "@/games/ui/GameRulesModal";
+import { TVBroadcastProvider } from "@/contexts/TVBroadcastContext";
+import { useTVContext } from "@/contexts/useTVContext";
+import { GameRulesModal, RulesHelpButton } from "@/games/ui/GameRulesModal";
+import { useAutoShowRules } from "@/games/ui/useAutoShowRules";
 import { GameReportModal } from "@/games/ui/GameReportModal";
 import { GameTitleBar } from "@/games/ui/GameTitleBar";
 import PremiumBadge from "@/games/premium/PremiumBadge";
@@ -196,7 +198,7 @@ function RatingStars({ rating }: { rating: number }) {
       {[1, 2, 3, 4, 5].map((s) => (
         <Star key={s} className={`h-3 w-3 ${s <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-[#484750]"}`} />
       ))}
-      <span className="ml-1 text-[10px] text-white/40 font-['Be_Vietnam_Pro']">{rating}</span>
+      <span className="ml-1 text-[10px] text-white/75 font-['Be_Vietnam_Pro']">{rating}</span>
     </div>
   );
 }
@@ -235,7 +237,7 @@ const GameCard = memo(function GameCard({ game, onClick, onOnline, premiumInfo }
         )}
         {game.badge && (
           <span className={`absolute top-2 right-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider font-game ${
-            game.badge === "Hot" ? "bg-[#ff7350] text-white" : "bg-[#00e3fd] text-[#0d0d15]"
+            game.badge === "Hot" ? "bg-[#ff7350] text-[#0d0d15]" : "bg-[#00e3fd] text-[#0d0d15]"
           }`}>
             {t(GAME_BADGE_KEY[game.badge])}
           </span>
@@ -245,7 +247,7 @@ const GameCard = memo(function GameCard({ game, onClick, onOnline, premiumInfo }
       {/* Content */}
       <div className="p-3 space-y-2">
         <h3 className="text-sm font-extrabold text-white font-game truncate">{name}</h3>
-        <p className="text-[11px] text-white/50 font-['Be_Vietnam_Pro'] line-clamp-2 leading-relaxed">{t(game.descKey)}</p>
+        <p className="text-[11px] text-white/75 font-['Be_Vietnam_Pro'] line-clamp-2 leading-relaxed">{t(game.descKey)}</p>
 
         {/* Badges */}
         <div className="flex flex-wrap gap-1">
@@ -306,7 +308,7 @@ const GamesHubInner = () => {
     if (roomCode && activeRoom?.roomCode === roomCode && activeRoom.status !== 'lobby' && activeRoom.gameId !== gameId) {
       navigate(`/games/${activeRoom.gameId}?room=${roomCode}${activeRoom.settings.controllerParty ? '&party=true' : ''}`, { replace: true });
     }
-  }, [roomCode, activeRoom?.roomCode, activeRoom?.gameId, activeRoom?.status, gameId, navigate]);
+  }, [roomCode, activeRoom?.roomCode, activeRoom?.gameId, activeRoom?.status, gameId, navigate, activeRoom?.settings.controllerParty]);
   useEffect(() => {
     if (!roomCode && !onlineGameId && !lobbyParam && getActivePartySession()?.playMode !== 'controllers') leaveRoom();
   }, [roomCode, onlineGameId, lobbyParam, leaveRoom]);
@@ -396,7 +398,7 @@ const GamesHubInner = () => {
   const [onlinePlayerName] = useState(() => {
     try { return localStorage.getItem("eventbliss_player_name") || fallbackPlayerName; } catch { return fallbackPlayerName; }
   });
-  const { isPremium, loading: premiumLoading } = usePremium();
+  const { isPremium, loading: premiumLoading } = usePartyAccess();
   // Bumped after recordFreePlay so freePlaysLeft on the cards reflects the new count
   // (the counters live in localStorage, outside React state).
   const [freePlaysVersion, setFreePlaysVersion] = useState(0);
@@ -406,7 +408,7 @@ const GamesHubInner = () => {
     if (lobbyParam && lobbyParam !== onlineGameId) {
       setOnlineGameId(lobbyParam);
     }
-  }, [lobbyParam]);
+  }, [lobbyParam, onlineGameId]);
 
   const premiumInfoMap = useMemo(() => {
     // freePlaysVersion is a dep so the map recomputes after recordFreePlay
@@ -697,8 +699,8 @@ const GamesHubInner = () => {
             <h1 className="text-2xl font-extrabold text-white mb-2 font-game">
               {game ? t(game.nameKey) : t("nativeExtra.gamesHub.gameNotFound")}
             </h1>
-            <p className="text-white/50 mb-4 font-['Be_Vietnam_Pro']">{game ? t(game.descKey) : ""}</p>
-            <p className="text-sm text-white/30 font-['Be_Vietnam_Pro']">{t("nativeExtra.gamesHub.comingSoon")}</p>
+            <p className="text-white/75 mb-4 font-['Be_Vietnam_Pro']">{game ? t(game.descKey) : ""}</p>
+            <p className="text-sm text-white/75 font-['Be_Vietnam_Pro']">{t("nativeExtra.gamesHub.comingSoon")}</p>
           </motion.div>
         </div>
       </div>
@@ -713,10 +715,6 @@ const GamesHubInner = () => {
         <h1 className="text-xl font-extrabold font-game text-[#cf96ff] drop-shadow-[0_0_8px_rgba(207,150,255,0.4)]">
           Eventbliss Games
         </h1>
-        <button className="relative p-2 rounded-full bg-[#1f1f29]">
-          <Bell className="h-5 w-5 text-white/60" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#ff7350]" />
-        </button>
       </header>
 
       <div className="mx-auto max-w-5xl px-4">
@@ -730,7 +728,7 @@ const GamesHubInner = () => {
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
             <div className="flex-1">
               <h2 className="text-4xl md:text-5xl font-extrabold text-white font-game mb-2">{t("nativeExtra.gamesHub.quickStart")}</h2>
-              <p className="text-white/50 font-['Be_Vietnam_Pro'] text-sm mb-5">
+              <p className="text-white/75 font-['Be_Vietnam_Pro'] text-sm mb-5">
                 {t("nativeExtra.gamesHub.quickStartSub")}
               </p>
               <div className="flex flex-wrap items-center gap-3">
@@ -781,7 +779,7 @@ const GamesHubInner = () => {
                   }`}
                   style={{ background: active ? `${typeof cat.color === 'string' ? cat.color : '#cf96ff'}15` : '#1f1f29' }}>
                   <CatIcon className="h-5 w-5" style={{ color: active ? (typeof cat.color === 'string' ? cat.color : '#cf96ff') : 'rgba(255,255,255,0.4)' }} />
-                  <span className={`text-[9px] font-semibold text-center leading-tight whitespace-nowrap ${active ? 'text-white' : 'text-white/50'}`}>{t(cat.labelKey)}</span>
+                  <span className={`text-[9px] font-semibold text-center leading-tight whitespace-nowrap ${active ? 'text-white' : 'text-white/75'}`}>{t(cat.labelKey)}</span>
                 </motion.button>
               );
             })}
@@ -801,7 +799,7 @@ const GamesHubInner = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white font-game truncate">{t(rg.nameKey)}</p>
-                    <p className="text-[10px] text-white/40 font-['Be_Vietnam_Pro']">{t(rg.timeKey, rg.timeOpts)}</p>
+                    <p className="text-[10px] text-white/75 font-['Be_Vietnam_Pro']">{t(rg.timeKey, rg.timeOpts)}</p>
                   </div>
                 </div>
               );
@@ -875,8 +873,8 @@ const GamesHubInner = () => {
               className={`flex flex-col items-center gap-1 px-4 py-1 rounded-2xl transition-colors ${
                 item.active ? "bg-[#cf96ff]/15" : ""
               }`}>
-              <NavIcon className={`h-5 w-5 ${item.active ? "text-[#cf96ff] drop-shadow-[0_0_8px_rgba(207,150,255,0.4)]" : "text-white/40"}`} />
-              <span className={`text-[10px] font-medium font-['Be_Vietnam_Pro'] ${item.active ? "text-[#cf96ff]" : "text-white/40"}`}>{t(item.labelKey)}</span>
+              <NavIcon className={`h-5 w-5 ${item.active ? "text-[#cf96ff] drop-shadow-[0_0_8px_rgba(207,150,255,0.4)]" : "text-white/75"}`} />
+              <span className={`text-[10px] font-medium font-['Be_Vietnam_Pro'] ${item.active ? "text-[#cf96ff]" : "text-white/75"}`}>{t(item.labelKey)}</span>
             </button>
           );
         })}

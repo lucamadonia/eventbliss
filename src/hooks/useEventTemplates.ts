@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { toast } from "sonner";
 
 export interface EventTemplate {
@@ -24,13 +24,13 @@ export function useEventTemplates() {
     if (!user) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("event_templates")
+      const { data, error } = await supabase.from("event_templates")
         .select("*")
         .eq("user_id", user.id)
         .order("times_used", { ascending: false });
 
       if (error) throw error;
-      setTemplates(data || []);
+      setTemplates((data || []) as EventTemplate[]);
     } catch (err) {
       console.error("Error fetching templates:", err);
       toast.error("Failed to load templates");
@@ -53,13 +53,13 @@ export function useEventTemplates() {
     }) => {
       if (!user) return;
       try {
-        const { error } = await (supabase.from as any)("event_templates").insert({
+        const { error } = await supabase.from("event_templates").insert({
           user_id: user.id,
           name: data.name,
           description: data.description ?? null,
           category: data.category,
           event_type: data.event_type ?? null,
-          template_data: data.template_data ?? null,
+          template_data: data.template_data as import("@/integrations/supabase/types").Json ?? null,
           times_used: 0,
         });
         if (error) throw error;
@@ -76,8 +76,8 @@ export function useEventTemplates() {
   const updateTemplate = useCallback(
     async (id: string, updates: Partial<EventTemplate>) => {
       try {
-        const { error } = await (supabase.from as any)("event_templates")
-          .update(updates)
+        const { error } = await supabase.from("event_templates")
+          .update(updates as import("@/integrations/supabase/types").TablesUpdate<"event_templates">)
           .eq("id", id);
         if (error) throw error;
         toast.success("Template updated");
@@ -93,7 +93,7 @@ export function useEventTemplates() {
   const deleteTemplate = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("event_templates")
+        const { error } = await supabase.from("event_templates")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -117,7 +117,7 @@ export function useEventTemplates() {
         }
 
         // Increment times_used
-        const { error } = await (supabase.from as any)("event_templates")
+        const { error } = await supabase.from("event_templates")
           .update({ times_used: (template.times_used || 0) + 1 })
           .eq("id", id);
         if (error) throw error;

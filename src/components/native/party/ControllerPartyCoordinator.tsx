@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useGameRoom } from '@/games/multiplayer/useGameRoom';
 import { openControllerParty, ownMember, refreshControllerParty, stopControllerParty, useControllerParty } from '@/games/party/controller-session';
 import { getActivePartySession, replaceControllerPartySession } from '@/hooks/usePartySession';

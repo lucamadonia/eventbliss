@@ -1,3 +1,5 @@
+import { type T } from "./useSetupRoster";
+export type { SetupSeat } from "./useSetupRoster";
 import { avatarOrFallback } from '@/games/multiplayer/seat-avatar';
 import { useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
@@ -7,45 +9,6 @@ import { cn } from '@/lib/utils';
 import type { useHaptics } from '@/hooks/useHaptics';
 import { useInitialRoster } from '@/games/ui/useInitialRoster';
 import { DEFAULT_PLAYER_SENTINEL, PLAYER_COLORS } from './whoami-config';
-
-type T = ReturnType<typeof useTranslation>['t'];
-export interface SetupSeat { id: string; name: string; color: string; avatar: string }
-
-/**
- * Spielerliste des Setups. Party-Besetzung uebernehmen: Dieser eigene
- * Setup-Bildschirm kannte frueher nur den Online-Raum — eine laufende Party
- * begann hier mit Platzhaltern statt mit ihren echten Gaesten.
- */
-export function useSetupRoster(onlinePlayers: { id: string; name: string; color?: string; avatar?: string }[] | undefined, t: T, min: number, max: number) {
-  const isOnline = (onlinePlayers?.length ?? 0) > 0;
-  const partyRoster = useInitialRoster({ onlinePlayers, min: 2 });
-  const [players, setPlayers] = useState<SetupSeat[]>(() => {
-    if (isOnline && onlinePlayers) return onlinePlayers.map((p, i) => ({ id: p.id, name: p.name, color: p.color ?? PLAYER_COLORS[i % PLAYER_COLORS.length], avatar: avatarOrFallback(p.avatar, i) }));
-    if (partyRoster) return partyRoster.map((p, i) => ({ id: p.id, name: p.name, color: p.color ?? PLAYER_COLORS[i % PLAYER_COLORS.length], avatar: avatarOrFallback(p.avatar, i) }));
-    // Interner Platzhalter 'Du'; PlayerSetup zeigt dafuer die uebersetzte Beschriftung.
-    return [
-      { id: 'p-1', name: DEFAULT_PLAYER_SENTINEL, color: PLAYER_COLORS[0], avatar: avatarOrFallback(null, 0) },
-      { id: 'p-2', name: t('games.whoami.setup.playerN', { n: 2 }), color: PLAYER_COLORS[1], avatar: avatarOrFallback(null, 1) },
-    ];
-  });
-  const seat = (idx: number, name?: string): SetupSeat => ({
-    id: `p-${Date.now()}-${idx}`, name: name ?? t('games.whoami.setup.playerN', { n: idx + 1 }),
-    color: PLAYER_COLORS[idx % PLAYER_COLORS.length], avatar: avatarOrFallback(null, idx),
-  });
-  return {
-    isOnline, players,
-    add: () => { if (!isOnline && players.length < max) setPlayers(prev => [...prev, seat(prev.length)]); },
-    remove: (id: string) => { if (!isOnline) setPlayers(prev => prev.length > min ? prev.filter(p => p.id !== id) : prev); },
-    rename: (id: string, name: string) => { if (!isOnline) setPlayers(prev => prev.map(p => p.id === id ? { ...p, name } : p)); },
-    /** Liste durch importierte Namen ERSETZEN; bis `min` mit erzeugten Namen auffuellen. */
-    importNames: (names: string[]) => setPlayers(() => {
-      const imported: SetupSeat[] = [];
-      for (const n of names) { if (imported.length >= max) break; imported.push(seat(imported.length, n)); }
-      while (imported.length < min) imported.push(seat(imported.length));
-      return imported;
-    }),
-  };
-}
 
 const CATEGORIES: Array<{ id: string; icon: ReactNode; tone: 'primary' | 'secondary' | 'tertiary' }> = [
   { id: 'prominente', icon: <Star className="w-6 h-6" />, tone: 'primary' },
@@ -76,7 +39,7 @@ export function WhoAmISetup({ strip, canStart, contentError, haptics, t, onStart
       </div>
       <main className="pt-10 pb-40 px-6 max-w-2xl mx-auto">
         <div className="relative mb-10">
-          <p className="text-[#ff6b98] font-bold tracking-[0.25em] text-[11px] uppercase mb-2">{t('games.whoami.setup.heading')}</p>
+          <p className="text-[#ffadca] font-bold tracking-[0.25em] text-[11px] uppercase mb-2">{t('games.whoami.setup.heading')}</p>
           <h2 className="text-4xl font-extrabold tracking-tight leading-tight drop-shadow-[0_0_8px_rgba(150,160,165,0.35)]">{t('games.whoami.setup.title')}</h2>
           <p className="text-[#a8abb3] text-sm mt-2 max-w-md">{t('games.whoami.setup.subtitle')}</p>
         </div>
@@ -103,7 +66,7 @@ export function WhoAmISetup({ strip, canStart, contentError, haptics, t, onStart
                   <div className="relative z-10">
                     <div className={cn('w-11 h-11 rounded-full flex items-center justify-center mb-3', active ? tone.iconBg : 'bg-[#20262f]', active ? tone.iconFg : tone.text)}>{cat.icon}</div>
                     <h4 className={cn('text-base font-extrabold mb-1', active ? tone.text : 'text-white group-hover:' + tone.text)}>{t(`games.whoami.setup.cat.${cat.id}.label`)}</h4>
-                    <p className="text-xs text-[#a8abb3] leading-relaxed">{t(`games.whoami.setup.cat.${cat.id}.desc`)}</p>
+                    <p className="text-xs text-slate-200 leading-relaxed">{t(`games.whoami.setup.cat.${cat.id}.desc`)}</p>
                     {active && <div className={cn('mt-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest', tone.text)}><Check className="w-3 h-3" /> {t('games.whoami.setup.selected')}</div>}
                   </div>
                 </button>
@@ -114,7 +77,7 @@ export function WhoAmISetup({ strip, canStart, contentError, haptics, t, onStart
       </main>
       <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] inset-x-0 px-6 flex justify-center z-40 pointer-events-none">
         <motion.button type="button" onClick={start} disabled={!canStart} whileTap={canStart ? { scale: 0.97 } : {}}
-          className={cn('w-full max-w-md h-16 rounded-full font-black tracking-tight text-base flex items-center justify-center gap-3 pointer-events-auto transition-all', canStart ? 'text-[#0a0e14] shadow-[0_20px_40px_rgba(150,160,165,0.35)]' : 'bg-[#20262f] text-[#44484f] cursor-not-allowed')}
+          className={cn('w-full max-w-md h-16 rounded-full font-black tracking-tight text-base flex items-center justify-center gap-3 pointer-events-auto transition-all', canStart ? 'text-[#0a0e14] shadow-[0_20px_40px_rgba(150,160,165,0.35)]' : 'bg-[#20262f] text-slate-300 cursor-not-allowed')}
           style={canStart ? { background: 'linear-gradient(90deg, #ef987e, #d779ff)' } : {}}>
           {canStart ? <>{t('games.whoami.setup.startGame')}<Play className="w-5 h-5" /></> : contentError ? t('games.whoami.setup.noContent') : t('games.whoami.setup.minPlayers')}
         </motion.button>

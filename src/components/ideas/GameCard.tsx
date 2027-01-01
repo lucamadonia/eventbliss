@@ -142,7 +142,9 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
 
                 {/* Favorite Button */}
                 <motion.button
-                  className="absolute top-3 right-3 z-20 p-2 rounded-full bg-card/50 backdrop-blur-sm border border-border/50"
+                  aria-label={`${t("gamesLibrary.favoriteToggle")} · ${t(game.nameKey)}`}
+                  aria-pressed={isFavorite}
+                  className="absolute top-2 end-2 z-20 p-3 rounded-full bg-card backdrop-blur-sm border border-border/50"
                   whileTap={{ scale: 0.8 }}
                   onClick={handleFavorite}
                 >
@@ -150,8 +152,8 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
                     className={cn(
                       "w-5 h-5 transition-all duration-300",
                       isFavorite 
-                        ? "fill-red-500 text-red-500 scale-110" 
-                        : "text-muted-foreground hover:text-red-400"
+                        ? "fill-destructive text-destructive scale-110"
+                        : "text-muted-foreground hover:text-destructive"
                     )}
                   />
                 </motion.button>
@@ -184,9 +186,9 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
                       <span className="text-muted-foreground">{t('gamesLibrary.difficulty.label')}</span>
                       <span className={cn(
                         "font-medium",
-                        game.difficulty === "easy" && "text-green-500",
-                        game.difficulty === "medium" && "text-amber-500",
-                        game.difficulty === "hard" && "text-red-500"
+                        game.difficulty === "easy" && "text-success",
+                        game.difficulty === "medium" && "text-warning",
+                        game.difficulty === "hard" && "text-destructive"
                       )}>
                         {t(`gamesLibrary.difficulty.${game.difficulty}`)}
                       </span>
@@ -215,19 +217,19 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
                   {/* Tags */}
                   <div className="flex flex-wrap gap-1.5 justify-center">
                     {game.isKidsFriendly && (
-                      <Badge className="bg-green-500/20 text-green-500 border-green-500/30 text-xs">
+                      <Badge className="bg-card text-success border-green-500/30 text-xs">
                         <Baby className="w-3 h-3 mr-1" />
                         {t('gamesLibrary.filters.kidsFriendly')}
                       </Badge>
                     )}
                     {game.isAlcoholRelated && (
-                      <Badge className="bg-purple-500/20 text-purple-500 border-purple-500/30 text-xs">
+                      <Badge className="bg-card text-primary border-purple-500/30 text-xs">
                         <Wine className="w-3 h-3 mr-1" />
                         {t('gamesLibrary.filters.drinking')}
                       </Badge>
                     )}
                     {game.isClassic && (
-                      <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 text-xs">
+                      <Badge className="bg-card text-warning border-amber-500/30 text-xs">
                         <Sparkles className="w-3 h-3 mr-1" />
                         {t('gamesLibrary.filters.classic')}
                       </Badge>

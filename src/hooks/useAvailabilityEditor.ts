@@ -53,7 +53,7 @@ export function useAvailabilitySlots(serviceId: string | undefined) {
     queryKey: ["availability-slots", serviceId],
     enabled: !!serviceId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_availability")
+      const { data, error } = await supabase.from("marketplace_availability")
         .select("*")
         .eq("service_id", serviceId)
         .order("day_of_week")
@@ -69,7 +69,7 @@ export function useAddSlot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: AddSlotInput) => {
-      const { data, error } = await (supabase.from as any)("marketplace_availability")
+      const { data, error } = await supabase.from("marketplace_availability")
         .insert({
           service_id: input.service_id,
           day_of_week: input.day_of_week,
@@ -98,7 +98,7 @@ export function useUpdateSlot() {
   return useMutation({
     mutationFn: async (input: UpdateSlotInput) => {
       const { id, ...fields } = input;
-      const { data, error } = await (supabase.from as any)("marketplace_availability")
+      const { data, error } = await supabase.from("marketplace_availability")
         .update(fields)
         .eq("id", id)
         .select()
@@ -120,7 +120,7 @@ export function useRemoveSlot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, serviceId }: { id: string; serviceId: string }) => {
-      const { error } = await (supabase.from as any)("marketplace_availability")
+      const { error } = await supabase.from("marketplace_availability")
         .delete()
         .eq("id", id);
 
@@ -143,7 +143,7 @@ export function useBlockedDates(serviceId: string | undefined) {
     queryKey: ["blocked-dates", serviceId],
     enabled: !!serviceId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_blocked_dates")
+      const { data, error } = await supabase.from("marketplace_blocked_dates")
         .select("*")
         .eq("service_id", serviceId)
         .order("blocked_date");
@@ -158,7 +158,7 @@ export function useBlockDate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: BlockDateInput) => {
-      const { data, error } = await (supabase.from as any)("marketplace_blocked_dates")
+      const { data, error } = await supabase.from("marketplace_blocked_dates")
         .insert({
           service_id: input.service_id,
           blocked_date: input.blocked_date,
@@ -183,7 +183,7 @@ export function useUnblockDate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, serviceId }: { id: string; serviceId: string }) => {
-      const { error } = await (supabase.from as any)("marketplace_blocked_dates")
+      const { error } = await supabase.from("marketplace_blocked_dates")
         .delete()
         .eq("id", id);
 

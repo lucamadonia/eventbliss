@@ -19,14 +19,13 @@ import {
   ChevronRight,
   Sparkles,
   Check,
-  Moon,
-  Sun,
-  Flower2,
   ShieldCheck,
   Receipt,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { DesignPicker } from "@/components/DesignPicker";
+import { currentDesign } from "@/lib/app-designs";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useDrinkingMode } from "@/hooks/useDrinkingMode";
@@ -43,18 +42,6 @@ interface Item {
   onClick?: () => void;
   destructive?: boolean;
 }
-
-// Static theme definitions — labels are resolved via t() at render time.
-const THEMES = [
-  { id: "dark", labelKey: "native.profile.themeDark", icon: Moon },
-  { id: "light", labelKey: "native.profile.themeLight", icon: Sun },
-  { id: "rose", labelKey: "native.profile.themeRose", icon: Flower2 },
-  { id: "midnight", labelKey: "evening.midnight", icon: Moon },
-  { id: "champagne", labelKey: "evening.champagne", icon: Flower2 },
-  { id: "sunset", labelKey: "evening.sunset", icon: Sun },
-  { id: "electric", labelKey: "evening.electric", icon: Moon },
-  { id: "minimal", labelKey: "evening.minimal", icon: Sun },
-] as const;
 
 // Language picker — inline expand (memoized; JSX output identical)
 const LanguagePickerPanel = memo(function LanguagePickerPanel({
@@ -80,7 +67,7 @@ const LanguagePickerPanel = memo(function LanguagePickerPanel({
               key={lang.code}
               onClick={() => onSelect(lang.code)}
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm transition-colors",
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-start text-sm",
                 active ? "bg-primary/15 text-primary font-semibold" : "text-foreground hover:bg-muted"
               )}
             >
@@ -95,53 +82,12 @@ const LanguagePickerPanel = memo(function LanguagePickerPanel({
   );
 });
 
-// Theme picker — inline expand (memoized; JSX output identical)
-const ThemePickerPanel = memo(function ThemePickerPanel({
-  activeTheme,
-  onSelect,
-}: {
-  activeTheme: string | undefined;
-  onSelect: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <motion.div
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: "auto", opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: 0.25 }}
-      className="mx-5 mt-3 overflow-hidden rounded-2xl bg-card border border-border"
-    >
-      <div className="p-2">
-        {THEMES.map((th) => {
-          const active = activeTheme === th.id;
-          const ThemeIcon = th.icon;
-          return (
-            <button
-              key={th.id}
-              onClick={() => onSelect(th.id)}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm transition-colors",
-                active ? "bg-primary/15 text-primary font-semibold" : "text-foreground hover:bg-muted"
-              )}
-            >
-              <ThemeIcon className="w-4 h-4" />
-              <span className="flex-1">{t(th.labelKey)}</span>
-              {active && <Check className="w-4 h-4 text-primary" />}
-            </button>
-          );
-        })}
-      </div>
-    </motion.div>
-  );
-});
-
 export default function ProfileScreen() {
   const navigate = useNavigate();
   const haptics = useHaptics();
   const { user, isPremium } = useAuthContext();
   const { t, i18n } = useTranslation();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const { isAdmin } = useAdmin();
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
@@ -224,14 +170,6 @@ export default function ProfileScreen() {
     setShowLangPicker(false);
   }, [haptics, i18n]);
 
-  const handleSelectTheme = useCallback((id: string) => {
-    haptics.select();
-    setTheme(id);
-    setShowThemePicker(false);
-  }, [haptics, setTheme]);
-
-  const activeThemeDef = THEMES.find((th) => th.id === theme);
-
   const items: Item[] = [
     // Admin — only visible for admin users
     ...(isAdmin ? [{
@@ -256,8 +194,8 @@ export default function ProfileScreen() {
     {
       icon: Palette,
       label: t('native.profile.appearance'),
-      sublabel: (activeThemeDef && t(activeThemeDef.labelKey)) || t('native.profile.themeDark'),
-      onClick: () => { haptics.light(); setShowThemePicker((v) => !v); setShowLangPicker(false); },
+      sublabel: t(currentDesign(theme).label),
+      onClick: () => { haptics.light(); setShowThemePicker(true); setShowLangPicker(false); },
     },
     // Party-Modus (18+) — only visible after Easter Egg discovery
     ...(drinkingMode.isActivated ? [
@@ -291,12 +229,12 @@ export default function ProfileScreen() {
       >
         <div className="flex items-center gap-4">
           <div className="relative">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 flex items-center justify-center text-2xl font-display font-bold text-white shadow-[0_0_30px_rgba(139,92,246,0.5)]">
+            <div className="w-20 h-20 rounded-full gradient-primary flex items-center justify-center text-2xl font-display font-bold text-primary-foreground">
               {initials}
             </div>
             {isPremium && (
               <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center border-2 border-background shadow-lg">
-                <Crown className="w-4 h-4 text-white" />
+                <Crown className="w-4 h-4 text-amber-950" />
               </div>
             )}
           </div>
@@ -306,9 +244,9 @@ export default function ProfileScreen() {
             </h2>
             <p className="text-sm text-muted-foreground truncate">{email}</p>
             {isPremium && (
-              <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30">
-                <Crown className="w-3 h-3 text-amber-300" />
-                <span className="text-[10px] font-semibold text-amber-300 uppercase tracking-wide">
+              <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30">
+                <Crown className="w-3 h-3 text-warning" />
+                <span className="text-[10px] font-semibold text-warning uppercase tracking-wide">
                   Premium
                 </span>
               </span>
@@ -320,7 +258,7 @@ export default function ProfileScreen() {
       {/* Premium upsell */}
       {!isPremium && (
         <motion.button
-          className="mx-5 mb-5 relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 text-left"
+          className="mx-5 mb-5 relative overflow-hidden rounded-3xl p-5 gradient-primary text-primary-foreground text-left"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...spring.soft, delay: 0.1 }}
@@ -334,24 +272,24 @@ export default function ProfileScreen() {
             className="absolute inset-0 opacity-30"
             style={{
               background:
-                "linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.5) 50%, transparent 70%)",
+                "linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.08) 50%, transparent 70%)",
             }}
             animate={{ x: ["-100%", "200%"] }}
             transition={{ duration: 3, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
           />
           <div className="relative flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-              <Sparkles className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-2xl bg-primary-foreground/10 flex items-center justify-center">
+              <Sparkles className="w-7 h-7" />
             </div>
             <div className="flex-1">
-              <p className="text-xs uppercase tracking-wider text-white/90 font-semibold">
+              <p className="text-xs uppercase tracking-wider font-semibold">
                 {t('native.profile.unlockPremium')}
               </p>
-              <p className="text-lg font-display font-bold text-white mt-0.5">
+              <p className="text-lg font-display font-bold mt-0.5">
                 {t('native.profile.unlockPremiumSub')}
               </p>
             </div>
-            <ChevronRight className="w-5 h-5 text-white" />
+            <ChevronRight className="w-5 h-5" />
           </div>
         </motion.button>
       )}
@@ -373,20 +311,20 @@ export default function ProfileScreen() {
                 onClick={item.onClick}
                 whileTap={{ scale: 0.98, backgroundColor: "rgba(255,255,255,0.05)" }}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-4 text-left transition-colors",
-                  item.destructive ? "text-red-400" : "text-foreground"
+                  "w-full flex items-center gap-3 px-4 py-4 text-start",
+                  item.destructive ? "text-destructive" : "text-foreground"
                 )}
               >
                 <div
                   className={cn(
                     "w-9 h-9 rounded-xl flex items-center justify-center",
-                    item.destructive ? "bg-red-500/15" : "bg-foreground/5"
+                    item.destructive ? "bg-destructive/10" : "bg-foreground/5"
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-4 h-4",
-                      item.destructive ? "text-red-400" : "text-foreground/80"
+                      item.destructive ? "text-destructive" : "text-foreground/80"
                     )}
                   />
                 </div>
@@ -394,7 +332,7 @@ export default function ProfileScreen() {
                 {item.sublabel && (
                   <span className="text-xs text-muted-foreground mr-1">{item.sublabel}</span>
                 )}
-                <ChevronRight className="w-4 h-4 text-muted-foreground/50" />
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </motion.button>
             );
           })}
@@ -407,12 +345,7 @@ export default function ProfileScreen() {
           )}
         </AnimatePresence>
 
-        {/* Theme picker — inline expand */}
-        <AnimatePresence>
-          {showThemePicker && (
-            <ThemePickerPanel activeTheme={theme} onSelect={handleSelectTheme} />
-          )}
-        </AnimatePresence>
+        <DesignPicker open={showThemePicker} onOpenChange={setShowThemePicker} />
 
         <p
           className="text-center text-xs text-muted-foreground mt-6 mb-4 select-none cursor-default"
@@ -420,7 +353,7 @@ export default function ProfileScreen() {
         >
           {t('native.profile.version', { version: appVersion })}
           {drinkingMode.isDrinkingMode && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-400/30">
+            <span className="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-warning/10 text-warning border border-warning/30">
               18+
             </span>
           )}
@@ -462,9 +395,9 @@ export default function ProfileScreen() {
               >
                 <div className={cn(
                   "w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors",
-                  ageChecked ? "bg-primary border-primary" : "border-muted-foreground/40"
+                  ageChecked ? "bg-primary border-primary" : "border-input"
                 )}>
-                  {ageChecked && <Check className="w-4 h-4 text-white" />}
+                  {ageChecked && <Check className="w-4 h-4 text-primary-foreground" />}
                 </div>
                 <span className="text-sm text-foreground leading-snug">
                   {t('native.profile.partyModeCheckbox')}
@@ -486,15 +419,15 @@ export default function ProfileScreen() {
                   className={cn(
                     "flex-1 h-12 rounded-2xl font-semibold text-sm transition-all",
                     ageChecked
-                      ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-[0_4px_20px_-4px_rgba(245,158,11,0.5)]"
-                      : "bg-foreground/10 text-muted-foreground/40 cursor-not-allowed"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground cursor-not-allowed"
                   )}
                 >
                   {t('native.profile.partyModeActivate')}
                 </motion.button>
               </div>
 
-              <p className="text-[10px] text-muted-foreground/50 text-center mt-4">
+              <p className="text-[10px] text-muted-foreground text-center mt-4">
                 {t('native.profile.partyModeDisclaimer')}
               </p>
             </motion.div>
@@ -628,7 +561,7 @@ export default function ProfileScreen() {
               </motion.p>
 
               <motion.p
-                className="text-sm text-amber-300/50 mt-3 font-medium"
+                className="text-sm text-amber-100 mt-3 font-medium"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1 }}
@@ -675,7 +608,7 @@ export default function ProfileScreen() {
             {["PROST! 🍻", "CHEERS! 🥂", "PARTY! 🎉", "SKOL! 🍺"].map((text, i) => (
               <motion.div
                 key={`badge-${i}`}
-                className="absolute px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/90 to-orange-500/90 text-white text-xs font-bold shadow-lg backdrop-blur"
+                className="absolute px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/90 to-orange-500/90 text-amber-950 text-xs font-bold shadow-lg backdrop-blur"
                 style={{ filter: "drop-shadow(0 0 10px rgba(245,158,11,0.5))" }}
                 initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
                 animate={{

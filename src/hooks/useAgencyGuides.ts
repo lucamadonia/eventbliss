@@ -52,7 +52,7 @@ export function useAgencyGuides(agencyId: string | undefined) {
     queryKey: ["agency-guides", agencyId],
     enabled: !!agencyId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_guides")
+      const { data, error } = await supabase.from("agency_guides")
         .select("*")
         .eq("agency_id", agencyId)
         .order("name");
@@ -67,7 +67,7 @@ export function useGuideQualifications(guideId: string | undefined) {
     queryKey: ["guide-qualifications", guideId],
     enabled: !!guideId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("service_guide_qualifications")
+      const { data, error } = await supabase.from("service_guide_qualifications")
         .select("*")
         .eq("guide_id", guideId);
       if (error) throw error;
@@ -81,11 +81,11 @@ export function useBookingGuides(bookingId: string | undefined) {
     queryKey: ["booking-guides", bookingId],
     enabled: !!bookingId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("booking_guide_assignments")
+      const { data, error } = await supabase.from("booking_guide_assignments")
         .select("*, agency_guides(name, color)")
         .eq("booking_id", bookingId);
       if (error) throw error;
-      return (data || []).map((a: any): BookingGuideAssignment => ({
+      return (data || []).map((a): BookingGuideAssignment => ({
         ...a,
         guide_name: a.agency_guides?.name,
         guide_color: a.agency_guides?.color,
@@ -111,7 +111,7 @@ export function useCreateGuide() {
       color?: string;
       notes?: string;
     }) => {
-      const { data, error } = await (supabase.from as any)("agency_guides")
+      const { data, error } = await supabase.from("agency_guides")
         .insert(guide)
         .select()
         .single();
@@ -133,7 +133,7 @@ export function useUpdateGuide() {
       id,
       ...updates
     }: Partial<AgencyGuide> & { id: string }) => {
-      const { data, error } = await (supabase.from as any)("agency_guides")
+      const { data, error } = await supabase.from("agency_guides")
         .update(updates)
         .eq("id", id)
         .select()
@@ -153,7 +153,7 @@ export function useDeleteGuide() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, agencyId }: { id: string; agencyId: string }) => {
-      const { error } = await (supabase.from as any)("agency_guides")
+      const { error } = await supabase.from("agency_guides")
         .delete()
         .eq("id", id);
       if (error) throw error;
@@ -176,7 +176,7 @@ export function useAssignGuide() {
       role?: string;
       notes?: string;
     }) => {
-      const { data, error } = await (supabase.from as any)("booking_guide_assignments")
+      const { data, error } = await supabase.from("booking_guide_assignments")
         .insert(assignment)
         .select()
         .single();
@@ -195,7 +195,7 @@ export function useUnassignGuide() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, bookingId }: { id: string; bookingId: string }) => {
-      const { error } = await (supabase.from as any)("booking_guide_assignments")
+      const { error } = await supabase.from("booking_guide_assignments")
         .delete()
         .eq("id", id);
       if (error) throw error;
