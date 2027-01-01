@@ -8711,6 +8711,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Mehr laden",
+      "discovery": {
+        "volume": "Lautstärke",
+        "mute": "Stummschalten",
+        "saved": "Merkliste",
+        "emptySaved": "Zum Merken auf das Herz tippen. Deine Auswahl bleibt auf diesem Gerät.",
+        "remove": "Von der Merkliste entfernen",
+        "next": "Andere Idee",
+        "pick": "Unser Tipp",
+        "evening": "Den ganzen Abend",
+        "partyTime": "Während der Feier",
+        "ceremony": "Während der Zeremonie",
+        "saveError": "Die Merkliste konnte nicht gespeichert werden."
+      },
       "playableTitle": "Direkt spielbar",
       "playableSubtitle": "Sofort loslegen — in der App integriert",
       "playableAll": "Alle",

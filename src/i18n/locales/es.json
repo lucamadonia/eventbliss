@@ -8735,6 +8735,19 @@
         "wellness": "Bienestar"
       },
       "loadMore": "Cargar más",
+      "discovery": {
+        "volume": "Volumen",
+        "mute": "Silenciar",
+        "saved": "Favoritos",
+        "emptySaved": "Toca un corazón para guardar ideas en este dispositivo.",
+        "remove": "Quitar de favoritos",
+        "next": "Otra idea",
+        "pick": "Nuestra selección",
+        "evening": "Toda la noche",
+        "partyTime": "Durante la fiesta",
+        "ceremony": "Durante la ceremonia",
+        "saveError": "No se han podido guardar tus favoritos."
+      },
       "playableTitle": "Juega al instante",
       "playableSubtitle": "Empieza ya — integrado en la app",
       "playableAll": "Todos",

@@ -8785,6 +8785,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Daha fazla",
+      "discovery": {
+        "volume": "Ses düzeyi",
+        "mute": "Sesi kapat",
+        "saved": "Favoriler",
+        "emptySaved": "Fikirleri bu cihazda saklamak için kalbe dokun.",
+        "remove": "Favorilerden çıkar",
+        "next": "Başka bir fikir",
+        "pick": "Önerimiz",
+        "evening": "Tüm akşam",
+        "partyTime": "Parti sırasında",
+        "ceremony": "Tören sırasında",
+        "saveError": "Favoriler kaydedilemedi."
+      },
       "playableTitle": "Hemen oyna",
       "playableSubtitle": "Hemen başla — uygulamaya entegre",
       "playableAll": "Tümü",

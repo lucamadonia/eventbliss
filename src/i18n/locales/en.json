@@ -8711,6 +8711,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Load more",
+      "discovery": {
+        "volume": "Volume",
+        "mute": "Mute",
+        "saved": "Saved",
+        "emptySaved": "Tap a heart to save ideas on this device.",
+        "remove": "Remove from saved ideas",
+        "next": "Another idea",
+        "pick": "Our pick",
+        "evening": "All evening",
+        "partyTime": "During the party",
+        "ceremony": "During the ceremony",
+        "saveError": "Could not save your selection."
+      },
       "playableTitle": "Play instantly",
       "playableSubtitle": "Jump right in — built into the app",
       "playableAll": "All",

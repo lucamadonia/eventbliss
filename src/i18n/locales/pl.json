@@ -8809,6 +8809,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Wczytaj więcej",
+      "discovery": {
+        "volume": "Głośność",
+        "mute": "Wycisz",
+        "saved": "Ulubione",
+        "emptySaved": "Dotknij serca, aby zapisać pomysły na tym urządzeniu.",
+        "remove": "Usuń z ulubionych",
+        "next": "Inny pomysł",
+        "pick": "Polecamy",
+        "evening": "Cały wieczór",
+        "partyTime": "Podczas imprezy",
+        "ceremony": "Podczas ceremonii",
+        "saveError": "Nie udało się zapisać ulubionych."
+      },
       "playableTitle": "Zagraj od razu",
       "playableSubtitle": "Zacznij teraz — wbudowane w aplikację",
       "playableAll": "Wszystkie",

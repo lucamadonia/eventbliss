@@ -8785,6 +8785,19 @@
         "wellness": "Wellness"
       },
       "loadMore": "Meer laden",
+      "discovery": {
+        "volume": "Volume",
+        "mute": "Dempen",
+        "saved": "Favorieten",
+        "emptySaved": "Tik op een hartje om ideeën op dit apparaat te bewaren.",
+        "remove": "Verwijder uit favorieten",
+        "next": "Ander idee",
+        "pick": "Onze tip",
+        "evening": "De hele avond",
+        "partyTime": "Tijdens het feest",
+        "ceremony": "Tijdens de ceremonie",
+        "saveError": "Je favorieten konden niet worden opgeslagen."
+      },
       "playableTitle": "Direct speelbaar",
       "playableSubtitle": "Begin meteen — in de app geïntegreerd",
       "playableAll": "Alle",
