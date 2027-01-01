@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Auf der Startseite erscheinen deine Events jetzt als Tickets mit Bildern und gut sichtbarem Datum. Die nächsten Termine stehen vorne.\n\nÖffne ein Event über sein Ticket und wechsle über „Alle“ zur vollständigen Liste. Prüfe bitte auf dem iPhone und iPad auch lange Namen, Events ohne Termin und die Lesbarkeit in deinem Farbdesign.",
+    "en-US": "Your events now appear as tickets with photos and prominent dates on the home screen. Upcoming events appear first.\n\nOpen an event from its ticket and use the link to the full event list. On iPhone and iPad, check long titles, events without dates and readability in your preferred color theme."
+  }
+}
