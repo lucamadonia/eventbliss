@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -29,6 +30,31 @@ function render(events: MyEvent[], loading = false) {
   return renderToStaticMarkup(createElement(HomeEventTickets, { events, loading, onOpen: vi.fn() }));
 }
 
+function covers(html: string) {
+  return [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]);
+}
+
+it.each([
+  "bachelor", "bachelorette", "birthday", "trip", "wedding", "family", "corporate",
+  "anniversary", "babyshower", "graduation", "other",
+])("ships distinct illustrations for five %s tickets", event_type => {
+  const images = covers(render(Array.from({ length: 5 }, (_, i) => event(String(i), { event_type }))));
+  expect(images[0]).toBe(`/images/event-tickets/${event_type}.webp`);
+  expect(new Set(images).size).toBe(5);
+  for (const image of images) {
+    expect(existsSync(`public${image}`)).toBe(true);
+  }
+});
+
+it("reserves the trip and generic covers for their own events even after repeated parties", () => {
+  const images = covers(render([
+    event("A"), event("B"), event("C"),
+    event("D", { event_type: "trip" }), event("E", { event_type: "unknown" }),
+  ]));
+  expect(new Set(images).size).toBe(5);
+  expect(images.slice(-2)).toEqual(["/images/event-tickets/trip.webp", "/images/event-tickets/other.webp"]);
+});
+
 it("keeps loaded tickets when refreshing and distinguishes initial loading from empty", () => {
   expect(render([])).toBe("");
   expect(render([], true)).toContain('aria-busy="true"');
@@ -55,6 +81,6 @@ it("prioritizes upcoming dates once, keeps calendar days and uses different cove
   expect([...html.matchAll(/<bdi>(.*?)<\/bdi>/g)].map(match => match[1]))
     .toEqual(["Erstes", "Zweites", "Offen", "D", "E"]);
   expect(html).toContain("3. April 2099");
-  expect(new Set([...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1])).size).toBe(5);
+  expect(new Set(covers(html)).size).toBe(5);
   expect(html).toContain("native.home.allEvents");
 });

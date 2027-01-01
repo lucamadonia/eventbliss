@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Unter „Deine Events“ gibt es 15 neue Illustrationen. Prüfe bitte auf iPhone und iPad, ob du das Datum gut lesen kannst und jedes Ticket das richtige Event öffnet.\n\nÖffne im Event „Ausgaben“ und füge eine Ausgabe hinzu. Wähle eine Kategorie und ändere unter „Anteile“ die Verteilung mit den grösseren Plus- und Minustasten. Teste auch die letzte Person in der Liste bei grosser Schrift.",
+    "en-US": "Your event tickets now feature 15 new illustrations. On iPhone and iPad, check that dates are easy to read and that each ticket opens the right event.\n\nOpen Expenses in an event and add an expense. Pick a category and try the larger plus and minus buttons to adjust individual shares. Check that you can reach the last person on the list with large text enabled."
+  }
+}

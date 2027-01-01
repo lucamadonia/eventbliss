@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X, Save, Loader2, Calendar, StickyNote, Receipt as ReceiptIcon,
-  Mic, Sparkles, ArrowLeft, ArrowRight,
+  Mic, Sparkles, ArrowLeft, ArrowRight, Check,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -312,28 +312,28 @@ export function AddExpenseSheet({
         <SheetTitle className="sr-only">{t("expenses.v2.add.srTitle")}</SheetTitle>
 
         {/* Drag handle */}
-        <div className="flex items-center justify-center pt-3 pb-1">
+        <div className="flex items-center justify-center pt-[12px] pb-[4px]">
           <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
         </div>
 
         {/* Header */}
-        <div className="px-5 py-3 flex items-center justify-between border-b border-border">
+        <div className="flex items-center justify-between border-b border-border px-[16px] py-[12px] sm:px-5">
           <button
             onClick={onClose}
             className="size-[48px] shrink-0 rounded-full bg-muted hover:bg-white/[0.1] flex items-center justify-center cursor-pointer transition-colors"
             aria-label={t("expenses.v2.common.close")}
           >
-            <X className="w-4 h-4 text-muted-foreground" />
+            <X className="size-[24px] text-foreground" aria-hidden />
           </button>
-          <div className="flex-1 text-center">
-            <h2 className="text-base font-bold text-foreground">{t("expenses.v2.add.title")}</h2>
+          <div className="min-w-0 flex-1 text-center">
+            <h2 className="text-lg font-semibold text-foreground sm:text-xl">{t("expenses.v2.add.title")}</h2>
           </div>
           <span className="w-[48px] shrink-0" aria-hidden="true" />
         </div>
 
         <div className="flex gap-1.5 px-5 pt-3" aria-label={t("expenses.v2.add.stepProgress", "Schritt {{step}} von 4", { step: stepIndex + 1 })}>
           {steps.map((item, index) => (
-            <span key={item} className={cn("h-1.5 flex-1 rounded-full", index <= stepIndex ? "bg-violet-500" : "bg-muted")} />
+            <span key={item} className={cn("h-1.5 flex-1 rounded-full", index <= stepIndex ? "bg-primary" : "bg-muted")} />
           ))}
         </div>
 
@@ -392,7 +392,7 @@ export function AddExpenseSheet({
                     : t("expenses.v2.add.descriptionPlaceholder")
                 }
                 className={cn(
-                  "w-full h-12 ps-4 pe-12 rounded-2xl bg-muted border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none transition-colors",
+                  "w-full min-h-12 ps-4 pe-12 rounded-2xl bg-muted border text-foreground placeholder:text-muted-foreground text-base focus:outline-none transition-colors",
                   voice.isListening
                     ? "border-violet-400/60 bg-violet-500/10"
                     : "border-border focus:border-violet-400/40",
@@ -414,7 +414,7 @@ export function AddExpenseSheet({
                       : "bg-muted text-muted-foreground hover:bg-white/[0.12]",
                   )}
                 >
-                  <Mic className="w-4 h-4" />
+                  <Mic className="size-[24px]" aria-hidden />
                 </button>
               )}
             </div>
@@ -437,9 +437,9 @@ export function AddExpenseSheet({
                     onClick={acceptSuggestion}
                     className="mt-2 w-full min-h-12 flex-wrap rounded-2xl bg-muted border border-violet-400/30 flex items-center gap-2 px-3 text-xs text-violet-700 dark:text-violet-100 hover:border-violet-400/60 cursor-pointer transition-colors"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-300" />
+                    <Sparkles className="size-5 text-primary" aria-hidden />
                     <span className="opacity-80">{t("expenses.v2.add.suggestion")}</span>
-                    <CategoryIcon category={c} size="row" className="!w-5 !h-5" />
+                    <CategoryIcon category={c} size="picker" className="size-6" />
                     <span className="font-semibold">{categoryName(c.name)}</span>
                     <span className="ms-auto text-[10px] uppercase tracking-widest text-violet-600 dark:text-violet-300/80">
                       {t("expenses.v2.add.tapToApply")}
@@ -449,12 +449,11 @@ export function AddExpenseSheet({
               })()}
             </AnimatePresence>
 
-            {/* Category picker — always visible image-tile grid */}
-            <div className="mt-4">
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">
+            <fieldset className="mt-6 min-w-0">
+              <legend className="mb-3 text-base font-semibold text-foreground sm:text-lg">
                 {t("expenses.category")}
-              </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))] gap-2">
+              </legend>
+              <div className="flex flex-wrap gap-2 sm:gap-3">
                 {categories.map((c) => {
                   const active = categoryId === c.id;
                   return (
@@ -471,27 +470,22 @@ export function AddExpenseSheet({
                         void haptics.select();
                       }}
                       className={cn(
-                        "relative flex flex-col items-center gap-1 rounded-2xl border p-2 cursor-pointer transition-colors",
+                        "relative flex min-w-0 flex-[1_1_6.5rem] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-4 transition-colors sm:flex-[1_1_max(8rem,calc(25%_-_12px))] sm:gap-3 sm:py-6",
                         active
-                          ? "bg-primary/10 border-primary"
-                          : "bg-muted border-border hover:border-violet-400/30",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-muted text-foreground hover:border-primary",
                       )}
                     >
-                      {active && !reduced && (
-                        <motion.span
-                          layoutId="add-expense-cat-glow"
-                          className="absolute inset-0 rounded-2xl ring-2 ring-violet-400/60 -z-0"
-                        />
-                      )}
-                      <CategoryIcon category={c} size="tile" selected={active} className="w-12 h-12 relative z-10" />
-                      <span className="relative z-10 text-[10px] font-medium text-foreground/90 text-center leading-tight max-w-full break-words">
+                      {active && <Check className="absolute end-2 top-2 size-[20px] sm:size-[24px]" aria-hidden />}
+                      <CategoryIcon category={c} size="picker" className="size-[36px] sm:size-[48px]" />
+                      <span className="max-w-full text-center text-sm font-semibold leading-tight [overflow-wrap:anywhere] sm:text-base">
                         {categoryName(c.name)}
                       </span>
                     </motion.button>
                   );
                 })}
               </div>
-            </div>
+            </fieldset>
 
             </>}
 
@@ -516,7 +510,7 @@ export function AddExpenseSheet({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="px-5 pb-4 space-y-4"
+                className="px-5 pb-4 pt-4 space-y-4"
               >
                 <details className="rounded-2xl border border-border bg-muted/30 p-4">
                   <summary className="cursor-pointer text-sm font-semibold text-foreground">
@@ -583,7 +577,7 @@ export function AddExpenseSheet({
                 exit={{ opacity: 0, height: 0 }}
                 className="px-5 pb-4"
               >
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">
+                <div className="mb-3 text-base font-semibold text-foreground sm:text-lg">
                   {t("expenses.splitTitle")}
                 </div>
                 <SplitConfigurator
@@ -603,10 +597,10 @@ export function AddExpenseSheet({
 
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-2 border-t border-border bg-card px-5 py-3">
+        <div className="flex shrink-0 flex-wrap gap-2 border-t border-border bg-card px-[20px] py-[12px] [&_button_svg]:size-[20px] sm:[&_button_svg]:size-[24px]">
           {stepIndex > 0 && (
             <Button type="button" variant="outline" className="h-auto min-h-12 flex-auto whitespace-normal rounded-2xl" onClick={() => goToStep(steps[stepIndex - 1])}>
-              <ArrowLeft className="size-4 rtl:rotate-180" />
+              <ArrowLeft className="rtl:rotate-180" aria-hidden />
               {t("expenses.v2.add.back", "Zurück")}
             </Button>
           )}
@@ -618,11 +612,11 @@ export function AddExpenseSheet({
               onClick={() => goToStep(steps[stepIndex + 1])}
             >
               {t("expenses.v2.add.next", "Weiter")}
-              <ArrowRight className="size-4 rtl:rotate-180" />
+              <ArrowRight className="rtl:rotate-180" aria-hidden />
             </Button>
           ) : (
             <Button type="button" className="event-action h-auto flex-auto whitespace-normal" onClick={handleSave} disabled={!canSave || !splitValid || addExpense.isPending}>
-              {addExpense.isPending ? <Loader2 className="size-4 motion-safe:animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {addExpense.isPending ? <Loader2 className="motion-safe:animate-spin" aria-hidden /> : <Save aria-hidden />}
               {t("expenses.v2.common.save")}
             </Button>
           )}

@@ -6,32 +6,28 @@ import { eventHeroImage } from "@/lib/event-visuals";
 import { upcomingEvents } from "./smart-home";
 import "./home-event-tickets.css";
 
-const photos = new Map(Object.entries({
-  bachelor: ["jga-classic", "beach-vibes", "night-out", "vegas-neon"],
-  bachelorette: ["ladies-night", "garden-party", "night-out", "sunset-glow"],
-  birthday: ["birthday-fun", "garden-party", "night-out"],
-  trip: ["beach-vibes", "ski-snow", "tropical-paradise", "sunset-glow"],
-  wedding: ["wedding-elegant", "garden-party", "sunset-glow"],
-  family: ["garden-party", "birthday-fun", "beach-vibes"],
-  corporate: ["garden-party", "night-out"],
-  anniversary: ["sunset-glow", "wedding-elegant"],
-  babyshower: ["birthday-fun", "garden-party"],
-  graduation: ["night-out", "garden-party"],
-  other: ["garden-party", "night-out", "beach-vibes", "sunset-glow"],
+const alternatives = new Map(Object.entries({
+  bachelor: ["other", "trip", "fireworks", "garden"],
+  bachelorette: ["other", "trip", "garden", "fireworks"],
+  birthday: ["balloons", "gift", "garden", "fireworks"],
+  trip: ["garden", "fireworks", "other", "balloons"],
+  wedding: ["garden", "anniversary", "fireworks", "gift"],
+  family: ["garden", "balloons", "gift", "fireworks"],
+  corporate: ["garden", "fireworks", "other", "gift"],
+  anniversary: ["garden", "gift", "fireworks", "balloons"],
+  babyshower: ["balloons", "gift", "garden", "fireworks"],
+  graduation: ["fireworks", "other", "gift", "balloons"],
+  other: ["fireworks", "garden", "balloons", "gift"],
 }));
 
-// Repeated occasions share an image pool. Give neighbouring tickets different covers.
+// Reserve each occasion's main illustration before assigning the repeats.
 function ticketCovers(events: MyEvent[]) {
-  const used = new Set<string>();
-  return events.map(({ event_type: type }) => {
-    const hero = eventHeroImage(type);
-    const alternatives = (photos.get(type) ?? photos.get("other") ?? []).map(
-      name => `/images/form-templates/${name}.webp`,
-    );
-    const choices = hero === eventHeroImage("other") && type !== "other"
-      ? [...alternatives, hero]
-      : [hero, ...alternatives];
-    const cover = choices.find(src => !used.has(src)) ?? hero;
+  const types = events.map(({ event_type }) => alternatives.has(event_type) ? event_type : "other");
+  const used = new Set(types);
+  return types.map((type, index) => {
+    const cover = types.indexOf(type) === index
+      ? type
+      : alternatives.get(type)?.find(name => !used.has(name)) ?? type;
     used.add(cover);
     return cover;
   });
@@ -86,9 +82,13 @@ export function HomeEventTickets({ events, loading, onOpen }: Props) {
             className="home-ticket"
             onClick={() => onOpen(`/e/${event.slug}/dashboard`)}
           >
-            <span className="home-ticket-photo">
-              <img key={covers[index]} src={covers[index]} alt="" loading="lazy"
-                onError={e => { e.currentTarget.hidden = true; }} />
+            <span className="home-ticket-photo" data-cover={covers[index]}>
+              <img key={covers[index]} src={`/images/event-tickets/${covers[index]}.webp`} alt="" loading="lazy"
+                onError={({ currentTarget: image }) => {
+                  const fallback = eventHeroImage(event.event_type);
+                  if (image.getAttribute("src") === fallback) image.hidden = true;
+                  else image.src = fallback;
+                }} />
               {event.event_date && <TicketDate date={event.event_date} language={i18n.language} />}
             </span>
             <span className="home-ticket-info">
