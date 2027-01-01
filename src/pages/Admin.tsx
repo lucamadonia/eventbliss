@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useAdmin } from "@/hooks/useAdmin";
 import { ArrowLeft, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -1,3 +1,4 @@
+import { isKnownIngredient } from "./brew-player-column-utils";
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Glass } from '@/games/brew/Glass';
@@ -21,16 +22,6 @@ export interface BrewPlayerState {
   have: number;
   done: boolean;
   brewBonus: number;
-}
-
-export function toStringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-}
-
-/** Typ-Wache: nur Kennungen, die `INGREDIENTS` wirklich kennt, duerfen weiter —
- * sonst wirft ein Zugriff auf `undefined` und reisst die ganze Ansicht mit. */
-export function isKnownIngredient(id: string): id is IngredientId {
-  return Object.prototype.hasOwnProperty.call(INGREDIENTS, id);
 }
 
 /**

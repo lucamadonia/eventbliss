@@ -33,6 +33,7 @@ interface Participant {
 }
 
 interface RecurringPanelProps {
+  canAdd: boolean;
   eventId: string;
   participants: Participant[];
   currency?: string;
@@ -55,13 +56,14 @@ const FREQ_EMOJI: Record<RecurringFrequency, string> = {
  * next_run_date via a (future) scheduled edge function.
  */
 export function RecurringPanel({
+  canAdd,
   eventId,
   participants,
   currency = "EUR",
   defaultPayerId,
 }: RecurringPanelProps) {
   const { t } = useTranslation();
-  const { data: templates = [], isLoading } = useRecurringTemplates(eventId);
+  const { data: templates = [], isLoading, isError, refetch } = useRecurringTemplates(eventId);
   const toggle = useToggleRecurringTemplate(eventId);
   const haptics = useHaptics();
   const [createOpen, setCreateOpen] = useState(false);
@@ -72,29 +74,27 @@ export function RecurringPanel({
   return (
     <div className="space-y-5">
       {/* Header + create button */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-violet-600 dark:text-violet-300" />
             {t("expenses.v2.recurring.title")}
           </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {t("expenses.v2.recurring.subtitle")}
-          </p>
         </div>
-        <Button
-          size="sm"
+        {canAdd && <Button
+          variant="outline"
           onClick={async () => {
             await haptics.medium();
             setCreateOpen(true);
           }}
-          className="bg-gradient-to-r from-violet-500 to-cyan-500 hover:from-violet-400 hover:to-cyan-400 text-white"
+          className="min-h-12 rounded-2xl"
         >
           <Plus className="w-3.5 h-3.5 mr-1" />
           {t("expenses.v2.recurring.new")}
-        </Button>
+        </Button>}
       </div>
 
+      {isError && <p role="alert">{t("expenses.loadError")} <button type="button" className="event-filter" onClick={() => void refetch()}>{t("common.retry")}</button></p>}
       {isLoading ? (
         <div className="space-y-2">
           {[0, 1].map((i) => (
@@ -105,7 +105,7 @@ export function RecurringPanel({
           ))}
         </div>
       ) : templates.length === 0 ? (
-        <EmptyRecurring onAdd={() => setCreateOpen(true)} />
+        !isError && <p className="event-card p-4 text-sm">{t("expenses.v2.recurring.emptyTitle")}</p>
       ) : (
         <>
           {active.length > 0 && (
@@ -116,6 +116,7 @@ export function RecurringPanel({
               <div className="space-y-2">
                 {active.map((t) => (
                   <TemplateCard
+                    canAdd={canAdd}
                     key={t.id}
                     template={t}
                     currency={currency}
@@ -136,6 +137,7 @@ export function RecurringPanel({
               <div className="space-y-2">
                 {paused.map((t) => (
                   <TemplateCard
+                    canAdd={canAdd}
                     key={t.id}
                     template={t}
                     currency={currency}
@@ -152,14 +154,14 @@ export function RecurringPanel({
         </>
       )}
 
-      <CreateRecurringSheet
+      {canAdd && <CreateRecurringSheet
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         eventId={eventId}
         participants={participants}
         currency={currency}
         defaultPayerId={defaultPayerId}
-      />
+      />}
     </div>
   );
 }
@@ -167,11 +169,13 @@ export function RecurringPanel({
 // -----------------------------------------------------------------------------
 
 function TemplateCard({
+  canAdd,
   template: t,
   currency,
   paused,
   onToggle,
 }: {
+  canAdd: boolean;
   template: ReturnType<typeof useRecurringTemplates>["data"] extends Array<infer T>
     ? T
     : never;
@@ -184,14 +188,14 @@ function TemplateCard({
   const freqKey: RecurringFrequency = FREQ_ORDER.includes(t.frequency) ? t.frequency : "monthly";
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       className={cn(
-        "rounded-2xl border p-4 flex items-center gap-3",
+        "event-card flex flex-wrap items-center gap-2 p-4",
         paused
-          ? "bg-muted border-border opacity-60"
-          : "bg-gradient-to-br from-violet-500/[0.06] via-card to-card border-violet-500/20",
+          ? "bg-muted border-border"
+          : "bg-card border-border",
       )}
     >
       <div
@@ -202,12 +206,11 @@ function TemplateCard({
             : "bg-muted border-border",
         )}
       >
-        {t.emoji ?? "🔁"}
+        {t.emoji ?? <CalendarClock aria-hidden className="size-5" />}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-semibold text-foreground truncate">{t.title}</div>
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
-          <span>{FREQ_EMOJI[freqKey]}</span>
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <div className="text-sm font-semibold text-foreground">{t.title}</div>
+        <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground mt-1">
           <span>{translate(`expenses.v2.recurring.freq.${freqKey}`)}</span>
           <span className="text-muted-foreground/60">·</span>
           <span className="text-muted-foreground">
@@ -219,11 +222,11 @@ function TemplateCard({
         <div className="text-sm font-bold tabular-nums text-foreground">
           {fmt.money(t.amount, t.currency ?? currency)}
         </div>
-        <button
+        {canAdd && <button
           type="button"
           onClick={onToggle}
           className={cn(
-            "w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer transition-colors",
+            "size-12 rounded-full flex items-center justify-center border cursor-pointer transition-colors",
             paused
               ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25"
               : "bg-muted border-border text-muted-foreground hover:bg-white/[0.1]",
@@ -235,7 +238,7 @@ function TemplateCard({
           }
         >
           {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-        </button>
+        </button>}
       </div>
     </motion.div>
   );
@@ -243,35 +246,6 @@ function TemplateCard({
 
 // -----------------------------------------------------------------------------
 
-function EmptyRecurring({ onAdd }: { onAdd: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-8 text-center rounded-3xl bg-gradient-to-br from-violet-500/[0.05] via-card to-cyan-500/[0.04] border border-violet-500/15"
-    >
-      <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center mb-3 shadow-lg shadow-violet-500/30">
-        <CalendarClock className="w-7 h-7 text-white" />
-      </div>
-      <h3 className="text-base font-bold text-foreground mb-1">
-        {t("expenses.v2.recurring.emptyTitle")}
-      </h3>
-      <p className="text-xs text-muted-foreground mb-4 max-w-xs mx-auto leading-relaxed">
-        {t("expenses.v2.recurring.emptyText")}
-      </p>
-      <Button
-        onClick={onAdd}
-        className="bg-gradient-to-r from-violet-500 to-cyan-500 hover:from-violet-400 hover:to-cyan-400 text-white"
-      >
-        <Plus className="w-4 h-4 mr-1.5" />
-        {t("expenses.v2.recurring.createFirst")}
-      </Button>
-    </motion.div>
-  );
-}
-
-// -----------------------------------------------------------------------------
 // Create sheet
 // -----------------------------------------------------------------------------
 
@@ -359,7 +333,7 @@ function CreateRecurringSheet({
             onClick={handleSave}
             disabled={!canSave || create.isPending}
             size="sm"
-            className="bg-gradient-to-r from-violet-500 to-cyan-500 hover:from-violet-400 hover:to-cyan-400 text-white disabled:opacity-40"
+            className="bg-primary text-primary-foreground disabled:opacity-40"
           >
             {create.isPending ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

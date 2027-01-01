@@ -7,7 +7,6 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Link2, StickyNote, Sparkles, Crown, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import {
@@ -144,11 +143,11 @@ export function AddPinSheet({
     <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <SheetContent
         side="bottom"
-        className="max-h-[90vh] overflow-y-auto rounded-t-3xl border-white/10 bg-[#0d0a1a]/95 backdrop-blur-2xl"
+        className="event-sheet rounded-t-3xl border-border bg-card text-card-foreground"
         style={keyboardInset ? { paddingBottom: keyboardInset + 24 } : undefined}
       >
-        <SheetHeader className="text-left">
-          <SheetTitle className="text-white">
+        <SheetHeader className="pe-12 text-start">
+          <SheetTitle className="text-foreground">
             {t("ideaBoard.addIdea", "Idee hinzufügen")}
           </SheetTitle>
           <SheetDescription>
@@ -158,15 +157,15 @@ export function AddPinSheet({
 
         {!canAddPin ? (
           /* ---- Upgrade prompt ---- */
-          <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-fuchsia-500/10 to-violet-500/15 px-5 py-8 text-center">
+          <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-border bg-muted px-5 py-8 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/20">
-              <Crown className="h-7 w-7 text-amber-300" />
+              <Crown className="h-7 w-7 text-amber-900 dark:text-amber-200" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-semibold text-foreground">
                 {t("ideaBoard.upgradeTitle", "Premium für unbegrenzte Ideen")}
               </h3>
-              <p className="mt-1 text-sm text-white/60">
+              <p className="mt-1 text-sm text-foreground/75">
                 {t(
                   "ideaBoard.upgradeBody",
                   "Kostenlos sind {{count}} Ideen möglich. Mit Premium wird dein Board grenzenlos.",
@@ -179,7 +178,7 @@ export function AddPinSheet({
                 haptics.medium();
                 onUpgrade?.();
               }}
-              className="w-full bg-gradient-to-r from-amber-500 to-fuchsia-500 text-white hover:opacity-90"
+              className="event-action h-auto w-full whitespace-normal"
             >
               <Crown className="h-4 w-4" />
               {t("ideaBoard.upgradeCta", "Premium freischalten")}
@@ -188,7 +187,7 @@ export function AddPinSheet({
         ) : (
           <div className="mt-4 flex flex-col gap-5 pb-6">
             {/* Kind tabs */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="flex flex-wrap gap-2">
               {KIND_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const active = kind === tab.key;
@@ -200,12 +199,8 @@ export function AddPinSheet({
                       haptics.select();
                       setKind(tab.key);
                     }}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-semibold transition-all",
-                      active
-                        ? "border-fuchsia-400/40 bg-gradient-to-br from-violet-600/40 to-fuchsia-500/30 text-white"
-                        : "border-white/10 bg-white/5 text-white/60 hover:bg-white/10",
-                    )}
+                    aria-pressed={active}
+                    className="event-filter flex-auto"
                   >
                     <Icon className="h-5 w-5" />
                     {tab.label}
@@ -216,17 +211,17 @@ export function AddPinSheet({
 
             {/* Category */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+              <label className="text-xs font-semibold uppercase tracking-wider text-foreground/75">
                 {t("ideaBoard.categoryLabel", "Kategorie")}
               </label>
               <Select value={category} onValueChange={(v) => setCategory(v as PinCategory)}>
-                <SelectTrigger className="border-white/10 bg-white/5 text-white">
+                <SelectTrigger aria-label={t("ideaBoard.categoryLabel")} className="event-field h-auto">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORY_LIST.map((c) => (
                     <SelectItem key={c.key} value={c.key}>
-                      <IdeaCategoryIcon category={c.key} className="mr-1.5 inline-block h-4 w-4 align-[-3px]" />
+                      <IdeaCategoryIcon category={c.key} className="me-2 inline-block h-4 w-4 align-[-3px]" />
                       {t(`ideaBoard.categories.${c.key}`, c.label)}
                     </SelectItem>
                   ))}
@@ -246,24 +241,12 @@ export function AddPinSheet({
                 />
                 <button
                   type="button"
+                  aria-label={t("ideaBoard.pickPhoto")}
                   onClick={() => fileRef.current?.click()}
-                  className="relative flex min-h-[9rem] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-white/20 bg-white/5 text-white/60 transition-colors hover:bg-white/10"
+                  className="relative flex min-h-[9rem] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted text-foreground/75 transition-colors hover:bg-muted"
                 >
                   {previewUrl ? (
-                    <>
-                      <img src={previewUrl} alt="" className="h-48 w-full object-cover" />
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          pickFile(null);
-                        }}
-                        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white"
-                      >
-                        <X className="h-4 w-4" />
-                      </span>
-                    </>
+                    <img src={previewUrl} alt="" className="h-48 w-full object-cover" />
                   ) : (
                     <span className="flex flex-col items-center gap-2 py-8">
                       <ImagePlus className="h-7 w-7" />
@@ -273,11 +256,20 @@ export function AddPinSheet({
                     </span>
                   )}
                 </button>
+                {previewUrl && (
+                  <button type="button" className="event-filter self-start" onClick={() => {
+                    pickFile(null);
+                    if (fileRef.current) fileRef.current.value = "";
+                  }}>
+                    <X className="size-4" aria-hidden />{t("common.remove")}
+                  </button>
+                )}
                 <Input
                   value={title}
+                  aria-label={t("ideaBoard.titleOptional")}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t("ideaBoard.titleOptional", "Titel (optional)")}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                  className="event-field"
                 />
               </div>
             )}
@@ -286,6 +278,7 @@ export function AddPinSheet({
               <div className="flex flex-col gap-2">
                 <Input
                   value={url}
+                  aria-label={t(kind === "embed" ? "ideaBoard.embedPlaceholder" : "ideaBoard.kind.link")}
                   onChange={(e) => setUrl(e.target.value)}
                   inputMode="url"
                   placeholder={
@@ -293,13 +286,14 @@ export function AddPinSheet({
                       ? t("ideaBoard.embedPlaceholder", "Pinterest-URL einfügen")
                       : t("ideaBoard.urlPlaceholder", "https://…")
                   }
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                  className="event-field"
                 />
                 <Input
                   value={title}
+                  aria-label={t("ideaBoard.titleOptional")}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t("ideaBoard.titleOptional", "Titel (optional)")}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                  className="event-field"
                 />
               </div>
             )}
@@ -308,16 +302,18 @@ export function AddPinSheet({
               <div className="flex flex-col gap-2">
                 <Input
                   value={title}
+                  aria-label={t("ideaBoard.titleOptional")}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t("ideaBoard.titleOptional", "Titel (optional)")}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                  className="event-field"
                 />
                 <Textarea
                   value={note}
+                  aria-label={t("ideaBoard.notePlaceholder")}
                   onChange={(e) => setNote(e.target.value)}
                   rows={4}
                   placeholder={t("ideaBoard.notePlaceholder", "Deine Idee…")}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                  className="event-field"
                 />
               </div>
             )}
@@ -325,10 +321,10 @@ export function AddPinSheet({
             <Button
               onClick={handleSubmit}
               disabled={!canSubmit || saving}
-              className="mt-1 h-12 w-full bg-gradient-to-r from-violet-600 to-fuchsia-500 text-base font-bold text-white hover:opacity-90"
+              className="event-action h-auto w-full whitespace-normal"
             >
               {saving ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <Loader2 className="h-5 w-5 motion-safe:animate-spin" />
               ) : (
                 <>
                   <IdeaCategoryIcon category={category} className="h-5 w-5" />

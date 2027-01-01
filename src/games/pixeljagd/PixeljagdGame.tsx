@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useGameTimer } from '../engine/TimerSystem';
-import { getPlayerColor } from '../ui/PlayerAvatars';
+import { getPlayerColor } from "../ui/player-colors";
 import { ResultScreen } from '../ui/ResultScreen';
 import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useBackGuard } from '@/lib/back-guard';

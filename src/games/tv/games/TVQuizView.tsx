@@ -14,7 +14,8 @@ import TVRoundHud, { TVHudChip } from './broadcast/TVRoundHud';
 import TVTimerRing from './broadcast/TVTimerRing';
 import TVFinalStandings from './broadcast/TVFinalStandings';
 import { INTERLUDE_PHASES, QZ, quizPhaseLabel, quizPlayers, quizScene, type QuizViewState } from './quiz/quiz-model';
-import { AnswerGrid, QuestionHeadline, StatementList, TRUE_FALSE_TILES } from './quiz/QuizAnswers';
+import { AnswerGrid, QuestionHeadline, StatementList } from "./quiz/QuizAnswers";
+import { TRUE_FALSE_TILES } from "./quiz/quiz-answers-utils";
 import { AvatarRow, FakeOrFactReveal, PointsFloat } from './quiz/QuizExtras';
 import { SharedQuizRoles, SplitQuizTeams } from './quiz/QuizTeams';
 

@@ -29,6 +29,11 @@ dist-ssr
 *.sw?
 
 # Capacitor
+google-services.json
+GoogleService-Info.plist
+*-firebase-adminsdk-*.json
+*.p8
+*.p12
 ios/App/Pods/
 ios/DerivedData/
 android/.gradle/

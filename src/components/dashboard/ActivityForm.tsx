@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Plus } from "lucide-react";
@@ -12,12 +13,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { GradientButton } from "@/components/ui/GradientButton";
+import { EventAction } from "./EventSurface";
+import { ScheduleIcon } from "./ScheduleIcon";
 import { Badge } from "@/components/ui/badge";
-import { CATEGORY_CONFIG, CATEGORY_KEYS, ActivityCategory } from "@/lib/category-config";
+import { CATEGORY_KEYS, ActivityCategory } from "@/lib/category-config";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 interface Participant {
   id: string;
@@ -98,7 +99,7 @@ export const ActivityForm = ({
   const [newRequirement, setNewRequirement] = useState("");
 
   // Reset form when opening or when defaults change
-  useEffect(() => {
+  const initializeForm = useEventCallback(() => {
     if (!open) return;
     
     if (activity) {
@@ -143,7 +144,8 @@ export const ActivityForm = ({
         category: "activity",
       });
     }
-  }, [formKey]);
+  });
+  useEffect(() => initializeForm(), [formKey, initializeForm]);
 
   const handleChange = (field: keyof Activity, value: unknown) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -194,7 +196,7 @@ export const ActivityForm = ({
   return (
     <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={cn(
-        "max-h-[90vh] overflow-y-auto",
+        "event-dashboard max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]",
         isMobile ? "max-w-[95vw] p-4" : "max-w-2xl"
       )}>
         <DialogHeader>
@@ -213,68 +215,19 @@ export const ActivityForm = ({
               onChange={(e) => handleChange("title", e.target.value)}
               placeholder={t('planner.form.titlePlaceholder')}
               required
-              className="h-11"
+              className="min-h-12"
             />
           </div>
 
-          {/* Category */}
-          <div>
-            <Label>{t('planner.form.category')} *</Label>
-            {isMobile ? (
-              <ScrollArea className="w-full whitespace-nowrap mt-1.5">
-                <div className="flex gap-2 pb-2">
-                  {CATEGORY_KEYS.map((key) => {
-                    const config = CATEGORY_CONFIG[key];
-                    const isSelected = formData.category === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => handleChange("category", key)}
-                        className={cn(
-                          "flex flex-col items-center justify-center p-3 rounded-lg border transition-all text-xs flex-shrink-0 min-w-[72px]",
-                          isSelected
-                            ? cn(config.bgClass, config.borderClass, config.colorClass, "border-2")
-                            : "border-border/50 hover:border-border bg-background/50"
-                        )}
-                      >
-                        <span className="text-xl">{config.emoji}</span>
-                        <span className="mt-1 text-[10px]">
-                          {t(`planner.categories.${key}`)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
-            ) : (
-              <div className="grid grid-cols-4 gap-1.5 mt-1.5">
-                {CATEGORY_KEYS.map((key) => {
-                  const config = CATEGORY_CONFIG[key];
-                  const isSelected = formData.category === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleChange("category", key)}
-                      className={cn(
-                        "flex flex-col items-center justify-center p-2 rounded-lg border transition-all text-xs",
-                        isSelected
-                          ? cn(config.bgClass, config.borderClass, config.colorClass, "border-2")
-                          : "border-border/50 hover:border-border bg-background/50"
-                      )}
-                    >
-                      <span className="text-lg">{config.emoji}</span>
-                      <span className="mt-0.5 truncate w-full text-center">
-                        {t(`planner.categories.${key}`)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">{t("planner.categories.title")}</legend>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2">
+              {CATEGORY_KEYS.map(key => <button key={key} type="button" className="event-filter !rounded-2xl !px-2"
+                aria-pressed={formData.category === key} onClick={() => handleChange("category", key)}>
+                <ScheduleIcon category={key} />{t(`planner.categories.${key}`)}
+              </button>)}
+            </div>
+          </fieldset>
 
           {/* Description */}
           <div>
@@ -301,7 +254,7 @@ export const ActivityForm = ({
                 value={formData.day_date}
                 onChange={(e) => handleChange("day_date", e.target.value)}
                 required
-                className="h-11"
+                className="min-h-12"
               />
             </div>
             {isMobile ? (
@@ -313,7 +266,7 @@ export const ActivityForm = ({
                     type="time"
                     value={formData.start_time || ""}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
-                    className="h-11"
+                    className="min-h-12"
                   />
                 </div>
                 <div>
@@ -323,7 +276,7 @@ export const ActivityForm = ({
                     type="time"
                     value={formData.end_time || ""}
                     onChange={(e) => handleChange("end_time", e.target.value)}
-                    className="h-11"
+                    className="min-h-12"
                   />
                 </div>
               </div>
@@ -336,7 +289,7 @@ export const ActivityForm = ({
                     type="time"
                     value={formData.start_time || ""}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
-                    className="h-11"
+                    className="min-h-12"
                   />
                 </div>
                 <div>
@@ -346,7 +299,7 @@ export const ActivityForm = ({
                     type="time"
                     value={formData.end_time || ""}
                     onChange={(e) => handleChange("end_time", e.target.value)}
-                    className="h-11"
+                    className="min-h-12"
                   />
                 </div>
               </>
@@ -365,7 +318,7 @@ export const ActivityForm = ({
                 value={formData.location || ""}
                 onChange={(e) => handleChange("location", e.target.value)}
                 placeholder={t('planner.form.locationPlaceholder')}
-                className="h-11"
+                className="min-h-12"
               />
             </div>
             <div>
@@ -376,7 +329,7 @@ export const ActivityForm = ({
                 value={formData.location_url || ""}
                 onChange={(e) => handleChange("location_url", e.target.value)}
                 placeholder="https://maps.google.com/..."
-                className="h-11"
+                className="min-h-12"
               />
             </div>
           </div>
@@ -392,7 +345,7 @@ export const ActivityForm = ({
                   e.target.value || null
                 )
               }
-              className="w-full px-3 py-2.5 rounded-lg bg-background border border-input text-sm h-11"
+              className="w-full px-3 py-2.5 rounded-lg bg-background border border-input text-sm min-h-12"
             >
               <option value="">{t('planner.form.selectPerson')}</option>
               {participants.map((p) => (
@@ -415,7 +368,7 @@ export const ActivityForm = ({
                 value={formData.contact_name || ""}
                 onChange={(e) => handleChange("contact_name", e.target.value)}
                 placeholder={t('planner.form.contactNamePlaceholder')}
-                className="h-11"
+                className="min-h-12"
               />
             </div>
             <div>
@@ -426,7 +379,7 @@ export const ActivityForm = ({
                 value={formData.contact_phone || ""}
                 onChange={(e) => handleChange("contact_phone", e.target.value)}
                 placeholder="+49..."
-                className="h-11"
+                className="min-h-12"
               />
             </div>
             <div>
@@ -437,7 +390,7 @@ export const ActivityForm = ({
                 value={formData.contact_email || ""}
                 onChange={(e) => handleChange("contact_email", e.target.value)}
                 placeholder="email@example.com"
-                className="h-11"
+                className="min-h-12"
               />
             </div>
           </div>
@@ -462,7 +415,7 @@ export const ActivityForm = ({
                   )
                 }
                 placeholder="0.00"
-                className="h-11"
+                className="min-h-12"
               />
             </div>
             <div>
@@ -471,7 +424,7 @@ export const ActivityForm = ({
                 id="currency"
                 value={formData.currency}
                 onChange={(e) => handleChange("currency", e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-background border border-input text-sm h-11"
+                className="w-full px-3 py-2.5 rounded-lg bg-background border border-input text-sm min-h-12"
               >
                 <option value="EUR">EUR (€)</option>
                 <option value="USD">USD ($)</option>
@@ -505,9 +458,9 @@ export const ActivityForm = ({
                 onChange={(e) => setNewRequirement(e.target.value)}
                 placeholder={t('planner.form.requirementPlaceholder')}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequirement())}
-                className="h-11"
+                className="min-h-12"
               />
-              <Button type="button" variant="outline" onClick={addRequirement} className="h-11">
+              <Button type="button" aria-label={t("common.add")} variant="outline" onClick={addRequirement} className="min-h-12">
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
@@ -519,7 +472,8 @@ export const ActivityForm = ({
                     <button
                       type="button"
                       onClick={() => removeRequirement(i)}
-                      className="hover:text-destructive ml-1"
+                      aria-label={t("common.remove")}
+                      className="ms-1 grid size-12 place-items-center hover:text-destructive"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -548,9 +502,9 @@ export const ActivityForm = ({
           )}>
             {isMobile ? (
               <>
-                <GradientButton type="submit" className="w-full h-12">
+                <EventAction type="submit" className="w-full h-12">
                   {activity ? t('common.save') : t('planner.createActivity')}
-                </GradientButton>
+                </EventAction>
                 <Button type="button" variant="outline" onClick={onClose} className="w-full h-12">
                   {t('common.cancel')}
                 </Button>
@@ -560,9 +514,9 @@ export const ActivityForm = ({
                 <Button type="button" variant="outline" onClick={onClose}>
                   {t('common.cancel')}
                 </Button>
-                <GradientButton type="submit">
+                <EventAction type="submit">
                   {activity ? t('common.save') : t('planner.createActivity')}
-                </GradientButton>
+                </EventAction>
               </>
             )}
           </div>

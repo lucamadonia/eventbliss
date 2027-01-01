@@ -87,14 +87,14 @@ export function HitBuzzerSetup({ text, config, setConfig, players, locked, onAdd
   return <div className="space-y-8 pb-4 font-game sm:space-y-10" data-testid="hitbuzzer-setup">
     <section className="relative isolate min-h-[280px] overflow-hidden rounded-[32px] border border-white/10 bg-[#16101f] shadow-[0_24px_70px_rgba(0,0,0,0.38)] sm:min-h-[340px]">
       <img src={config.genre ? OHRWURM_GENRE_ASSETS[config.genre] : '/images/games/hit-buzzer.webp'} alt="" aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${config.genre ? 'object-center' : 'object-[center_74%]'}`} />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#090711]/85 via-[#090711]/10 to-[#090711]/30 sm:bg-gradient-to-t sm:from-[#090711] sm:via-[#090711]/60 sm:to-[#090711]/5" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#090711]/55 via-[#090711]/75 to-[#090711]/10 sm:bg-gradient-to-t sm:from-[#090711] sm:via-[#090711]/75 sm:to-[#090711]/5" />
       <button type="button" onClick={onOpenRules} className="absolute right-5 top-5 z-10 flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#090711]/70 px-4 text-sm font-bold text-white shadow-lg backdrop-blur-md transition-colors hover:border-[#df8eff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8ff5ff] sm:right-8 sm:top-8">
         <BookOpen className="h-4 w-4 text-[#8ff5ff]" aria-hidden="true" />{t('gameRules.howToPlay')}
       </button>
       <div className="relative flex min-h-[280px] flex-col justify-start p-6 pt-20 sm:min-h-[340px] sm:justify-end sm:p-9">
         <p className="mb-2 text-xs font-black uppercase tracking-[0.18em] text-[#8ff5ff]">{text.eyebrow}</p>
         <h1 className="text-[clamp(2.9rem,9vw,5.5rem)] font-black leading-[0.91] tracking-[-0.07em] text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.55)]">{text.name}</h1>
-        <p className="mt-4 max-w-lg text-sm font-semibold leading-relaxed text-white/80 sm:text-base">{text.tagline}</p>
+        <p className="mt-4 max-w-lg text-sm font-semibold leading-relaxed text-white sm:text-base">{text.tagline}</p>
       </div>
     </section>
 
@@ -157,7 +157,7 @@ export function HitBuzzerSetup({ text, config, setConfig, players, locked, onAdd
               <button type="button" aria-pressed={goalByScore} onClick={() => chooseGoal(true)} className={`min-h-12 rounded-2xl border px-3 text-sm font-bold transition-colors ${goalByScore ? selected : idle}`}>{text.points}</button>
             </div>
             <div className="mt-5">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-white/45">{goalByScore ? text.points : text.rounds}</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-white/70">{goalByScore ? text.points : text.rounds}</p>
               <div className="grid grid-cols-3 gap-2">
                 {(goalByScore ? [500, 750, 1000] : [10, 15, 25]).map(value => <button key={value} type="button"
                   aria-pressed={goalByScore ? config.targetScore === value : config.rounds === value}
@@ -192,7 +192,7 @@ export function HitBuzzerSetup({ text, config, setConfig, players, locked, onAdd
     </div>
 
     <section>
-      <h2 className="mb-3 text-sm font-bold text-white/65">{text.genre} <span className="font-normal text-white/35">({t('games.ohrwurm.optional')})</span></h2>
+      <h2 className="mb-3 text-sm font-bold text-white/65">{text.genre} <span className="font-normal text-white/70">({t('games.ohrwurm.optional')})</span></h2>
       <PremiumImageChoiceCard title={text.allGenres} image={OHRWURM_MODE_ASSETS.solo} selected={config.genre === null}
         onClick={() => setConfig(previous => ({ ...previous, genre: null }))} accent="#8ff5ff" layout="wide" className="mb-3 !min-h-[142px]" />
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">

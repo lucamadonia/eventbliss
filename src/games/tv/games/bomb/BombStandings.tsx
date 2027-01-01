@@ -1,3 +1,5 @@
+import { rankBombPlayers, type RankedBombPlayer } from "./bomb-standings-utils";
+export type { RankedBombPlayer } from "./bomb-standings-utils";
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { partyEase, playerGlow } from '@/lib/party-motion';
@@ -7,14 +9,6 @@ import { riseIn, staggerChildren } from '../../cinema/scene';
 import { lu } from '../../components/tv-lobby-scale';
 import { tvPanel, tvType } from '../../tv-tokens';
 import { BB, bombColor, bombPid, emojiOnly, type BombPlayer } from './bomb-tv';
-
-export interface RankedBombPlayer { p: BombPlayer; i: number; rank: number }
-
-/** Wenigste Strafen vorne; Gleichstand teilt sich den Platz. */
-export function rankBombPlayers(players: BombPlayer[]): RankedBombPlayer[] {
-  const sorted = players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.penalties ?? 0) - (b.p.penalties ?? 0));
-  return sorted.map((e) => ({ ...e, rank: 1 + sorted.findIndex((x) => (x.p.penalties ?? 0) === (e.p.penalties ?? 0)) }));
-}
 
 /** Rangliste als Karten: Platz, Avatar, Name, Strafen als Bomben-Zaehler. */
 export function BombStandingsList({ ranked, highlightIdx = -1, compact = false }: { ranked: RankedBombPlayer[]; highlightIdx?: number; compact?: boolean }) {

@@ -101,7 +101,7 @@ export async function verifyBookingPayment(bookingId: string): Promise<{
       { body: { booking_id: bookingId } },
     );
     if (error) return { status: "error", error: error.message };
-    return (data as any) ?? { status: "error", error: "Leere Antwort" };
+    return (data) ?? { status: "error", error: "Leere Antwort" };
   } catch (e) {
     return { status: "error", error: e instanceof Error ? e.message : String(e) };
   }

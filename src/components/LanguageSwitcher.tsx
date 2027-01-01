@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select';
 
 export const LanguageSwitcher = () => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -32,7 +32,7 @@ export const LanguageSwitcher = () => {
 
   return (
     <Select value={i18n.language} onValueChange={handleChange}>
-      <SelectTrigger className="w-auto min-w-[140px] bg-background/50 border-border/50">
+      <SelectTrigger aria-label={t("native.profile.language")} className="w-auto min-w-[140px] bg-background/50 border-border/50">
         <SelectValue>
           {languages.find(l => l.code === i18n.language)?.flag || '🌐'}{' '}
           {languages.find(l => l.code === i18n.language)?.name || 'Language'}

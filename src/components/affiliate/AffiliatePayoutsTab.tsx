@@ -43,7 +43,7 @@ export function AffiliatePayoutsTab() {
       await requestPayout.mutateAsync();
       toast.success(t("affiliate.payouts.requested", "Auszahlung erfolgreich angefordert!"));
       setDialogOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || t("common.error", "Fehler"));
     }
   };
@@ -198,7 +198,7 @@ export function AffiliatePayoutsTab() {
           </div>
         ) : (
           <div className="space-y-3">
-            {payouts.map((payout: any, index: number) => (
+            {payouts.map((payout, index: number) => (
               <motion.div
                 key={payout.id}
                 initial={{ opacity: 0, x: -20 }}

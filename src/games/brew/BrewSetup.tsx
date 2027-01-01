@@ -58,7 +58,7 @@ export function BrewSetup({ onStart, skin, onlinePlayers }: {
             : <Martini className="w-7 h-7" style={{ color: accent }} />}
           {isBrew ? t("games.brew.titleBrew") : t("games.brew.titleBar")}
         </h1>
-        <p className="text-sm mt-1" style={{ color: theme.dim }}>
+        <p className="text-sm mt-1" style={{ color: theme.text }}>
           {isBrew ? t("games.brew.taglineBrew") : t("games.brew.taglineBar")}
         </p>
 

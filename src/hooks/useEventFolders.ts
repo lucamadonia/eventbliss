@@ -27,18 +27,18 @@ export function useEventFolders(userId: string | undefined) {
     setIsLoading(true);
     try {
       const { data: folderData } = await supabase
-        .from("event_folders" as any)
+        .from("event_folders")
         .select("*")
         .eq("user_id", userId)
         .order("sort_order");
 
       const { data: assignmentData } = await supabase
-        .from("event_folder_assignments" as any)
+        .from("event_folder_assignments")
         .select("event_id, folder_id")
         .eq("user_id", userId);
 
-      setFolders((folderData as any[]) || []);
-      setAssignments((assignmentData as any[]) || []);
+      setFolders((folderData) || []);
+      setAssignments((assignmentData) || []);
     } catch (err) {
       console.error("Error fetching folders:", err);
     } finally {
@@ -49,8 +49,8 @@ export function useEventFolders(userId: string | undefined) {
   const createFolder = useCallback(async (name: string, color?: string) => {
     if (!userId) return;
     const { error } = await supabase
-      .from("event_folders" as any)
-      .insert({ name, color: color || null, user_id: userId } as any);
+      .from("event_folders")
+      .insert({ name, color: color || null, user_id: userId });
     if (error) {
       toast.error(error.message);
       return;
@@ -61,7 +61,7 @@ export function useEventFolders(userId: string | undefined) {
 
   const deleteFolder = useCallback(async (folderId: string) => {
     const { error } = await supabase
-      .from("event_folders" as any)
+      .from("event_folders")
       .delete()
       .eq("id", folderId);
     if (error) {
@@ -76,14 +76,14 @@ export function useEventFolders(userId: string | undefined) {
     if (!userId) return;
     // Remove existing assignment first
     await supabase
-      .from("event_folder_assignments" as any)
+      .from("event_folder_assignments")
       .delete()
       .eq("event_id", eventId)
       .eq("user_id", userId);
     // Insert new assignment
     const { error } = await supabase
-      .from("event_folder_assignments" as any)
-      .insert({ event_id: eventId, folder_id: folderId, user_id: userId } as any);
+      .from("event_folder_assignments")
+      .insert({ event_id: eventId, folder_id: folderId, user_id: userId });
     if (error) {
       toast.error(error.message);
       return;
@@ -94,7 +94,7 @@ export function useEventFolders(userId: string | undefined) {
   const removeFromFolder = useCallback(async (eventId: string) => {
     if (!userId) return;
     await supabase
-      .from("event_folder_assignments" as any)
+      .from("event_folder_assignments")
       .delete()
       .eq("event_id", eventId)
       .eq("user_id", userId);

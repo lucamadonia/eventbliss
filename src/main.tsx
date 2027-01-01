@@ -5,7 +5,6 @@ import "./fonts.css";
 import "./index.css";
 import { i18nInitPromise } from "./i18n";
 import { initNativeSetup } from "./lib/native-setup";
-import { initPushNotifications } from "./lib/push-notifications";
 import { initRevenueCat } from "./lib/revenuecat";
 import { initSocialLogin } from "./lib/native-auth";
 
@@ -35,7 +34,6 @@ i18nInitPromise.then(() => {
 
   // Initialize native features after render
   initNativeSetup();
-  initPushNotifications();
   initRevenueCat();
   initSocialLogin();
 });

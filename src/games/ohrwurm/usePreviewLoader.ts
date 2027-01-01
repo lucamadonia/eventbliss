@@ -98,6 +98,6 @@ export function usePreviewLoader(drawIdRef: MutableRefObject<number>, flash: (ms
     setPreviewUrl(null);
     setPreviewLoading(false);
     if (transient) flash(t('games.ohrwurm.previewFailed'));
-  }, [flash, t]);
+  }, [drawIdRef, flash, t]);
   return { previewUrl, setPreviewUrl, previewLoading, loadPreview };
 }

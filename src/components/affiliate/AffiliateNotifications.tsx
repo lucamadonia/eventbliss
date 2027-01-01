@@ -53,7 +53,7 @@ export function AffiliateNotifications({ affiliateId }: AffiliateNotificationsPr
   const recentDate = new Date();
   recentDate.setDate(recentDate.getDate() - 7);
 
-  commissions?.filter((c: any) => new Date(c.created_at) > recentDate).forEach((c: any) => {
+  commissions?.filter((c) => new Date(c.created_at) > recentDate).forEach((c) => {
     notifications.push({
       id: `commission-${c.id}`,
       type: "commission",
@@ -68,7 +68,7 @@ export function AffiliateNotifications({ affiliateId }: AffiliateNotificationsPr
   });
 
   // Add recent payouts
-  payouts?.filter((p: any) => new Date(p.created_at) > recentDate).forEach((p: any) => {
+  payouts?.filter((p) => new Date(p.created_at) > recentDate).forEach((p) => {
     const statusText = {
       pending: t("affiliate.notifications.payoutPending", "Auszahlung beantragt"),
       processing: t("affiliate.notifications.payoutProcessing", "Auszahlung in Bearbeitung"),

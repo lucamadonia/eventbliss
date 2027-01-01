@@ -25,7 +25,7 @@ import { haptics } from "@/hooks/useHaptics";
 
 const EDGE_ZONE = 24; // px from left edge
 const THRESHOLD = 80; // px drag distance to trigger
-const DISABLED_PREFIXES = ["/games/"]; // don't swipe back during games
+const DISABLED_PREFIXES = ["/games/", "/tour"]; // Games and tour handle their own horizontal gestures.
 
 export function useSwipeBack() {
   const ref = useRef<HTMLDivElement>(null);

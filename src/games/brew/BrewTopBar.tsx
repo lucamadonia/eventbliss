@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { hasShellBackButton } from "../ui/shell-back";
 import { Glass } from "./Glass";
 import { shapeForRecipe } from "./glass-shapes";
-import { POUR_BEATS } from "./BrewFX";
+import { POUR_BEATS } from "./brew-fx-utils";
 import type { BrewPalette } from "./brew-palette";
 import type { PourPlan } from "./PourFlight";
 import type { DealtRecipe, IngredientId } from "./deck";

@@ -151,7 +151,7 @@ export function AffiliateLinkGenerator() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="">Kein Gutschein</SelectItem>
-              {vouchers?.map((v: any) => (
+              {vouchers?.map((v) => (
                 <SelectItem key={v.id} value={v.voucher?.code || ""}>
                   {v.voucher?.code} ({v.voucher?.discount_value}{v.voucher?.discount_type === "percentage" ? "%" : "€"})
                 </SelectItem>

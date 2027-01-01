@@ -1,3 +1,4 @@
+import { useExpenseFormat } from "@/components/expenses-v2/useExpenseFormat";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { ArrowRight, Send, Check, Info } from "lucide-react";
@@ -28,29 +29,31 @@ interface SettlementCardProps {
   onMarkPaid?: (settlement: Settlement) => void;
 }
 
-export const SettlementCard = ({ settlement, currency, index = 0, onMarkPaid }: SettlementCardProps) => {
+export const SettlementCard = ({ settlement, currency, onMarkPaid }: SettlementCardProps) => {
   const { t } = useTranslation();
 
-  const handleShare = () => {
+  const { money } = useExpenseFormat(currency);
+  const handleShare = async () => {
     const message = `💸 ${t("expenses.settlementMessage", {
       from: settlement.from,
       to: settlement.to,
-      amount: `${currency}${settlement.amount.toFixed(2)}`,
+      amount: money(settlement.amount),
     })}`;
 
-    if (navigator.share) {
-      navigator.share({
-        text: message,
-      }).catch(() => {
-        // User cancelled
-      });
-    } else {
-      // Fallback to clipboard
-      navigator.clipboard.writeText(message);
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: message });
+        return;
+      }
+      await navigator.clipboard.writeText(message);
       toast({
         title: t("common.copied"),
         description: t("expenses.settlementCopied"),
       });
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") {
+        toast({ title: t("common.error"), variant: "destructive" });
+      }
     }
   };
 
@@ -58,81 +61,42 @@ export const SettlementCard = ({ settlement, currency, index = 0, onMarkPaid }: 
     if (!balance) return null;
     return t("expenses.balanceTooltip", {
       name: balance.name,
-      paid: `${currency}${balance.paid.toFixed(2)}`,
-      owes: `${currency}${balance.owes.toFixed(2)}`,
-      balance: `${balance.balance >= 0 ? "+" : ""}${currency}${balance.balance.toFixed(2)}`,
+      paid: money(balance.paid),
+      owes: money(balance.owes),
+      balance: money(balance.balance),
     });
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className="flex items-center justify-between p-4 rounded-xl bg-background/30 border border-border/50 hover:border-primary/30 transition-colors"
-    >
-      <div className="flex items-center gap-3">
-        {/* From avatar with tooltip */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="relative cursor-help">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center text-white font-bold text-sm">
-                  {settlement.from.charAt(0).toUpperCase()}
-                </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted p-4">
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <TooltipProvider>
+            {([settlement.fromBalance, settlement.toBalance] as const).map((balance, i) => (
+              <div key={i} className="flex min-w-0 items-center gap-2">
+                {i === 1 && <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />}
+                <Tooltip>
+                  <TooltipTrigger className="min-h-12 text-start">
+                    {i === 0 ? settlement.from : settlement.to}
+                  </TooltipTrigger>
+                  {balance && <TooltipContent className="max-w-xs">{formatBalance(balance)}</TooltipContent>}
+                </Tooltip>
               </div>
-            </TooltipTrigger>
-            {settlement.fromBalance && (
-              <TooltipContent className="max-w-xs">
-                <p>{formatBalance(settlement.fromBalance)}</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
-
-        {/* Arrow */}
-        <div className="flex items-center gap-2">
-          <ArrowRight className="w-4 h-4 text-muted-foreground" />
+            ))}
+          </TooltipProvider>
         </div>
-
-        {/* To avatar with tooltip */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="relative cursor-help">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
-                  {settlement.to.charAt(0).toUpperCase()}
-                </div>
-              </div>
-            </TooltipTrigger>
-            {settlement.toBalance && (
-              <TooltipContent className="max-w-xs">
-                <p>{formatBalance(settlement.toBalance)}</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
-
-        {/* Names and amount */}
-        <div className="ml-2">
-          <p className="font-medium">
-            <span className="text-red-400">{settlement.from}</span>
-            <span className="text-muted-foreground mx-1">→</span>
-            <span className="text-green-400">{settlement.to}</span>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t("expenses.owes")} <span className="font-bold text-foreground">{currency}{settlement.amount.toFixed(2)}</span>
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("expenses.owes")} <bdi className="font-semibold tabular-nums text-foreground">{money(settlement.amount)}</bdi>
+        </p>
       </div>
-
       {/* Actions */}
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
           size="sm"
           onClick={handleShare}
-          className="text-muted-foreground hover:text-foreground"
+          aria-label={t("common.share")}
+          className="size-12 text-foreground"
         >
           <Send className="w-4 h-4" />
         </Button>
@@ -141,14 +105,14 @@ export const SettlementCard = ({ settlement, currency, index = 0, onMarkPaid }: 
             variant="outline"
             size="sm"
             onClick={() => onMarkPaid(settlement)}
-            className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+            className="min-h-12 whitespace-normal border-border text-foreground"
           >
             <Check className="w-4 h-4 mr-1" />
             {t("expenses.paid")}
           </Button>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

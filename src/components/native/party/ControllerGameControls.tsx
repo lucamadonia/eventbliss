@@ -4,7 +4,8 @@ import { Users } from 'lucide-react';
 import { useControllerParty, abortControllerGame, retryControllerResults } from '@/games/party/controller-session';
 import { useGameRoom } from '@/games/multiplayer/useGameRoom';
 import { describeControllerError } from '@/games/party/controller-errors';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { PartyPlayerPicker } from './PartyPlayerPicker';
 
 /** Party-level actions stay separate from the active player's game controls. */

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -16,6 +17,7 @@ type Tab = 'overview' | 'achievements' | 'leaderboard';
 
 export function GameProfilePage() {
   const navigate = useNavigate();
+  const { t: translate } = useTranslation();
   const { getMyStats } = useGameStats();
   const { getAllAchievements, getMyAchievements } = useAchievements();
 
@@ -77,7 +79,7 @@ export function GameProfilePage() {
         {/* Header */}
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/games')}
+            aria-label={translate("common.back")} onClick={() => navigate('/games')}
             className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors"
             style={{ background: '#1b2028', border: '1px solid rgba(72, 71, 80, 0.15)' }}
           >
@@ -85,7 +87,7 @@ export function GameProfilePage() {
           </button>
           <div>
             <h1 className="text-xl font-bold text-white">Mein Profil</h1>
-            <p className="text-xs text-gray-500">{achievementPoints} Achievement-Punkte</p>
+            <p className="text-xs text-gray-300">{achievementPoints} Achievement-Punkte</p>
           </div>
         </div>
 
@@ -101,7 +103,7 @@ export function GameProfilePage() {
               className="flex-1 py-2 rounded-lg text-xs font-semibold transition-colors"
               style={{
                 background: tab === t.id ? '#20262f' : 'transparent',
-                color: tab === t.id ? '#df8eff' : '#6b7280',
+                color: tab === t.id ? '#df8eff' : '#bcc4d3',
               }}
             >
               {t.label}
@@ -181,7 +183,7 @@ function OverviewTab({ totals, stats, unlockedCount, totalCount, formatTime }: O
           >
             <card.icon className="w-4 h-4 mx-auto mb-1" style={{ color: card.color }} />
             <p className="text-lg font-bold text-white">{card.value}</p>
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider">{card.label}</p>
+            <p className="text-[10px] text-gray-300 uppercase tracking-wider">{card.label}</p>
           </motion.div>
         ))}
       </div>
@@ -210,7 +212,7 @@ function OverviewTab({ totals, stats, unlockedCount, totalCount, formatTime }: O
         <GlassCard>
           <div className="flex items-center gap-2">
             <Gamepad2 className="w-4 h-4" style={{ color: '#8ff5ff' }} />
-            <span className="text-xs text-gray-500">Lieblingsspiel</span>
+            <span className="text-xs text-gray-300">Lieblingsspiel</span>
           </div>
           <p className="text-white font-bold mt-1">{GAME_NAMES[totals.favorite] ?? totals.favorite}</p>
         </GlassCard>
@@ -316,7 +318,7 @@ function AchievementsTab({ allAchievements, unlockedIds, stats }: AchievementsTa
     <div className="space-y-6">
       {categories.map((cat) => (
         <div key={cat} className="space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-300">
             {categoryLabel(cat)}
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -342,7 +344,7 @@ function AchievementsTab({ allAchievements, unlockedIds, stats }: AchievementsTa
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-white truncate">{getAchievementText(a.id).name}</p>
-                      <p className="text-[10px] text-gray-500 line-clamp-2">{getAchievementText(a.id).description}</p>
+                      <p className="text-[10px] text-gray-300 line-clamp-2">{getAchievementText(a.id).description}</p>
                     </div>
                   </div>
 

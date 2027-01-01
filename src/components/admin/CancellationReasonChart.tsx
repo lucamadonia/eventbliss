@@ -40,7 +40,7 @@ async function fetchAgencyCancellationReasons(): Promise<ReasonRow[]> {
   // row count should remain small (<500) given realistic storno volume.
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const { data, error } = await (supabase.from as any)(
+  const { data, error } = await supabase.from(
     "marketplace_booking_cancellations",
   )
     .select("reason_code")

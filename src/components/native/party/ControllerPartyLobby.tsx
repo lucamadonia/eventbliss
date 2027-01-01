@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Download, Loader2, PartyPopper } from 'lucide-react';
-import { useAuthContext } from '@/components/auth/AuthProvider';
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useGameRoom } from '@/games/multiplayer/useGameRoom';
 import {
   abortControllerGame, closeControllerParty, controllerSeatStatus, dismissControllerRemoval, endControllerParty, leaveControllerParty, openControllerParty, ownMember, releaseControllerSeat,
@@ -19,10 +19,11 @@ import { isNative } from '@/lib/platform';
 import { usePartySession } from '@/hooks/usePartySession';
 import { PartyStandingsList } from './PartyStandingsList';
 import { derivePartyStandings } from '@/games/party/standings';
-import { useTVContext } from '@/contexts/TVBroadcastContext';
+import { useTVContext } from "@/contexts/useTVContext";
 import { PartyFinaleOverlay } from './PartyFinaleOverlay';
 import { forgetInvitation, invitationAction, rememberInvitation, switchConfirmedParty } from './controller-invitation';
-import { ControllerOnboarding, myPendingClaim, PendingClaim } from './ControllerOnboarding';
+import { ControllerOnboarding, PendingClaim } from "./ControllerOnboarding";
+import { myPendingClaim } from "./controller-onboarding-utils";
 import { ControllerPartyLogin, ControllerPartyStart, ControllerPartyWebInvite, lobbyButton as button } from './ControllerPartyStart';
 import { ControllerPlaylistPanel } from './ControllerPlaylistPanel';
 import { PartyClosingScreen } from './PartyClosingScreen';

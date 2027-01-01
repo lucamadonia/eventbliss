@@ -25,7 +25,7 @@ interface AffiliatePerformanceChartProps {
 export function AffiliatePerformanceChart({ data }: AffiliatePerformanceChartProps) {
   const { t } = useTranslation();
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload, label }: {active?: boolean; label?: string; payload?: {value: number; name:string; color:string; dataKey:string}[]}) => {
     if (active && payload && payload.length) {
       return (
         <div className="glass-card p-3 border border-border">

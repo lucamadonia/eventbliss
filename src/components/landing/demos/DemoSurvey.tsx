@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, User, Calendar, Wallet, Heart, Mountain, PartyPopper, Palette, Clock, Send, Sparkles } from "lucide-react";
@@ -59,12 +60,13 @@ const DemoSurvey = () => {
   };
 
   // Auto-fill demo after 2s for visual effect
-  useEffect(() => {
+  const startPreview = useEventCallback(() => {
     const timer = setTimeout(() => {
       if (!selectedParticipant) setSelectedParticipant("Sarah M.");
     }, 1500);
     return () => clearTimeout(timer);
-  }, []);
+  });
+  useEffect(() => startPreview(), [startPreview]);
 
   if (isSubmitted) {
     return (

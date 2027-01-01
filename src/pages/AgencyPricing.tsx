@@ -284,7 +284,7 @@ export default function AgencyPricing() {
         <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-24 md:py-32">
           <div className="text-center max-w-5xl mx-auto">
             <div className="inline-flex mb-8 animate-floaty">
-              <Badge className="bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white border-0 text-xs md:text-sm font-bold px-5 py-2 rounded-full shadow-2xl shadow-amber-500/40">
+              <Badge className="gradient-primary text-primary-foreground border-0 text-xs md:text-sm font-bold px-5 py-2 rounded-full shadow-2xl">
                 {t("agencyPricing.hero.badge")}
               </Badge>
             </div>
@@ -311,7 +311,7 @@ export default function AgencyPricing() {
                   size="lg"
                   onClick={() => handleSubscribe("professional")}
                   disabled={loadingTier !== null}
-                  className="bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:shadow-[0_16px_48px_rgba(236,72,153,0.6)] transition-all hover:scale-[1.03] text-white border-0 font-bold text-base h-14 px-8 rounded-xl shadow-2xl shadow-pink-500/50 cursor-pointer"
+                  className="gradient-primary text-primary-foreground border-0 font-bold text-base h-14 px-8 rounded-xl shadow-2xl cursor-pointer"
                 >
                   <Zap className="w-5 h-5 mr-2" />
                   {t("agencyPricing.cta.primary")}
@@ -444,7 +444,7 @@ export default function AgencyPricing() {
                     <div className={`relative grid md:grid-cols-2 gap-10 lg:gap-14 p-8 md:p-14 items-center ${reverse ? "md:[&>*:first-child]:order-2" : ""}`}>
                       <div>
                         <div className="flex items-center gap-3 mb-5">
-                          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feat.iconBg} flex items-center justify-center shadow-xl shadow-pink-500/30`}>
+                          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feat.iconBg} flex items-center justify-center shadow-xl`}>
                             <Icon className="w-7 h-7 text-white" />
                           </div>
                           <Badge className={`bg-gradient-to-r ${feat.gradient} text-white border-0 font-bold px-3 py-1`}>
@@ -599,7 +599,7 @@ export default function AgencyPricing() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
           <Reveal>
             <div className="text-center mb-16">
-              <Badge className="mb-5 bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 text-white border-0 font-bold px-5 py-2 rounded-full shadow-2xl shadow-amber-500/30">
+              <Badge className="mb-5 gradient-primary text-primary-foreground border-0 font-bold px-5 py-2 rounded-full shadow-2xl">
                 <Crown className="w-4 h-4 mr-2 inline" />
                 {t("agencyPricing.enterpriseModules.badge")}
               </Badge>
@@ -664,7 +664,7 @@ export default function AgencyPricing() {
                 onClick={() => handleSubscribe("enterprise")}
                 disabled={loadingTier !== null}
                 size="lg"
-                className="bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 hover:shadow-[0_16px_48px_rgba(245,158,11,0.5)] hover:scale-[1.03] transition-all text-white border-0 font-bold h-14 px-8 rounded-xl shadow-2xl shadow-orange-500/40 cursor-pointer"
+                className="gradient-primary text-primary-foreground border-0 font-bold h-14 px-8 rounded-xl shadow-2xl cursor-pointer"
               >
                 <Crown className="w-5 h-5 mr-2" />
                 {t("agencyPricing.pricing.tiers.enterprise.cta")} – 149€/mo
@@ -680,7 +680,7 @@ export default function AgencyPricing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <Reveal>
             <div className="text-center mb-16">
-              <Badge className="mb-5 bg-gradient-to-r from-amber-500 to-red-600 text-white border-0 font-bold px-5 py-2 rounded-full shadow-xl shadow-amber-500/30">
+              <Badge className="mb-5 gradient-primary text-primary-foreground border-0 font-bold px-5 py-2 rounded-full shadow-xl">
                 {t("agencyPricing.pricing.badge")}
               </Badge>
               <h2 className="text-4xl md:text-6xl lg:text-7xl font-black mb-5 leading-[1.05]">
@@ -708,13 +708,13 @@ export default function AgencyPricing() {
                   <div className="relative">
                     {tier.highlight && (
                       <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
-                        <Badge className="bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white border-0 font-bold px-5 py-1.5 shadow-2xl shadow-pink-500/60 rounded-full">
+                        <Badge className="gradient-primary text-primary-foreground border-0 font-bold px-5 py-1.5 shadow-2xl rounded-full">
                           <Star className="w-3.5 h-3.5 mr-1.5 fill-current" />
                           {t("agencyPricing.pricing.mostChosen")}
                         </Badge>
                       </div>
                     )}
-                    <Card className={`relative h-full bg-card backdrop-blur-xl border border-border p-8 overflow-hidden transition-all hover:-translate-y-1 ring-1 ${tier.ringColor} ${tier.highlight ? "shadow-2xl shadow-pink-500/30 scale-[1.04] md:scale-[1.06]" : "hover:shadow-xl hover:shadow-purple-500/20"}`}>
+                    <Card className={`relative h-full bg-card backdrop-blur-xl border border-border p-8 overflow-hidden transition-all hover:-translate-y-1 ring-1 ${tier.ringColor} ${tier.highlight ? "shadow-2xl scale-[1.04] md:scale-[1.06]" : "hover:shadow-xl hover:shadow-purple-500/20"}`}>
                       {tier.highlight && (
                         <>
                           <div className="absolute inset-0 bg-gradient-to-br from-purple-600/15 via-pink-600/10 to-amber-500/15 pointer-events-none" />
@@ -764,8 +764,8 @@ export default function AgencyPricing() {
                             disabled={isLoading}
                             size="lg"
                             className={`w-full mb-6 font-bold h-12 rounded-xl cursor-pointer transition-all ${tier.highlight
-                              ? "bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:shadow-[0_12px_32px_rgba(236,72,153,0.55)] hover:scale-[1.02] text-white border-0 shadow-lg shadow-pink-500/40"
-                              : "bg-muted hover:bg-accent text-foreground border border-border hover:border-border"
+                              ? "gradient-primary text-primary-foreground border-0 shadow-lg"
+                              : "bg-muted hover:bg-primary/10 text-foreground border border-border hover:border-border"
                             }`}
                           >
                             {isLoading ? t("agencyPricing.pricing.loading") : (<><span>{t(`agencyPricing.pricing.tiers.${tier.id}.cta`)}</span><ArrowRight className="w-4 h-4 ml-2" /></>)}
@@ -777,7 +777,7 @@ export default function AgencyPricing() {
                             const highlight = i >= features.length - 2;
                             return (
                               <li key={i} className="flex items-start gap-2.5 text-sm">
-                                <div className={`mt-0.5 flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${highlight ? "bg-gradient-to-br from-purple-500 to-pink-500 shadow-md shadow-pink-500/30" : "bg-muted"}`}>
+                                <div className={`mt-0.5 flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${highlight ? "bg-gradient-to-br from-purple-500 to-pink-500 shadow-md" : "bg-muted"}`}>
                                   <Check className={`w-3 h-3 ${highlight ? "text-white" : "text-foreground"}`} strokeWidth={3} />
                                 </div>
                                 <span className={highlight ? "text-foreground font-semibold" : "text-muted-foreground"}>{f}</span>
@@ -912,7 +912,7 @@ export default function AgencyPricing() {
             onClick={() => handleSubscribe("professional")}
             disabled={loadingTier !== null}
             size="lg"
-            className="bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:shadow-[0_16px_48px_rgba(236,72,153,0.7)] hover:scale-[1.05] transition-all text-white border-0 font-bold h-14 px-6 rounded-xl shadow-2xl shadow-pink-500/60 cursor-pointer"
+            className="gradient-primary text-primary-foreground border-0 font-bold h-14 px-6 rounded-xl shadow-2xl cursor-pointer"
           >
             <Zap className="w-5 h-5 mr-2" />
             <span className="hidden sm:inline">{t("agencyPricing.cta.primary")}</span>

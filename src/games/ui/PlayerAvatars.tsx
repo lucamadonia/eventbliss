@@ -1,10 +1,6 @@
+import { getPlayerColor, getPlayerInitial } from "./player-colors";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-const PLAYER_COLORS = [
-  "#FF6B6B", "#4ECDC4", "#45B7D1", "#F9CA24", "#6C5CE7",
-  "#A29BFE", "#FD79A8", "#00B894", "#E17055", "#0984E3",
-] as const;
 
 export interface PlayerData {
   id: string;
@@ -17,14 +13,6 @@ interface PlayerAvatarsProps {
   players: PlayerData[];
   currentIndex: number;
   size?: "sm" | "md" | "lg";
-}
-
-export function getPlayerColor(index: number): string {
-  return PLAYER_COLORS[index % PLAYER_COLORS.length];
-}
-
-export function getPlayerInitial(name: string): string {
-  return name.charAt(0).toUpperCase();
 }
 
 const sizeMap = {

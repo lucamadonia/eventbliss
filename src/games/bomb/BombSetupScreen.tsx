@@ -172,7 +172,7 @@ export default function BombSetupScreen({ state, onUpdate, onStart, locked }: Se
                 className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold mb-2 transition-all ${
                   state.randomTimer
                     ? 'bg-[#ff7350] text-white shadow-lg shadow-[#ff7350]/20'
-                    : 'bg-[#13131b] text-white/40 hover:text-white/60'
+                    : 'bg-[#13131b] text-white/75 hover:text-white'
                 }`}
               >
                 <Shuffle className="w-3.5 h-3.5" />
@@ -219,7 +219,7 @@ export default function BombSetupScreen({ state, onUpdate, onStart, locked }: Se
                 className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
                   state.sameCategory
                     ? 'bg-[#cf96ff] text-white shadow-lg shadow-[#cf96ff]/20'
-                    : 'bg-[#13131b] text-white/40 hover:text-white/60'
+                    : 'bg-[#13131b] text-white/75 hover:text-white'
                 }`}
               >
                 <Hash className="w-3.5 h-3.5" />
@@ -240,7 +240,7 @@ export default function BombSetupScreen({ state, onUpdate, onStart, locked }: Se
           <motion.button
             onClick={onStart}
             disabled={!canStart}
-            className="w-full h-14 rounded-2xl font-bold text-base text-white flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-full h-14 rounded-2xl font-bold text-base text-slate-950 flex items-center justify-center gap-2 transition-all disabled:text-slate-300 disabled:cursor-not-allowed"
             style={{
               background: canStart
                 ? 'linear-gradient(135deg, #cf96ff 0%, #ff7350 100%)'

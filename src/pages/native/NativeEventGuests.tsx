@@ -1,477 +1,226 @@
-/**
- * NativeEventGuests — guest management tab for the Event Dashboard.
- * Displays RSVP stats, searchable guest list with swipe actions,
- * and invite tools (share link, access code).
- */
-import { useMemo, useState, useCallback, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, useMotionValue, useTransform, AnimatePresence } from "framer-motion";
-import {
-  Search,
-  UserPlus,
-  Copy,
-  Check,
-  Mail,
-  Trash2,
-  Shield,
-  Link2,
-  Hash,
-} from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Search, UserPlus, Copy, Check, Mail, Shield, Link2, Hash, Ellipsis, CircleHelp, Clock, X, Users, ListFilter, ChevronDown } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
-import { spring, stagger, staggerItem, blissBloom } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 import { getBaseUrl } from "@/lib/platform";
+import { useBackGuard } from "@/lib/back-guard";
+import { filterGuests } from "@/lib/event-list";
 import { type Participant } from "@/hooks/useEvent";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { EventSurface, EventAction, EventMetricLinks } from "@/components/dashboard/EventSurface";
+import { ParticipantRemoval } from "@/components/dashboard/ParticipantRemoval";
 
-/* ------------------------------------------------------------------ */
-/*  Types                                                              */
-/* ------------------------------------------------------------------ */
-
-type GuestStatus = "confirmed" | "maybe" | "declined" | "invited";
-type GuestRole = "organizer" | "guest";
-
-interface Guest {
-  id: string;
-  name: string;
-  email: string;
-  role: GuestRole;
-  status: GuestStatus;
-  avatar: string;
-}
+type GuestFilter = Participant["status"] | "all";
 
 interface NativeEventGuestsProps {
   eventSlug: string;
-  participants?: Participant[];
+  participants: Participant[];
   accessCode?: string | null;
-  onRefetch?: () => void;
+  onRefetch: () => void;
+  canManage: boolean;
+  canInvite: boolean;
+  guestRequest?: { id: number; target: GuestFilter | "invite" };
+  onGuestConsumed?: () => void;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Status config                                                      */
-/* ------------------------------------------------------------------ */
-
-const STATUS_CONFIG: Record<GuestStatus, { dot: string; bg: string; labelKey: string }> = {
-  confirmed: { dot: "bg-emerald-500", bg: "from-emerald-500 to-emerald-600", labelKey: "nativeGuests.status.confirmed" },
-  maybe:     { dot: "bg-amber-500",   bg: "from-amber-500 to-amber-600",     labelKey: "nativeGuests.status.maybe" },
-  declined:  { dot: "bg-red-500",     bg: "from-red-500 to-red-600",         labelKey: "nativeGuests.status.declined" },
-  invited:   { dot: "bg-zinc-400",    bg: "from-zinc-400 to-zinc-500",       labelKey: "nativeGuests.status.invited" },
-};
-
-const AVATAR_GRADIENTS: Record<GuestStatus, string> = {
-  confirmed: "from-emerald-500 to-teal-600",
-  maybe:     "from-amber-400 to-orange-500",
-  declined:  "from-red-400 to-rose-600",
-  invited:   "from-zinc-400 to-zinc-500",
-};
-
-// Incremental rendering: mount the first batch of cards immediately, reveal
-// the rest in batches as an invisible sentinel at the list end scrolls into view.
 const GUEST_PAGE_SIZE = 30;
+const statuses = {
+  confirmed: { icon: Check, color: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" },
+  maybe: { icon: CircleHelp, color: "bg-amber-500/10 text-amber-900 dark:text-amber-200" },
+  declined: { icon: X, color: "bg-red-500/10 text-red-800 dark:text-red-300" },
+  invited: { icon: Clock, color: "bg-muted text-foreground" },
+};
 
-/* ------------------------------------------------------------------ */
-/*  Swipeable Guest Card                                               */
-/* ------------------------------------------------------------------ */
-
-function GuestCard({ guest }: { guest: Guest }) {
+function GuestRow({ guest, canManage, onRefetch }: {
+  guest: Participant; canManage: boolean; onRefetch: () => void;
+}) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
+  const [expanded, setExpanded] = useState(false);
   const haptics = useHaptics();
-  const x = useMotionValue(0);
-  const actionOpacity = useTransform(x, [-120, -60, 0], [1, 0.6, 0]);
-  const actionScale = useTransform(x, [-120, -60, 0], [1, 0.85, 0.6]);
+  const role = guest.role === "organizer";
+  const actions = !!guest.email || (canManage && !role);
+  const status = statuses[guest.status];
+  const toggle = () => { setExpanded(!expanded); haptics.light(); };
 
-  const cfg = STATUS_CONFIG[guest.status];
-  const grad = AVATAR_GRADIENTS[guest.status];
-
-  return (
-    <div className="relative overflow-hidden rounded-2xl">
-      {/* Swipe-behind actions */}
-      <motion.div
-        className="absolute inset-y-0 right-0 flex items-center gap-2 pr-4"
-        style={{ opacity: actionOpacity, scale: actionScale }}
-      >
-        <button
-          className="w-10 h-10 rounded-xl bg-blue-500/90 flex items-center justify-center shadow-lg"
-          onClick={() => haptics.light()}
-        >
-          <Mail className="w-4 h-4 text-white" />
-        </button>
-        <button
-          className="w-10 h-10 rounded-xl bg-red-500/90 flex items-center justify-center shadow-lg"
-          onClick={() => haptics.light()}
-        >
-          <Trash2 className="w-4 h-4 text-white" />
-        </button>
-      </motion.div>
-
-      {/* Card body — draggable */}
-      <motion.div
-        drag="x"
-        dragConstraints={{ left: -120, right: 0 }}
-        dragElastic={0.15}
-        style={{ x }}
-        onDragEnd={(_, info) => {
-          if (Math.abs(info.offset.x) < 40) {
-            // snap back
-          }
-          haptics.light();
-        }}
-        whileTap={{ scale: 0.98 }}
-        transition={spring.snappy}
-        className="relative z-10 flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur border border-border"
-      >
-        {/* Avatar */}
-        <div
-          className={cn(
-            "w-11 h-11 rounded-full flex items-center justify-center shrink-0",
-            "bg-gradient-to-br shadow-lg",
-            grad
-          )}
-        >
-          <span className="text-sm font-bold text-white">{guest.avatar}</span>
-        </div>
-
-        {/* Name + Email */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground truncate">{guest.name}</p>
-          <p className="text-xs text-muted-foreground truncate">{guest.email}</p>
-        </div>
-
-        {/* Role badge */}
-        {guest.role === "organizer" ? (
-          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-400 border border-violet-500/20">
-            <Shield className="w-2.5 h-2.5" />
-            {t("nativeGuests.organizer")}
+  return <li className="event-card overflow-hidden">
+    <motion.div drag={actions ? "x" : false}
+      dragConstraints={{ left: 0, right: 0 }} dragElastic={reduced ? 0 : .18} dragMomentum={false}
+      transition={reduced ? {duration: 0} : spring.snappy}
+      onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 48) toggle(); }}
+      className="flex items-center gap-[12px] p-[12px]">
+      <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-muted font-semibold" aria-hidden>
+        {guest.avatar_url ? <img className="size-full rounded-full object-cover" alt="" src={guest.avatar_url} /> : guest.name.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold leading-tight"><bdi>{guest.name}</bdi></p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            {role && <Shield size={14} aria-hidden />}{t(role ? "nativeGuests.organizer" : "nativeGuests.guestRole")}
           </span>
-        ) : (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-foreground/5 text-muted-foreground border border-border">
-            {t("nativeGuests.guestRole")}
-          </span>
-        )}
-
-        {/* Status dot */}
-        <div className="relative shrink-0">
-          <div className={cn("w-2.5 h-2.5 rounded-full", cfg.dot)} />
-          {guest.status === "confirmed" && (
-            <div className={cn("absolute inset-0 w-2.5 h-2.5 rounded-full animate-ping opacity-30", cfg.dot)} />
-          )}
+          {status && <span className={`event-status ${status.color}`}>
+            <status.icon size={14} aria-hidden />{t(`nativeGuests.status.${guest.status}`)}
+          </span>}
         </div>
-      </motion.div>
-    </div>
-  );
+      </div>
+      {actions && <button type="button" className="grid size-[48px] shrink-0 place-items-center rounded-2xl hover:bg-muted"
+        aria-label={t("eventStudio.actions", { name: guest.name })} aria-expanded={expanded} onClick={toggle}>
+        <Ellipsis size={21} aria-hidden />
+      </button>}
+    </motion.div>
+    {actions && expanded && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2">
+      {guest.email && <a className="inline-flex min-h-12 min-w-0 items-center gap-2 text-sm underline"
+        href={`mailto:${encodeURIComponent(guest.email).replace("%40", "@")}`}><Mail size={18} aria-hidden />{guest.email}</a>}
+      {canManage && !role && <ParticipantRemoval participant={guest} onUpdate={onRefetch} showLabel />}
+    </div>}
+  </li>;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Main Component                                                     */
-/* ------------------------------------------------------------------ */
-
-export default function NativeEventGuests({ eventSlug, participants, accessCode, onRefetch }: NativeEventGuestsProps) {
+function GuestInvitation({ eventSlug, accessCode, open, onOpenChange }: Pick<NativeEventGuestsProps, "eventSlug" | "accessCode"> & {
+  open: boolean; onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
+  const [copied, setCopied] = useState("");
   const haptics = useHaptics();
+  const changeOpen = (next: boolean) => { setCopied(""); onOpenChange(next); };
+  useBackGuard(() => { changeOpen(false); return true; }, open);
+  const link = `${getBaseUrl()}/e/${eventSlug}`;
+  async function copy(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(value);
+      haptics.success();
+    } catch { setCopied("error"); haptics.error(); }
+  }
+
+  return <Sheet open={open} onOpenChange={changeOpen}>
+    <SheetTrigger asChild>
+      <EventAction><UserPlus size={20} aria-hidden />{t("nativeGuests.inviteGuests")}</EventAction>
+    </SheetTrigger>
+    <SheetContent side="bottom" aria-describedby={undefined} className="event-sheet mx-auto max-w-xl rounded-t-[28px] bg-background px-5">
+      <SheetTitle className="mb-4 pe-12 text-start text-xl">{t("nativeGuests.inviteGuests")}</SheetTitle>
+      {[link, accessCode].map((value, i) => value && <button type="button" key={value} onClick={() => void copy(value)}
+        className="event-card mt-2 flex min-h-12 w-full items-center gap-3 p-4 text-start">
+        {i === 0 ? <Link2 aria-hidden /> : <Hash aria-hidden />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{t(i === 0 ? "nativeGuests.inviteLink" : "nativeGuests.eventCode")}</span>
+          <bdi className="block text-sm">{value}</bdi>
+        </span>
+        {copied === value ? <Check aria-hidden /> : <Copy aria-hidden />}
+      </button>)}
+      <p role="status" className="mt-3 min-h-6 text-sm">
+        {copied === "error" ? t("eventStudio.copyError") : copied && t("common.copied")}
+      </p>
+    </SheetContent>
+  </Sheet>;
+}
+
+export default function NativeEventGuests({
+  eventSlug, participants, accessCode, onRefetch, canManage, canInvite, guestRequest, onGuestConsumed,
+}: NativeEventGuestsProps) {
+  const { t, i18n } = useTranslation();
   const [search, setSearch] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedCode, setCopiedCode] = useState(false);
-
-  // Map participants to Guest shape
-  const guests = useMemo<Guest[]>(() => {
-    if (!participants?.length) return [];
-    return participants.map((p) => ({
-      id: p.id,
-      name: p.name,
-      email: p.email || "",
-      role: p.role,
-      status: p.status,
-      avatar: p.name.charAt(0).toUpperCase(),
-    }));
-  }, [participants]);
-
-  // Stats
-  const stats = useMemo(() => {
-    const confirmed = guests.filter((g) => g.status === "confirmed").length;
-    const maybe = guests.filter((g) => g.status === "maybe").length;
-    const declined = guests.filter((g) => g.status === "declined").length;
-    return { confirmed, maybe, declined };
-  }, [guests]);
-
-  // Filtered guests
+  const [filter, setFilter] = useState<GuestFilter>("all");
+  const [inviteOpen, setInviteOpen] = useState(false);
   const filtered = useMemo(() => {
-    if (!search.trim()) return guests;
-    const q = search.toLowerCase();
-    return guests.filter(
-      (g) => g.name.toLowerCase().includes(q) || g.email.toLowerCase().includes(q)
-    );
-  }, [search, guests]);
+    const matches = filterGuests(participants, search);
+    return filter === "all" ? matches : matches.filter(guest => guest.status === filter);
+  }, [participants, search, filter]);
+  const [limit, setLimit] = useState(GUEST_PAGE_SIZE);
+  const root = useRef<HTMLDivElement>(null);
+  const lastRequest = useRef<number | null>(null);
+  const searchControl = useRef<HTMLInputElement>(null);
+  const filterControl = useRef<HTMLSelectElement>(null);
+  const sentinel = useRef<HTMLButtonElement>(null);
+  const more = limit < filtered.length;
 
-  // Incremental list rendering — first batch immediately, rest on scroll
-  const [visibleCount, setVisibleCount] = useState(GUEST_PAGE_SIZE);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Only an explicit overview action should change a kept-alive list.
+  useLayoutEffect(() => {
+    if (!canInvite) setInviteOpen(false);
+    if (!guestRequest || lastRequest.current === guestRequest.id) return;
+    lastRequest.current = guestRequest.id;
+    if (guestRequest.target === "invite") {
+      if (canInvite) setInviteOpen(true);
+    } else {
+      setFilter(guestRequest.target);
+      setLimit(GUEST_PAGE_SIZE);
+      filterControl.current?.focus({ preventScroll: true });
+    }
+    const panel = root.current?.closest(".event-panel");
+    if (panel) panel.scrollTop = 0;
+    onGuestConsumed?.();
+  }, [guestRequest, onGuestConsumed, canInvite]);
 
   useEffect(() => {
-    setVisibleCount(GUEST_PAGE_SIZE);
-  }, [search]);
-
-  const visibleGuests = useMemo(
-    () => (filtered.length > visibleCount ? filtered.slice(0, visibleCount) : filtered),
-    [filtered, visibleCount]
-  );
-
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node || visibleCount >= filtered.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((count) => Math.min(count + GUEST_PAGE_SIZE, filtered.length));
-        }
-      },
-      { rootMargin: "200px" }
-    );
+    const node = sentinel.current;
+    if (!node || !more || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setLimit(n => n + GUEST_PAGE_SIZE);
+    }, { rootMargin: "200px" });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [visibleCount, filtered.length]);
+  }, [limit, more]);
 
-  // Share URL using real slug
-  const shareUrl = `${getBaseUrl()}/e/${eventSlug}`;
-
-  // Copy helpers
-  const copyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      haptics.success();
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch (error) {
-      console.error("Could not copy invite link:", error);
-      haptics.error();
-    }
-  }, [shareUrl, haptics]);
-
-  const copyCode = useCallback(() => {
-    if (!accessCode) return;
-    navigator.clipboard?.writeText(accessCode);
-    setCopiedCode(true);
-    haptics.success();
-    setTimeout(() => setCopiedCode(false), 2000);
-  }, [accessCode, haptics]);
-
-  const isEmpty = filtered.length === 0 && search.trim() !== "";
-  const noGuests = guests.length === 0;
-
-  return (
-    <div className="relative flex flex-col h-full">
-      {/* Stats Row */}
-      <div className="px-5 pt-4 pb-3">
-        <motion.div
-          className="flex gap-2"
-          variants={stagger}
-          initial="initial"
-          animate="animate"
-        >
-          {/* Confirmed */}
-          <motion.div
-            variants={staggerItem}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20"
-          >
-            <span className="text-xs font-bold text-emerald-500">&#10003;</span>
-            <span className="text-xs font-semibold text-emerald-400">
-              {stats.confirmed} {t("nativeGuests.status.confirmed")}
-            </span>
-          </motion.div>
-
-          {/* Maybe */}
-          <motion.div
-            variants={staggerItem}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full bg-amber-500/10 border border-amber-500/20"
-          >
-            <span className="text-xs font-bold text-amber-500">?</span>
-            <span className="text-xs font-semibold text-amber-400">
-              {stats.maybe} {t("nativeGuests.status.maybe")}
-            </span>
-          </motion.div>
-
-          {/* Declined */}
-          <motion.div
-            variants={staggerItem}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full bg-red-500/10 border border-red-500/20"
-          >
-            <span className="text-xs font-bold text-red-500">&#10007;</span>
-            <span className="text-xs font-semibold text-red-400">
-              {stats.declined} {t("nativeGuests.status.declined")}
-            </span>
-          </motion.div>
-        </motion.div>
+  const count = (status: Participant["status"]) => participants.filter(p => p.status === status).length;
+  const confirmed = count("confirmed");
+  const query = (value: string) => { setSearch(value); setLimit(GUEST_PAGE_SIZE); };
+  const filterLabel = (key: GuestFilter) => key === "all" ? t("eventStudio.smart.allGuests") : t(`nativeGuests.status.${key}`);
+  const clearSearch = () => {
+    query("");
+    searchControl.current?.focus({ preventScroll: true });
+  };
+  const reset = () => {
+    if (filter === "all") return clearSearch();
+    query("");
+    setFilter("all");
+    filterControl.current?.focus({ preventScroll: true });
+  };
+  return <div ref={root} className="space-y-4">
+    <EventSurface icon={Users}
+      title={participants.length ? <><span className="event-accent">{confirmed.toLocaleString(i18n.language)}</span> {t(confirmed === 1 ? "nativeGuests.status.confirmed" : "nativeDashboard.confirmed")}</> : t("nativeGuests.noGuests")}
+      context={!participants.length && canInvite ? t("nativeGuests.noGuestsDesc") : undefined}
+      action={canInvite && <GuestInvitation eventSlug={eventSlug} accessCode={accessCode} open={inviteOpen} onOpenChange={setInviteOpen} />}>
+      {participants.length > 0 && <EventMetricLinks items={(["maybe","declined","invited"] as const).map(key => ({
+        label: t(`nativeGuests.status.${key}`), value: count(key).toLocaleString(i18n.language),
+        pressed: filter === key,
+        open: () => { setFilter(filter === key ? "all" : key); setLimit(GUEST_PAGE_SIZE); },
+      }))} />}
+    </EventSurface>
+    {participants.length > 0 && <>
+      <div className="flex flex-wrap gap-[8px]">
+        <div className="relative min-w-0 flex-[2_1_11.5rem]">
+          <Search className="pointer-events-none absolute start-[14px] top-1/2 -translate-y-1/2" size={18} aria-hidden />
+          <input ref={searchControl} type="search" className={`event-field h-full !ps-[40px] [&::-webkit-search-cancel-button]:hidden ${search ? "!pe-[48px]" : "!pe-[12px]"}`}
+            aria-label={t("nativeGuests.searchPlaceholder")} placeholder={t("nativeGuests.searchPlaceholder")}
+            value={search} onChange={e => query(e.target.value)} />
+          {search && <button className="absolute end-0 top-0 grid h-full w-[48px] place-items-center" type="button"
+            aria-label={t("native.events.clearSearch")} onClick={clearSearch}><X size={18} aria-hidden /></button>}
+        </div>
+        <label className={`relative flex min-h-[48px] min-w-0 flex-auto items-center justify-center gap-[8px] rounded-2xl border px-[12px] py-[8px] text-sm font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 ${filter === "all" ? "border-border bg-card text-card-foreground" : "border-[var(--studio-ink)] bg-[var(--studio-cta)] text-[var(--studio-ink)]"}`}>
+          <ListFilter size={17} aria-hidden className="shrink-0" />
+          <span aria-hidden>{filterLabel(filter)}{(filter !== "all" || search.trim()) && ` · ${filtered.length.toLocaleString(i18n.language)}`}</span>
+          <ChevronDown size={16} aria-hidden className="shrink-0" />
+          <select ref={filterControl} className="absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)] cursor-pointer text-base opacity-0"
+            aria-label={t("eventStudio.smart.filterStatus")} value={filter}
+            onChange={e => { setFilter(e.target.value as GuestFilter); setLimit(GUEST_PAGE_SIZE); }}>
+            {(["all", "confirmed", "maybe", "declined", "invited"] as const).map(key =>
+              <option key={key} value={key}>{filterLabel(key)}</option>)}
+          </select>
+        </label>
       </div>
-
-      {/* Search Bar */}
-      <div className="px-5 pb-3">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={spring.soft}
-          className="relative"
-        >
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("nativeGuests.searchPlaceholder")}
-            className={cn(
-              "w-full h-10 pl-10 pr-4 rounded-xl text-sm",
-              "bg-foreground/[0.06] backdrop-blur-lg border border-border",
-              "text-foreground placeholder:text-muted-foreground/60",
-              "focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/40",
-              "transition-all"
-            )}
-          />
-        </motion.div>
-      </div>
-
-      {/* Guest List */}
-      <div className="flex-1 overflow-y-auto native-scroll px-5 pb-4">
-        {noGuests ? (
-          /* Empty State — no guests at all */
-          <motion.div
-            {...blissBloom}
-            className="flex flex-col items-center justify-center py-16 text-center"
-          >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/15 to-fuchsia-500/10 border border-violet-500/20 flex items-center justify-center mb-4">
-              <UserPlus className="w-7 h-7 text-violet-400" />
-            </div>
-            <p className="text-base font-display font-semibold text-foreground mb-1">
-              Noch keine Gäste
-            </p>
-            <p className="text-sm text-muted-foreground max-w-[240px]">
-              Lade Freunde und Familie ein, damit sie zusagen können.
-            </p>
-          </motion.div>
-        ) : isEmpty ? (
-          /* Empty search results */
-          <motion.div
-            {...blissBloom}
-            className="flex flex-col items-center justify-center py-16 text-center"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center mb-3">
-              <Search className="w-6 h-6 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-semibold text-foreground mb-0.5">
-              Kein Ergebnis
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Kein Gast passt zu "{search}"
-            </p>
-          </motion.div>
-        ) : (
-          /* Guest cards */
-          <motion.div
-            className="flex flex-col gap-2"
-            variants={stagger}
-            initial="initial"
-            animate="animate"
-          >
-            <AnimatePresence mode="popLayout">
-              {visibleGuests.map((guest) => (
-                <motion.div
-                  key={guest.id}
-                  variants={staggerItem}
-                  layout
-                  exit={{ opacity: 0, x: -60, transition: { duration: 0.2 } }}
-                  className="native-card-cv"
-                >
-                  <GuestCard guest={guest} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-            {/* Invisible sentinel — reveals the next batch when scrolled near */}
-            {visibleCount < filtered.length && (
-              <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
-            )}
-          </motion.div>
-        )}
-
-        {/* Invite Section */}
-        <motion.div
-            className="mt-6 flex flex-col gap-3 pb-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring.soft, delay: 0.3 }}
-          >
-            {/* Invite Button */}
-            <motion.button
-              whileTap={{ scale: 0.97 }}
-              transition={spring.snappy}
-              onClick={() => haptics.medium()}
-              className={cn(
-                "w-full py-3.5 rounded-2xl font-semibold text-sm text-white",
-                "bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600",
-                "shadow-[0_4px_24px_rgba(139,92,246,0.35)]",
-                "active:shadow-[0_2px_12px_rgba(139,92,246,0.25)]",
-                "flex items-center justify-center gap-2",
-                "transition-shadow"
-              )}
-            >
-              <UserPlus className="w-4.5 h-4.5" />
-              Gäste einladen
-            </motion.button>
-
-            {/* Share Link Card */}
-            <motion.div
-              whileTap={{ scale: 0.98 }}
-              transition={spring.snappy}
-              onClick={copyLink}
-              className={cn(
-                "flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer",
-                "bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur",
-                "border border-border"
-              )}
-            >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(6,182,212,0.25)]">
-                <Link2 className="w-4 h-4 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-foreground">{t("nativeGuests.inviteLink")}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {shareUrl.replace(/^https?:\/\//, "")}
-                </p>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-foreground/5 border border-border flex items-center justify-center shrink-0">
-                {copiedLink ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-                )}
-              </div>
-            </motion.div>
-
-            {/* Access Code Card */}
-            <motion.div
-              whileTap={{ scale: 0.98 }}
-              transition={spring.snappy}
-              onClick={copyCode}
-              className={cn(
-                "flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer",
-                "bg-gradient-to-br from-foreground/[0.08] to-foreground/5 backdrop-blur",
-                "border border-border"
-              )}
-            >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(139,92,246,0.25)]">
-                <Hash className="w-4 h-4 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-foreground">{t("nativeGuests.eventCode")}</p>
-                <p className="text-sm font-mono font-bold tracking-widest text-foreground">
-                  {accessCode || "—"}
-                </p>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-foreground/5 border border-border flex items-center justify-center shrink-0">
-                {copiedCode ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-      </div>
-    </div>
-  );
+      <span className="sr-only" role="status">{t("eventStudio.guestCount")} · {filtered.length.toLocaleString(i18n.language)}</span>
+      {filtered.length === 0 ? <div className="event-card space-y-2 p-5 text-center">
+        <h3 className="font-semibold">{t("nativeGuests.noResults")}</h3>
+        {search.trim() && <p className="text-sm">{t("nativeGuests.noResultsFor", { query: search.trim() })}</p>}
+        <button type="button" className="event-filter" onClick={reset}>
+          {t(filter === "all" ? "native.events.clearSearch" : "eventStudio.smart.reset")}
+        </button>
+      </div> : <ul className="grid gap-2 md:grid-cols-2 md:items-start">
+        {filtered.slice(0,limit).map(guest => <GuestRow key={guest.id} guest={guest} canManage={canManage} onRefetch={onRefetch} />)}
+      </ul>}
+      {more && <button type="button" ref={sentinel} className="event-filter" onClick={() => setLimit(n => n + GUEST_PAGE_SIZE)}>{t("eventStudio.more")}</button>}
+    </>}
+  </div>;
 }

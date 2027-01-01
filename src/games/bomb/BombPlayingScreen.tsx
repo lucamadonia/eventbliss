@@ -5,7 +5,8 @@ import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, CheckCircle2, XCircle } from 'lucide-react';
 import type { GameState } from './BombGame';
-import { PartyTurnRibbon, useSeatAvatar, type TurnRibbonKind, type TurnRibbonPlayer } from '../ui/PartyTurnRibbon';
+import { PartyTurnRibbon, type TurnRibbonKind, type TurnRibbonPlayer } from "../ui/PartyTurnRibbon";
+import { useSeatAvatar } from "../ui/useSeatAvatar";
 import { SeatAvatar } from '@/components/native/party/PartySheet';
 import { playerGlow } from '@/lib/party-motion';
 
@@ -38,9 +39,10 @@ export default function BombPlayingScreen({ state, progress, timeLeft, onWeiter,
   const seatAvatar = useSeatAvatar();
   const timerSeconds = timeLeft ?? Math.max(0, Math.round((1 - progress) * ((state.timerMin + state.timerMax) / 2)));
 
+  const vibrationStep = Math.round(progress * 20);
   useEffect(() => {
-    triggerVibration(progress);
-  }, [Math.round(progress * 20)]);
+    triggerVibration(vibrationStep / 20);
+  }, [vibrationStep]);
 
   return <GameStage gameId="bomb" className="bomb-console bomb-playing" data-critical={progress > .75}>
     <StageHeader title={holder ? t('games.bomb.partyRound', 'Runde {{round}} von {{total}}', { round: state.round, total: state.totalRounds }) : player.name} eyebrow={t('games.bomb.name')} subtitle={holder ? undefined : t('games.bomb.roundLabel', { round: state.round, total: state.totalRounds })}

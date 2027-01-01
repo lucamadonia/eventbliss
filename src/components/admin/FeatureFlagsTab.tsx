@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,7 +52,8 @@ export default function FeatureFlagsTab() {
     setIsLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  const loadFlags = useEventCallback(() => { load(); });
+  useEffect(() => loadFlags(), [loadFlags]);
 
   const toggleFlag = async (flag: FeatureFlag) => {
     setToggling(flag.id);

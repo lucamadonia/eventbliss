@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,7 +69,8 @@ export default function AuditLogTab() {
     setIsLoading(false);
   };
 
-  useEffect(() => { load(); }, [targetFilter]);
+  const loadAuditLog = useEventCallback(() => { load(); });
+  useEffect(() => loadAuditLog(), [targetFilter, loadAuditLog]);
 
   const filtered = entries.filter((e) => {
     if (!searchTerm) return true;

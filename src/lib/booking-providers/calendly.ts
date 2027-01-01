@@ -29,13 +29,13 @@ export class CalendlyProvider implements BookingProvider {
 
   // ---- Configuration check ----
 
-  isConfigured(config: Record<string, any>): boolean {
+  isConfigured(config: Partial<import('./types').ProviderConfig>): boolean {
     return Boolean(config.accessToken || config.apiKey);
   }
 
   // ---- Availability ----
 
-  async getAvailability(config: Record<string, any>, dateRange: DateRange): Promise<TimeSlot[]> {
+  async getAvailability(config: Partial<import('./types').ProviderConfig>, dateRange: DateRange): Promise<TimeSlot[]> {
     const token = config.accessToken || config.apiKey;
     const eventTypeId = config.eventTypeId;
 
@@ -61,7 +61,7 @@ export class CalendlyProvider implements BookingProvider {
     }
 
     const data = await response.json();
-    const slots: TimeSlot[] = (data.collection ?? []).map((slot: any) => {
+    const slots: TimeSlot[] = (data.collection ?? []).map((slot) => {
       const start = new Date(slot.start_time);
       const end = slot.end_time ? new Date(slot.end_time) : new Date(start.getTime() + 30 * 60_000);
 
@@ -79,7 +79,7 @@ export class CalendlyProvider implements BookingProvider {
   // ---- Create booking (redirect-based) ----
 
   async createBooking(
-    config: Record<string, any>,
+    config: Partial<import('./types').ProviderConfig>,
     params: ExternalBookingParams,
   ): Promise<ExternalBookingResult> {
     // Calendly does not support direct booking creation via API.
@@ -109,7 +109,7 @@ export class CalendlyProvider implements BookingProvider {
 
   // ---- Cancel booking ----
 
-  async cancelBooking(config: Record<string, any>, externalBookingId: string): Promise<void> {
+  async cancelBooking(config: Partial<import('./types').ProviderConfig>, externalBookingId: string): Promise<void> {
     const token = config.accessToken || config.apiKey;
     if (!token) {
       throw new Error('Calendly: accessToken/apiKey wird für Stornierung benötigt');
@@ -206,7 +206,7 @@ export class CalendlyProvider implements BookingProvider {
     return url.toString();
   }
 
-  async handleCallback(code: string, _agencyId: string): Promise<Record<string, any>> {
+  async handleCallback(code: string, _agencyId: string): Promise<Record<string, unknown>> {
     const response = await fetch(`${CALENDLY_AUTH_BASE}/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

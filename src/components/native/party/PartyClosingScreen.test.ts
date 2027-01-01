@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { podiumOrder } from './PartyClosingScreen';
+import { podiumOrder } from "./party-closing-screen-utils";
 
 describe('podiumOrder', () => {
   it('puts the winner in the middle: 2 · 1 · 3', () => {

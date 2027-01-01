@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,7 +8,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GradientButton } from "@/components/ui/GradientButton";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,8 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
     }
   };
 
-  useEffect(() => { if (event?.id) fetchExpenses(); }, [event?.id]);
+  const refreshExpenses = useEventCallback(() => { if (event?.id) fetchExpenses(); });
+  useEffect(() => refreshExpenses(), [event?.id, refreshExpenses]);
 
   // Computed stats
   const totalExpenses = useMemo(() => expenses.reduce((sum, e) => sum + (e.amount || 0), 0), [expenses]);
@@ -182,7 +184,7 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
     const personShares = shares.filter(s => s.participant_id === fromId);
     for (const share of personShares) {
       await supabase.from("expense_shares")
-        .update({ is_paid: settle, paid_at: settle ? new Date().toISOString() : null } as any)
+        .update({ is_paid: settle, paid_at: settle ? new Date().toISOString() : null })
         .eq("id", share.id);
     }
     toast.success(settle ? t("expenses.transferSettled", "Transfer marked as paid") : t("expenses.transferUnsettled", "Transfer marked as unpaid"));
@@ -198,7 +200,7 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
 
   const handleMarkPaid = async (shareId: string, isPaid: boolean) => {
     const { error } = await supabase.from("expense_shares")
-      .update({ is_paid: isPaid, paid_at: isPaid ? new Date().toISOString() : null } as any)
+      .update({ is_paid: isPaid, paid_at: isPaid ? new Date().toISOString() : null })
       .eq("id", shareId);
     if (error) { toast.error(error.message); return; }
     toast.success(isPaid ? t("expenses.markedPaid", "Marked as paid") : t("expenses.markedUnpaid", "Marked as unpaid"));
@@ -225,17 +227,17 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
     try {
       if (editingExpense) {
         const { error } = await supabase.from("expenses").update({
-          description: description.trim(), amount: parseFloat(amount), category,
+          description: description.trim(), amount: parseFloat(amount), category: category as import("@/integrations/supabase/types").Enums<"expense_category">,
           paid_by_participant_id: paidBy || null,
-        } as any).eq("id", editingExpense.id);
+        }).eq("id", editingExpense.id);
         if (error) throw error;
         toast.success(t("expenses.updated", "Expense updated"));
       } else {
         const parsedAmount = parseFloat(amount);
         const { data: newExpense, error } = await supabase.from("expenses").insert({
           event_id: event.id, description: description.trim(), amount: parsedAmount,
-          currency, category, paid_by_participant_id: paidBy || null, split_type: "equal",
-        } as any).select().single();
+          currency, category: category as import("@/integrations/supabase/types").Enums<"expense_category">, paid_by_participant_id: paidBy || null, split_type: "equal",
+        }).select().single();
         if (error) throw error;
         // Auto-create expense_shares for all confirmed participants
         if (newExpense && confirmedParticipants.length > 0) {
@@ -246,13 +248,13 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
             amount: Math.round(shareAmount * 100) / 100,
             is_paid: p.id === paidBy, // Auto-mark payer as paid
           }));
-          await supabase.from("expense_shares").insert(shareRows as any);
+          await supabase.from("expense_shares").insert(shareRows);
         }
         toast.success(t("expenses.added", "Expense added"));
       }
       setAddDialogOpen(false);
       fetchExpenses();
-    } catch (err: any) {
+    } catch (err) {
       toast.error(err.message || "Error");
     } finally {
       setSaving(false);
@@ -261,7 +263,7 @@ export const ExpensesTab = ({ event, participants }: ExpensesTabProps) => {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("expenses")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id } as any).eq("id", id);
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id }).eq("id", id);
     if (error) { toast.error(error.message); return; }
     toast.success(t("expenses.deleted", "Expense deleted"));
     fetchExpenses();

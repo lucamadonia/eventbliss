@@ -22,7 +22,7 @@ export function useMarketplaceTier(agencyId: string | undefined) {
     enabled: !!agencyId,
     queryFn: async (): Promise<MarketplaceTierFeatures> => {
       // Get agency's subscription
-      const { data: sub } = await (supabase.from as any)("agency_marketplace_subscriptions")
+      const { data: sub } = await supabase.from("agency_marketplace_subscriptions")
         .select("tier, is_active")
         .eq("agency_id", agencyId)
         .maybeSingle();
@@ -30,7 +30,7 @@ export function useMarketplaceTier(agencyId: string | undefined) {
       const tier = sub?.is_active ? (sub.tier || "starter") : "starter";
 
       // Get tier config
-      const { data: config } = await (supabase.from as any)("marketplace_plan_configs")
+      const { data: config } = await supabase.from("marketplace_plan_configs")
         .select("*")
         .eq("tier", tier)
         .single();
@@ -45,7 +45,7 @@ export function useMarketplaceTier(agencyId: string | undefined) {
       }
 
       return {
-        tier: config.tier,
+        tier: config.tier as MarketplaceTierFeatures["tier"],
         displayName: config.display_name,
         maxListings: config.max_listings,
         hasProfilePage: config.has_profile_page,
@@ -55,7 +55,7 @@ export function useMarketplaceTier(agencyId: string | undefined) {
         commissionRate: config.commission_rate_percent,
         priceCents: config.price_cents,
         billingInterval: config.billing_interval,
-        features: config.features || [],
+        features: Array.isArray(config.features) ? config.features.filter((v): v is string => typeof v === "string") : [],
         isActive: true,
       };
     },
@@ -67,7 +67,7 @@ export function useMarketplacePlanConfigs() {
   return useQuery({
     queryKey: ["marketplace-plan-configs"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_plan_configs")
+      const { data, error } = await supabase.from("marketplace_plan_configs")
         .select("*")
         .eq("is_active", true)
         .order("sort_order");

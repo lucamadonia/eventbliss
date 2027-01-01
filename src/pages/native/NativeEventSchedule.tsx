@@ -3,27 +3,35 @@
  * Vertical timeline per day with expand-on-tap cards. Organisers add, edit
  * and delete activities on any day; everyone else reads the plan.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScheduleGames } from "@/components/dashboard/ScheduleGames";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEventAddRequest, type EventAddRequestProps } from "@/hooks/useEventAddRequest";
+import { useEventClock } from "@/hooks/useEventClock";
+import { nativeScheduleKey, useNativeSchedule } from "@/hooks/useNativeSchedule";
 import { useTranslation } from "react-i18next";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Calendar, ChevronDown, Clock, MapPin, Pencil, Plus, Receipt, User, WifiOff } from "lucide-react";
+import { EventAction, EventSurface } from "@/components/dashboard/EventSurface";
+import { ScheduleIcon } from "@/components/dashboard/ScheduleIcon";
+import { liveActivity, localEventDay } from "@/lib/schedule-focus";
+import { minuteOfDay } from "@/lib/schedule-games";
+import { AlertTriangle, Calendar, ChevronDown, Clock, MapPin, Pencil, Plus, Receipt, User } from "lucide-react";
 import { useHaptics } from "@/hooks/useHaptics";
-import { spring, stagger, duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  CATEGORY_META, activityCategory, computeDuration, dayAfter, formatDayLabel, formatMoney, groupCost, hhmm, isoDay, overlappingIds, plannedTotal,
+  dayAfter, formatMoney, groupCost, isoDay, overlappingIds, plannedTotal,
 } from "@/lib/schedule-utils";
 import { AddExpenseSheet } from "@/components/expenses-v2/AddExpenseSheet";
 import NativeScheduleActivityForm, { type ActivityDraft, type ScheduleActivity } from "./NativeScheduleActivityForm";
 
-interface NativeEventScheduleProps {
+interface NativeEventScheduleProps extends EventAddRequestProps {
+  eventId?: string;
   eventSlug: string;
   eventName: string;
+  timezone?: string | null;
   agendaDay?: string | null;
+  agendaVisit?: string;
   /** Organisers plan; guests read. The database enforces the same rule. */
   canManage: boolean;
   participants: { id: string; name: string; status?: string }[];
@@ -35,51 +43,21 @@ interface NativeEventScheduleProps {
   currentParticipantId?: string;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Animation variants                                                 */
-/* ------------------------------------------------------------------ */
-
-const timelineLineVariant = {
-  initial: { scaleY: 0, originY: 0 },
-  animate: { scaleY: 1, transition: { duration: duration.dramatic, ease: ease.out, delay: 0.15 } },
-};
-
-const dotVariant = {
-  initial: { scale: 0, opacity: 0 },
-  animate: (i: number) => ({ scale: 1, opacity: 1, transition: { ...spring.bouncy, delay: 0.2 + i * 0.08 } }),
-};
-
-const cardVariant = {
-  initial: { opacity: 0, x: 24, scale: 0.95 },
-  animate: (i: number) => ({ opacity: 1, x: 0, scale: 1, transition: { ...spring.soft, delay: 0.25 + i * 0.08 } }),
-};
-
-const timeVariant = {
-  initial: { opacity: 0, x: -12 },
-  animate: (i: number) => ({ opacity: 1, x: 0, transition: { ...spring.snappy, delay: 0.2 + i * 0.08 } }),
-};
-
-const expandVariant = {
-  initial: { height: 0, opacity: 0 },
-  animate: { height: "auto", opacity: 1, transition: { ...spring.soft, opacity: { duration: duration.quick } } },
-  exit: { height: 0, opacity: 0, transition: { duration: duration.quick, ease: ease.in } },
-};
-
-const fabVariant = {
-  initial: { scale: 0, rotate: -90 },
-  animate: { scale: 1, rotate: 0, transition: { ...spring.bouncy, delay: 0.5 } },
-};
-
-/* ------------------------------------------------------------------ */
-/*  Component                                                          */
-/* ------------------------------------------------------------------ */
-
-export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, canManage, participants, currency, canRecordExpense, currentParticipantId }: NativeEventScheduleProps) {
+export default function NativeEventSchedule({
+  eventId: expectedId, eventSlug, eventName, timezone, agendaDay, agendaVisit, canManage,
+  participants, currency, canRecordExpense, currentParticipantId, addRequest, onAddConsumed,
+}: NativeEventScheduleProps) {
   const { t, i18n } = useTranslation();
   const haptics = useHaptics();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  useEffect(() => { if (agendaDay) setSelectedDate(agendaDay); }, [agendaDay]);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!agendaDay) return;
+    setSelectedDate(agendaDay);
+    const panel = body.current?.closest(".event-panel");
+    if (panel) panel.scrollTop = 0;
+  }, [agendaDay, agendaVisit]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   /** null = closed; "new" = add on `formDate`; otherwise the activity being edited. */
   const [formFor, setFormFor] = useState<ScheduleActivity | "new" | null>(null);
@@ -88,46 +66,9 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
   /** Planned cost being turned into a real expense; the estimate itself is never an expense. */
   const [expenseFor, setExpenseFor] = useState<ScheduleActivity | null>(null);
 
-  const queryKey = useMemo(() => ["native-schedule", eventSlug], [eventSlug]);
-  const { data: scheduleData, isPending: loading, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const { data: eventData, error: eventError } = await supabase
-        .from("events")
-        .select("id, event_date")
-        .eq("slug", eventSlug)
-        .maybeSingle();
-      // A failed request is an error, not an empty schedule.
-      if (eventError) throw eventError;
-      if (!eventData) return { eventId: null as string | null, eventDate: null as string | null, activities: [] as ScheduleActivity[] };
-
-      const { data, error } = await supabase
-        .from("schedule_activities")
-        .select("*")
-        .eq("event_id", eventData.id)
-        .order("day_date", { ascending: true })
-        .order("start_time", { ascending: true });
-      if (error) throw error;
-
-      const activities: ScheduleActivity[] = (data || []).map((a) => ({
-        id: a.id,
-        dayDate: a.day_date,
-        startTime: hhmm(a.start_time),
-        endTime: hhmm(a.end_time),
-        title: a.title,
-        category: activityCategory(a.category),
-        description: a.description || "",
-        notes: a.notes || "",
-        location: a.location || "",
-        estimatedCost: a.estimated_cost != null ? Number(a.estimated_cost) : null,
-        costPerPerson: a.cost_per_person ?? true,
-        currency: a.currency || "EUR",
-        responsibleId: a.responsible_participant_id ?? null,
-      }));
-
-      return { eventId: eventData.id as string | null, eventDate: (eventData.event_date as string | null)?.slice(0, 10) ?? null, activities };
-    },
-  });
+  const queryKey = nativeScheduleKey(eventSlug);
+  const { data, isPending: loading, isError, refetch } = useNativeSchedule(eventSlug);
+  const scheduleData = expectedId && data?.eventId !== expectedId ? undefined : data;
 
   const eventId = scheduleData?.eventId ?? null;
   const eventDate = scheduleData?.eventDate ?? null;
@@ -140,13 +81,16 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
     return [...days].sort();
   }, [allActivities, eventDate]);
 
-  const today = isoDay(new Date());
+  const now = useEventClock();
+  const today = localEventDay(now, timezone) ?? isoDay(new Date(now));
   const activeDate = selectedDate && dayDates.includes(selectedDate) ? selectedDate
     : dayDates.includes(today) ? today
     : eventDate && dayDates.includes(eventDate) ? eventDate
     : dayDates[0] ?? null;
   const activities = useMemo(() => allActivities.filter((activity) => activity.dayDate === activeDate), [allActivities, activeDate]);
+  const live = useMemo(() => liveActivity(activities, activeDate, timezone, now), [activities, activeDate, timezone, now]);
   const overlapping = useMemo(() => overlappingIds(activities), [activities]);
+  const minutes = useMemo(() => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "minute" }), [i18n.language]);
   const dayTotal = useMemo(() => plannedTotal(activities, participants.length), [activities, participants.length]);
   const expensePrefill = useMemo(() => expenseFor ? {
     amount: groupCost(expenseFor, participants.length),
@@ -160,16 +104,33 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
-  const openCreate = (day: string) => {
-    haptics.medium();
+  const openCreate = (day: string, feedback = true) => {
+    if (feedback) haptics.medium();
     setFormDate(day);
     setFormFor("new");
   };
 
+  const newActivityDate = activeDate ?? eventDate ?? today;
+  const { trigger } = useEventAddRequest({
+    addRequest, onAddConsumed, loading, failed: isError,
+    canAdd: canManage && (loading || !!eventId),
+    open: () => {
+      if (formFor || expenseFor || busy) return;
+      const panel = body.current?.closest(".event-panel");
+      if (panel) panel.scrollTop = 0;
+      // Respect any subsequent manual day selection, even after a deep link.
+      openCreate(newActivityDate, false);
+    },
+    close: () => setFormFor(null),
+  });
+  useEffect(() => {
+    if (!canRecordExpense || !eventId) setExpenseFor(null);
+  }, [canRecordExpense, eventId]);
+
   const editing = formFor && formFor !== "new" ? formFor : null;
 
   const handleSave = async (draft: ActivityDraft) => {
-    if (!eventId || busy) return;
+    if (!canManage || !eventId || busy) return;
     setBusy(true);
     const row = {
       title: draft.title,
@@ -204,7 +165,7 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
   };
 
   const handleDelete = async () => {
-    if (!editing || busy) return;
+    if (!canManage || !editing || busy) return;
     setBusy(true);
     const { data, error } = await supabase.from("schedule_activities").delete().eq("id", editing.id).select("id");
     if (error || !data?.length) {
@@ -225,313 +186,139 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
   /*  Render                                                           */
   /* ---------------------------------------------------------------- */
 
-  const showDays = !loading && !isError && (dayDates.length > 1 || (canManage && dayDates.length > 0));
-  const newActivityDate = activeDate ?? eventDate ?? today;
+  const formatDay = (day: string) => new Date(day + "T12:00:00").toLocaleDateString(i18n.language, {
+    weekday: "short", day: "numeric", month: "long", year: "numeric",
+  });
+
+  if (loading) return <div aria-busy="true" className="space-y-4">
+    <div className="h-40 rounded-[28px] bg-muted" />
+    {[1, 2, 3].map(key => <div key={key} className="event-card h-24 space-y-3 p-4">
+      <div className="h-4 w-2/3 rounded bg-muted" />
+      <div className="h-4 w-1/3 rounded bg-muted" />
+    </div>)}
+  </div>;
+
+  const retry = <div role="alert" className="event-card flex flex-wrap items-center justify-between gap-4 p-4">
+    {t(isError ? "nativeSchedule.loadError" : "nativeDashboard.notFound")}
+    <button type="button" className="event-filter" onClick={() => void refetch()}>{t("common.retry")}</button>
+  </div>;
+  if (!eventId) return retry;
 
   return (
-    <div className="relative flex flex-col h-full bg-background">
-      {/* ------- Day Selector ------- */}
-      {showDays && (
-        <div className="flex items-center gap-2 px-5 pt-4 pb-2 overflow-x-auto no-scrollbar">
-          {dayDates.map((day) => {
-            const active = day === activeDate;
-            return (
-              <button
-                key={day}
-                type="button"
-                aria-pressed={active}
-                onClick={() => { haptics.light(); setSelectedDate(day); setExpandedId(null); }}
-                className="relative shrink-0 h-9 px-4 rounded-full text-sm font-semibold transition-colors"
-              >
-                {active && (
-                  <motion.span
-                    layoutId="day-pill"
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 shadow-lg shadow-violet-500/25"
-                    transition={spring.snappy}
-                  />
-                )}
-                <span className={cn("relative z-10", active ? "text-white" : "text-muted-foreground")}>
-                  {formatDayLabel(day, i18n.language)}
-                </span>
-              </button>
-            );
-          })}
-          {/* Another day: the form opens on the day after the last one; the date stays editable there. */}
-          {canManage && (
-            <button
-              type="button"
-              aria-label={t("nativeSchedule.addDay")}
-              onClick={() => openCreate(dayAfter(dayDates[dayDates.length - 1]))}
-              className="shrink-0 inline-flex items-center gap-1 h-9 px-3 rounded-full border border-dashed border-border text-sm font-medium text-muted-foreground active:bg-foreground/5"
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              {t("nativeSchedule.addDay")}
-            </button>
-          )}
+    <div ref={body} className="space-y-4 [overflow-wrap:anywhere]">
+      {isError && retry}
+      <EventSurface
+        label={live ? t(`eventStudio.responses.${live.state}`) : undefined}
+        icon={Clock}
+        title={live
+          ? <><bdi className="event-accent tabular-nums">{live.item.startTime}</bdi> {live.item.title}</>
+          : dayDates.length === 1 && activeDate ? formatDay(activeDate) : t("eventStudio.responses.todayItems")}
+        context={live?.item.location && <span className="flex items-center gap-2"><MapPin size={16} aria-hidden />{live.item.location}</span>}
+        action={canManage && <EventAction ref={trigger} onClick={() => openCreate(newActivityDate)}>
+          <Plus aria-hidden size={18} />{t("eventStudio.responses.addActivity")}
+        </EventAction>}
+      />
+      {(dayDates.length > 1 || (activeDate && (live || canManage))) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {dayDates.length === 1 && !live && <h3 className="text-lg font-semibold leading-tight">{t("eventStudio.responses.todayItems")}</h3>}
+          {dayDates.length > 1 ? (
+            <select className="event-field flex-[1_1_12rem]" aria-label={t("planner.form.date")}
+              value={activeDate ?? ""} onChange={(e) => {
+                haptics.select();
+                setSelectedDate(e.target.value);
+                setExpandedId(null);
+              }}>
+              {dayDates.map(day => <option key={day} value={day}>{formatDay(day)}</option>)}
+            </select>
+          ) : live && activeDate && <span className="flex items-center gap-2 text-sm font-semibold">
+            <Calendar aria-hidden size={18} />{formatDay(activeDate)}
+          </span>}
+          {canManage && <button type="button" className="event-filter ms-auto"
+            onClick={() => openCreate(dayAfter(dayDates[dayDates.length - 1]))}>
+            <Plus size={16} aria-hidden />{t("nativeSchedule.addDay")}
+          </button>}
         </div>
       )}
 
-      {/* ------- Timeline ------- */}
-      <div className="flex-1 overflow-y-auto native-scroll px-5 pb-28 pt-4">
-        {canManage && eventId && !loading && !isError && <div className="mb-4">
-          <ScheduleGames eventId={eventId} eventName={eventName} day={newActivityDate} currency={currency}
-            players={participants.filter(p => p.status !== 'declined').length}
-            activities={allActivities.map(a => ({day_date:a.dayDate, start_time:a.startTime, end_time:a.endTime, description:a.description}))}
-            onSaved={async day => { await queryClient.invalidateQueries({ queryKey }); setSelectedDate(day); }} />
-        </div>}
-        {loading ? (
-          <div className="flex flex-col gap-4 pt-2" aria-busy="true">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-start gap-0 animate-pulse">
-                <div className="w-[42px] shrink-0 pt-3 text-right">
-                  <div className="h-4 w-10 bg-muted/40 rounded ml-auto" />
+      {activities.length === 0 ? (
+        <div className="event-card space-y-2 p-4">
+          <h3 className="text-base font-semibold">{t(allActivities.length ? "nativeSchedule.noActivitiesDay" : "nativeSchedule.noActivities")}</h3>
+          {!canManage && <p className="text-sm text-muted-foreground">{t("nativeSchedule.noActivitiesGuest")}</p>}
+        </div>
+      ) : (
+        <ol className="relative space-y-4 border-s border-border ps-5 ms-1" key={activeDate}>
+          {activities.map(act => {
+            const expanded = expandedId === act.id;
+            const details = [act.description, act.notes].filter(Boolean).join("\n\n");
+            const responsible = personName(act.responsibleId);
+            const estimate = act.estimatedCost != null ? formatMoney(act.estimatedCost, act.currency, i18n.language) : null;
+            const recordable = canRecordExpense && (act.estimatedCost ?? 0) > 0;
+            const hasDetails = !!(details || act.location || canManage || recordable);
+            const highlighted = live?.item.id === act.id;
+            const start = minuteOfDay(act.startTime);
+            const end = minuteOfDay(act.endTime);
+            const summary = <>
+              <span className="flex flex-wrap items-center gap-2">
+                <bdi dir="ltr" className="text-base font-semibold tabular-nums">
+                  {act.startTime ?? "–"}{act.endTime && `–${act.endTime}`}
+                </bdi>
+                {start !== undefined && end !== undefined && end > start &&
+                  <span className="text-sm text-muted-foreground">{minutes.format(end - start)}</span>}
+                {overlapping.has(act.id) && <span className="event-status bg-amber-500/15 text-amber-900 dark:text-amber-200">
+                  <AlertTriangle size={14} aria-hidden />{t("nativeSchedule.overlap")}
+                </span>}
+                {hasDetails && <ChevronDown size={18} aria-hidden className={cn("ms-auto motion-safe:transition-transform", expanded && "rotate-180")} />}
+              </span>
+              <span className="block text-lg font-semibold leading-tight">{act.title}</span>
+              {act.location && !expanded && <span className="flex items-center gap-2 text-sm">
+                <MapPin aria-hidden size={16}/>{act.location}
+              </span>}
+              <span className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground empty:hidden">
+                {act.category !== "other" && <span className="flex items-center gap-2"><ScheduleIcon category={act.category} />{t(`nativeSchedule.categories.${act.category}`)}</span>}
+                {responsible && <span className="flex min-w-0 items-center gap-2"><User size={16} aria-hidden />{responsible}</span>}
+                {estimate && <span className="tabular-nums">{t("nativeSchedule.plannedTotal")} · {act.costPerPerson ? t("nativeSchedule.perPersonAmount", { amount: estimate }) : estimate}</span>}
+              </span>
+            </>;
+            return <li key={act.id} className="event-card relative" aria-current={highlighted && live?.state === "now" ? "time" : undefined}>
+              <span aria-hidden className={cn("absolute -start-[27px] top-6 size-3 rounded-full ring-4 ring-background",
+                highlighted ? "bg-primary" : "bg-muted-foreground")} />
+              {hasDetails ? (
+                <button type="button" className="w-full space-y-2 rounded-[inherit] p-4 text-start hover:bg-muted/40"
+                  aria-expanded={expanded} onClick={() => toggleExpand(act.id)}>{summary}</button>
+              ) : <div className="space-y-2 p-4">{summary}</div>}
+              {hasDetails && expanded && (
+                <div className="space-y-3 border-t p-4">
+                  {details && <p className="whitespace-pre-line text-sm leading-relaxed">{details}</p>}
+                  {act.location && <a href={`https://maps.google.com/?q=${encodeURIComponent(act.location)}`}
+                    target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center gap-2 text-sm underline underline-offset-2">
+                    <MapPin size={16} aria-hidden />{act.location}
+                  </a>}
+                  {(canManage || recordable) && <div className="flex flex-wrap gap-2">
+                    {canManage && <button type="button" className="event-filter" onClick={() => { haptics.light(); setFormFor(act); }}>
+                      <Pencil size={16} aria-hidden />{t("common.edit")}
+                    </button>}
+                    {recordable && <button type="button" className="event-filter" onClick={() => { haptics.light(); setExpenseFor(act); }}>
+                      <Receipt size={16} aria-hidden />{t("nativeSchedule.recordExpense")}
+                    </button>}
+                  </div>}
                 </div>
-                <div className="relative shrink-0 w-[26px] flex justify-center pt-3.5 z-10">
-                  <div className="w-3 h-3 rounded-full bg-muted/40" />
-                </div>
-                <div className="flex-1 min-w-0 pb-3">
-                  <div className="rounded-2xl p-3.5 border border-border/30 bg-card/40 space-y-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-muted/40 shrink-0" />
-                      <div className="flex-1 space-y-1.5">
-                        <div className="h-4 w-3/4 bg-muted/40 rounded" />
-                        <div className="h-3 w-1/2 bg-muted/30 rounded" />
-                      </div>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <div className="h-5 w-12 bg-muted/30 rounded-md" />
-                      <div className="h-5 w-16 bg-muted/30 rounded-md" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : isError ? (
-          <div role="alert" className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-            <div className="flex items-center justify-center w-20 h-20 rounded-2xl bg-amber-500/10 border border-amber-500/20">
-              <WifiOff className="w-10 h-10 text-amber-500" />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-foreground">{t("nativeSchedule.loadError")}</p>
-              <p className="text-sm text-muted-foreground mt-1">{t("nativeDashboard.loadErrorDesc")}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => { haptics.select(); void refetch(); }}
-              className="mt-2 h-11 px-6 rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-sm font-semibold active:scale-95 transition-transform"
-            >
-              {t("nativeDashboard.retry")}
-            </button>
-          </div>
-        ) : activities.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={spring.soft}
-            className="flex flex-col items-center justify-center gap-4 py-20 text-center"
-          >
-            <div className="flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500/10 to-cyan-500/10 border border-violet-500/20">
-              <Calendar className="w-10 h-10 text-violet-400" />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-foreground">
-                {t(allActivities.length > 0 ? "nativeSchedule.noActivitiesDay" : "nativeSchedule.noActivities")}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t(canManage ? "nativeSchedule.noActivitiesDesc" : "nativeSchedule.noActivitiesGuest")}
-              </p>
-            </div>
-            {canManage && (
-              <button
-                type="button"
-                onClick={() => openCreate(newActivityDate)}
-                className="mt-2 h-11 px-6 rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-sm font-semibold shadow-lg shadow-violet-500/30 active:scale-95 transition-transform"
-              >
-                {t("nativeSchedule.addActivity")}
-              </button>
-            )}
-          </motion.div>
-        ) : (
-          <div className="relative" key={activeDate}>
-            <motion.div
-              variants={timelineLineVariant}
-              initial="initial"
-              animate="animate"
-              className="absolute left-[54px] top-2 bottom-2 w-[2px] bg-gradient-to-b from-violet-500 via-purple-500 to-cyan-500 rounded-full"
-              style={{ transformOrigin: "top" }}
-            />
-
-            <motion.div variants={stagger} initial="initial" animate="animate" className="flex flex-col gap-1">
-              {activities.map((act, i) => {
-                const isExpanded = expandedId === act.id;
-                const catMeta = CATEGORY_META[act.category];
-                const details = [act.description, act.notes].filter(Boolean).join("\n\n");
-                const activityDuration = computeDuration(act.startTime, act.endTime);
-                const responsible = personName(act.responsibleId);
-                const money = act.estimatedCost != null && act.estimatedCost > 0
-                  ? formatMoney(act.estimatedCost, act.currency, i18n.language) : null;
-
-                return (
-                  <div key={act.id} className="relative flex items-start gap-0">
-                    <motion.div custom={i} variants={timeVariant} initial="initial" animate="animate" className="w-[42px] shrink-0 pt-3 text-right">
-                      <span className="text-sm font-bold text-foreground font-mono tracking-tight">
-                        {act.startTime ?? "–"}
-                      </span>
-                    </motion.div>
-
-                    <motion.div custom={i} variants={dotVariant} initial="initial" animate="animate" className="relative shrink-0 w-[26px] flex justify-center pt-3.5 z-10">
-                      <div
-                        className={cn(
-                          "w-3 h-3 rounded-full bg-gradient-to-br shadow-lg",
-                          catMeta.color,
-                          isExpanded && "ring-2 ring-white/50 ring-offset-2 ring-offset-background",
-                        )}
-                      />
-                    </motion.div>
-
-                    <motion.div custom={i} variants={cardVariant} initial="initial" animate="animate" className="flex-1 min-w-0 pb-3">
-                      {/* A div, not a button: the expanded card holds a link and an edit button of its own. */}
-                      <motion.div
-                        role="button"
-                        tabIndex={0}
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleExpand(act.id)}
-                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleExpand(act.id); } }}
-                        whileTap={{ scale: 0.98 }}
-                        className={cn(
-                          "w-full cursor-pointer text-left rounded-2xl p-3.5 border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/50",
-                          isExpanded
-                            ? "bg-card/90 border-violet-500/30 shadow-lg shadow-violet-500/10"
-                            : "bg-card/60 border-border/50",
-                        )}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <div className={cn("flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br text-lg shrink-0", catMeta.color)}>
-                            {catMeta.icon}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[15px] font-semibold text-foreground truncate">{act.title}</p>
-                            {details && !isExpanded && (
-                              <p className="text-xs text-muted-foreground truncate mt-0.5">{details}</p>
-                            )}
-                          </div>
-                          <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={spring.snappy}>
-                            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                          </motion.div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2.5 empty:hidden">
-                          {act.startTime && act.endTime && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-300 text-[11px] font-medium tabular-nums">
-                              <Clock className="w-3 h-3" />
-                              {act.startTime}–{act.endTime}{activityDuration && ` · ${activityDuration}`}
-                            </span>
-                          )}
-                          {overlapping.has(act.id) && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[11px] font-medium">
-                              <AlertTriangle className="w-3 h-3" />
-                              {t("nativeSchedule.overlap")}
-                            </span>
-                          )}
-                          {money && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 text-[11px] font-medium tabular-nums">
-                              {act.costPerPerson ? t("nativeSchedule.perPersonAmount", { amount: money }) : money}
-                            </span>
-                          )}
-                          {responsible && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 text-[11px] font-medium">
-                              <User className="w-3 h-3" />
-                              {responsible}
-                            </span>
-                          )}
-                          {act.location && !isExpanded && (
-                            <span className="inline-flex min-w-0 items-center gap-1 px-2 py-0.5 rounded-md bg-foreground/5 text-muted-foreground text-[11px] font-medium">
-                              <MapPin className="w-3 h-3 shrink-0" />
-                              <span className="truncate max-w-[10rem]">{act.location}</span>
-                            </span>
-                          )}
-                        </div>
-
-                        <AnimatePresence>
-                          {isExpanded && (details || act.location || canManage || (canRecordExpense && money)) && (
-                            <motion.div variants={expandVariant} initial="initial" animate="animate" exit="exit" className="overflow-hidden">
-                              <div className="pt-3 mt-3 border-t border-border/40 space-y-2.5">
-                                {details && (
-                                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{details}</p>
-                                )}
-                                {act.location && (
-                                  <a
-                                    href={`https://maps.google.com/?q=${encodeURIComponent(act.location)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-1.5 text-sm text-violet-400"
-                                  >
-                                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                    <span className="underline underline-offset-2">{act.location}</span>
-                                  </a>
-                                )}
-                                {canRecordExpense && money && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); haptics.light(); setExpenseFor(act); }}
-                                    className="mr-2 inline-flex items-center gap-1.5 h-11 px-4 -ml-1 rounded-xl bg-emerald-500/10 text-sm font-semibold text-emerald-500 active:bg-emerald-500/20"
-                                  >
-                                    <Receipt className="w-3.5 h-3.5" aria-hidden />
-                                    {t("nativeSchedule.recordExpense")}
-                                  </button>
-                                )}
-                                {canManage && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); haptics.light(); setFormFor(act); }}
-                                    className="inline-flex items-center gap-1.5 h-11 px-4 -ml-1 rounded-xl bg-foreground/5 text-sm font-semibold text-foreground active:bg-foreground/10"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" aria-hidden />
-                                    {t("common.edit")}
-                                  </button>
-                                )}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.div>
-                    </motion.div>
-                  </div>
-                );
-              })}
-            </motion.div>
-
-            {/* An estimate for the day — real spending lives in the expenses tab. */}
-            {dayTotal && (
-              <div className="mt-2 ml-[68px] flex items-center justify-between rounded-2xl border border-border/50 bg-card/60 px-4 py-3">
-                <span className="text-sm text-muted-foreground">{t("nativeSchedule.plannedTotal")}</span>
-                <span className="text-base font-bold text-foreground tabular-nums">{formatMoney(dayTotal.amount, dayTotal.currency, i18n.language)}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ------- FAB (organisers only) ------- */}
-      {canManage && !loading && !isError && (
-        <motion.button
-          type="button"
-          variants={fabVariant}
-          initial="initial"
-          animate="animate"
-          whileTap={{ scale: 0.9 }}
-          aria-label={t("nativeSchedule.addActivity")}
-          onClick={() => openCreate(newActivityDate)}
-          className="fixed bottom-24 right-5 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-violet-600 to-purple-700"
-          style={{ boxShadow: "0 0 24px rgba(139,92,246,0.4), 0 8px 32px rgba(139,92,246,0.25)" }}
-        >
-          <Plus className="w-6 h-6 text-white" />
-        </motion.button>
+              )}
+            </li>;
+          })}
+        </ol>
       )}
 
-      {eventId && (
+      {dayTotal && <div className="event-card flex flex-wrap items-center justify-between gap-2 p-4">
+        <span className="text-sm text-muted-foreground">{t("nativeSchedule.plannedTotal")}</span>
+        <span className="text-base font-semibold tabular-nums">{formatMoney(dayTotal.amount, dayTotal.currency, i18n.language)}</span>
+      </div>}
+
+      {canManage && <ScheduleGames eventId={eventId} eventName={eventName} day={newActivityDate} currency={currency}
+        players={participants.filter(p => p.status !== "declined").length}
+        activities={allActivities.map(a => ({day_date:a.dayDate, start_time:a.startTime, end_time:a.endTime, description:a.description}))}
+        onSaved={async day => { await queryClient.invalidateQueries({ queryKey }); setSelectedDate(day); }} />}
+
+      {canRecordExpense && (
         <AddExpenseSheet
           open={expenseFor !== null}
           onClose={() => setExpenseFor(null)}
@@ -544,7 +331,7 @@ export default function NativeEventSchedule({ eventSlug, eventName, agendaDay, c
       )}
 
       <NativeScheduleActivityForm
-        open={formFor !== null}
+        open={canManage && formFor !== null}
         activity={editing}
         defaultDate={formDate || newActivityDate}
         eventDate={eventDate}

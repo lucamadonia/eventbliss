@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useCallback, useEffect, useRef } from 'react';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { privateRecipients } from '../multiplayer/private-recipients';
@@ -32,7 +33,7 @@ export function useOnlineActions(online: OnlineGameProps | undefined, game: stri
     if (!action || expectedTurn !== current.turn || !current.online || current.online.isConnected === false || !canAct(current.online, action.allowed, sender)) return;
     action.run(...args as never[]);
   }, []);
-  useEffect(() => {
+  const subscribeActions = useEventCallback(() => {
     if (!online?.isHost) return;
     return online.onBroadcast(`${game}-action`, data => {
       if (typeof data.action !== 'string' || !Array.isArray(data.args)) return;
@@ -40,7 +41,8 @@ export function useOnlineActions(online: OnlineGameProps | undefined, game: stri
       if (latest.current.online && reportLateIntent(latest.current.online, { __senderId: data.__senderId, token: data.turn }, latest.current.turn, answerClosed(latest.current.actions[data.action]?.answer, data.turn, latest.current.turn))) return;
       apply(data.action, data.args, data.__senderId, data.turn);
     });
-  }, [online?.isHost, online?.onBroadcast, game, apply]);
+  });
+  useEffect(() => subscribeActions(), [online?.isHost, online?.onBroadcast, game, apply, subscribeActions]);
   const dispatch = useCallback((name: string, ...args: unknown[]) => {
     const current = latest.current;
     if (!current.online) { current.actions[name]?.run(...args as never[]); return; }
@@ -54,19 +56,21 @@ export function useOnlineActions(online: OnlineGameProps | undefined, game: stri
   } });
 }
 
-export { default as OnlineWaiting } from '../multiplayer/OnlineWaiting';
+
 
 export function useOnlineSnapshot<T extends Record<string, unknown>>(online: OnlineGameProps | undefined, game: string, state: T, receive: (state: T) => void) {
   const receiver = useRef(receive);
   receiver.current = receive;
   const serialized = JSON.stringify(state);
-  useEffect(() => {
+  const publishSnapshot = useEventCallback(() => {
     if (online?.isHost && online.isConnected !== false) online.broadcast(`${game}-state`, JSON.parse(serialized));
-  }, [online?.isHost, online?.isConnected, online?.broadcast, game, serialized]);
-  useEffect(() => {
+  });
+  useEffect(() => publishSnapshot(), [online?.isHost, online?.isConnected, online?.broadcast, game, serialized, publishSnapshot]);
+  const subscribeSnapshot = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast(`${game}-state`, data => receiver.current(data as T));
-  }, [online?.isHost, online?.onBroadcast, game]);
+  });
+  useEffect(() => subscribeSnapshot(), [online?.isHost, online?.onBroadcast, game, subscribeSnapshot]);
 }
 
 /** Per-device encrypted snapshots: hidden cards never enter the public room stream. */
@@ -77,14 +81,16 @@ export function useOnlinePrivateSnapshot<T extends Record<string, unknown>>(onli
   projector.current = project;
   const serialized = JSON.stringify(state);
   const roster = online?.players.map(p => p.id).join(',');
-  useEffect(() => {
+  const publishPrivateSnapshot = useEventCallback(() => {
     if (!online?.isHost || online.isConnected === false || !online.broadcastTo) return;
     const snapshot = JSON.parse(serialized) as T;
     // Own-device seats only: guests' private views stay on this device (handover reveal), never on the wire.
     for (const player of privateRecipients(online.players, online.myPlayerId)) online.broadcastTo(player.id, `${game}-state`, projector.current(snapshot, player.id));
-  }, [online?.isHost, online?.isConnected, online?.broadcastTo, game, serialized, roster]);
-  useEffect(() => {
+  });
+  useEffect(() => publishPrivateSnapshot(), [online?.isHost, online?.isConnected, online?.broadcastTo, game, serialized, roster, publishPrivateSnapshot]);
+  const subscribePrivateSnapshot = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast(`${game}-state`, data => receiver.current(data as T));
-  }, [online?.isHost, online?.onBroadcast, game]);
+  });
+  useEffect(() => subscribePrivateSnapshot(), [online?.isHost, online?.onBroadcast, game, subscribePrivateSnapshot]);
 }

@@ -28,7 +28,7 @@ export function useOutreachCampaigns() {
   return useQuery({
     queryKey: ["outreach-campaigns"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)(
+      const { data, error } = await supabase.from(
         "agency_outreach_campaigns"
       )
         .select("*")
@@ -53,10 +53,10 @@ export function useCreateCampaign() {
         | "stats_converted"
       >
     ) => {
-      const { data, error } = await (supabase.from as any)(
+      const { data, error } = await supabase.from(
         "agency_outreach_campaigns"
       )
-        .insert(campaign)
+        .insert({...campaign,target_filter:campaign.target_filter as import("@/integrations/supabase/types").Json})
         .select()
         .single();
       if (error) throw error;
@@ -95,10 +95,10 @@ export function useUpdateCampaign() {
     }) => {
       const { templates, ...rest } = updates;
       const payload = { ...rest, ...templates };
-      const { error } = await (supabase.from as any)(
+      const { error } = await supabase.from(
         "agency_outreach_campaigns"
       )
-        .update(payload)
+        .update({...payload,target_filter:payload.target_filter as import("@/integrations/supabase/types").Json})
         .eq("id", id);
       if (error) throw error;
     },
@@ -114,7 +114,7 @@ export function useDeleteCampaign() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase.from as any)(
+      const { error } = await supabase.from(
         "agency_outreach_campaigns"
       )
         .delete()

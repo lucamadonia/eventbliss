@@ -15,6 +15,7 @@ import type { EventFolder } from "@/hooks/useEventFolders";
 
 interface EventCardActionsProps {
   eventId: string;
+  eventName: string;
   isArchived: boolean;
   isDeleted: boolean;
   folders?: EventFolder[];
@@ -29,6 +30,7 @@ interface EventCardActionsProps {
 }
 
 export const EventCardActions = ({
+  eventName,
   isArchived,
   isDeleted,
   folders = [],
@@ -47,7 +49,7 @@ export const EventCardActions = ({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="ghost" size="icon" className="h-12 w-12" aria-label={`${t("common.actions")} · ${eventName}`}>
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -64,7 +66,7 @@ export const EventCardActions = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
+        <Button variant="ghost" size="icon" className="h-12 w-12" aria-label={`${t("common.actions")} · ${eventName}`}>
           <MoreVertical className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

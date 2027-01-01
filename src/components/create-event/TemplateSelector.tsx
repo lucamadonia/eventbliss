@@ -179,7 +179,7 @@ export const TemplateSelector = ({ eventType, onSelectTemplate, onSkip }: Templa
   if (showPreview && generatedTemplate) {
     return (
       <AITemplatePreview
-        template={generatedTemplate as any}
+        template={generatedTemplate}
         eventContext={{
           eventType,
           description: aiDescription,

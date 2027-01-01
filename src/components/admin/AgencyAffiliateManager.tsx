@@ -315,7 +315,7 @@ const AgencyAffiliateManager = () => {
       setShowVoucherDialog(false);
       setSelectedAgencyForVoucher(null);
       setSelectedVoucherId("");
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error assigning voucher:", error);
       if (error.message?.includes("duplicate")) {
         toast.error(t("admin.agencyAffiliate.voucherAlreadyAssigned", "Voucher bereits zugewiesen"));

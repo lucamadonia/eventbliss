@@ -1,3 +1,4 @@
+import { podiumOrder } from "./party-closing-screen-utils";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Crown, PartyPopper } from 'lucide-react';
@@ -29,11 +30,6 @@ interface Props {
 
 const MEDAL = ['#fbbf24', '#cbd5e1', '#d6925c'] as const;
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ff5ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060810]';
-
-/** Podium order on screen: 2nd · 1st · 3rd (the winner in the middle, highest). */
-export function podiumOrder<T>(top: readonly T[]): T[] {
-  return [top[1], top[0], top[2]].filter((x): x is T => x !== undefined);
-}
 
 /**
  * D04/T16 — the biggest moment of the evening. Own placement as the hero

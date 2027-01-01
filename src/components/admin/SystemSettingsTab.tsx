@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,7 +61,8 @@ export default function SystemSettingsTab() {
     setIsLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  const loadSettings = useEventCallback(() => { load(); });
+  useEffect(() => loadSettings(), [loadSettings]);
 
   const saveSetting = async (setting: Setting, newValue: unknown) => {
     setSaving(setting.id);

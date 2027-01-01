@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useAgency } from "@/hooks/useAgency";
 import { GlassCard } from "./ui/GlassCard";
 import { StatCard } from "./ui/StatCard";
@@ -66,7 +66,7 @@ export function AgencyOverview({ onNavigate }: AgencyOverviewProps) {
       // Fetch events and tasks in parallel
       const [eventsRes, tasksRes] = await Promise.all([
         supabase.from("events").select("id, name, status, event_phase, planned_budget, actual_budget").eq("created_by", user.id),
-        (supabase.from as any)("event_tasks")
+        supabase.from("event_tasks")
           .select("id, title, due_date, assignee_name, priority, events(name)")
           .gte("due_date", new Date().toISOString().split("T")[0])
           .order("due_date")
@@ -103,7 +103,7 @@ export function AgencyOverview({ onNavigate }: AgencyOverviewProps) {
     const isThisWeek = dueDate ? dueDate <= weekEnd : false;
     const isUrgent = dueDate ? (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24) <= 2 : false;
     return {
-      event: (task as any).events?.name || "-",
+      event: (task).events?.name || "-",
       task: task.title,
       date: dueDate ? dueDate.toLocaleDateString("de-DE", { day: "2-digit", month: "short" }) : "-",
       assignee: task.assignee_name || "-",
@@ -134,11 +134,11 @@ export function AgencyOverview({ onNavigate }: AgencyOverviewProps) {
     if (!user) return;
     (async () => {
       const [tasksRes, notifsRes] = await Promise.all([
-        (supabase.from as any)("event_tasks")
+        supabase.from("event_tasks")
           .select("id, title, status, updated_at, events(name)")
           .order("updated_at", { ascending: false })
           .limit(10),
-        (supabase.from as any)("agency_notifications")
+        supabase.from("agency_notifications")
           .select("*")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { BrewStageFX } from "./BrewStageFX";
 import { Glass } from "./Glass";
 import { shapeForRecipe } from "./glass-shapes";
-import { ingredientPlate, POUR_BEATS } from "./BrewFX";
+import { ingredientPlate, POUR_BEATS } from "./brew-fx-utils";
 import { IngredientIcon } from "./IngredientIcon";
 import { INGREDIENTS, ingredientKey, recipeKey, type Skin } from "./brew-content";
 import type { BrewPalette } from "./brew-palette";

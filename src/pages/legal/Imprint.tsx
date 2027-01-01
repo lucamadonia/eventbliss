@@ -76,13 +76,13 @@ const Imprint = () => {
         <p className="text-sm text-muted-foreground mb-4">{t("legal.imprint.brandNote")}</p>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
-            <dt className="text-xs uppercase tracking-wider text-muted-foreground/80 font-semibold">
+            <dt className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
               {t("legal.imprint.regNoLabel")}
             </dt>
             <dd className="text-foreground font-mono">HE 473088</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wider text-muted-foreground/80 font-semibold">
+            <dt className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
               {t("legal.imprint.vatLabel")}
             </dt>
             <dd className="text-foreground font-mono">CY60165018Q</dd>
@@ -152,7 +152,7 @@ const Imprint = () => {
         <p className="text-muted-foreground mb-3">{t("legal.imprint.responsiblePerson")}</p>
         <p className="text-muted-foreground">MYFAMBLISS GROUP LTD</p>
         <p className="text-muted-foreground">Gladstonos 12-14, 8046 Paphos, Cyprus</p>
-        <p className="text-xs text-muted-foreground/80 font-mono mt-1 flex items-center gap-1.5">
+        <p className="text-xs text-muted-foreground font-mono mt-1 flex items-center gap-1.5">
           <FileBadge className="w-3 h-3" />
           HE 473088 · VAT ID CY60165018Q
         </p>

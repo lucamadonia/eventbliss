@@ -36,7 +36,7 @@ interface ActivityTimelineProps {
 export function ActivityTimeline({ eventId, currency = "EUR", participants }: ActivityTimelineProps) {
   const { t } = useTranslation();
   const fmt = useExpenseFormat(currency);
-  const { data, fetchNextPage, hasNextPage, isFetching, isLoading } = useExpenseActivity(eventId, 30);
+  const { data, fetchNextPage, hasNextPage, isFetching, isLoading, isError, refetch } = useExpenseActivity(eventId, 30);
 
   const flat = data?.pages.flat() ?? [];
 
@@ -52,6 +52,10 @@ export function ActivityTimeline({ eventId, currency = "EUR", participants }: Ac
       </div>
     );
   }
+
+  if (isError && !flat.length) return <p role="alert">{t("expenses.loadError")}
+    <button className="event-filter" type="button" onClick={() => void refetch()}>{t("common.retry")}</button>
+  </p>;
 
   if (flat.length === 0) {
     return (

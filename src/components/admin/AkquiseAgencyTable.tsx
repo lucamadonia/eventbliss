@@ -67,7 +67,7 @@ export default function AkquiseAgencyTable({ onOpenAgency }: Props) {
 
   const handleManualAdd = async () => {
     if (!newName || !newEmail || !newCity) return;
-    await (supabase.from as any)("agency_directory").insert({
+    await supabase.from("agency_directory").insert({
       name: newName, email: newEmail, city: newCity, country: newCountry,
       country_code: "DE", outreach_status: "new", priority: "normal", status: "active",
     });
@@ -79,7 +79,7 @@ export default function AkquiseAgencyTable({ onOpenAgency }: Props) {
   const { data: agencies = [], isLoading } = useQuery({
     queryKey: ["agency-directory-table", limit],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .select("id, name, city, email, outreach_status, priority, last_outreach_at")
         .order("updated_at", { ascending: false })
         .limit(limit);

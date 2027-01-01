@@ -222,15 +222,15 @@ export default function AkquiseImportDialog({ onClose, onImported }: AkquiseImpo
         status: "active",
       }));
 
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .upsert(chunk, { onConflict: "name,city", ignoreDuplicates: true })
         .select("id");
 
       if (error) {
         errors += chunk.length;
       } else {
-        success += (data as any[])?.length ?? chunk.length;
-        skipped += chunk.length - ((data as any[])?.length ?? chunk.length);
+        success += (data)?.length ?? chunk.length;
+        skipped += chunk.length - ((data)?.length ?? chunk.length);
       }
     }
 

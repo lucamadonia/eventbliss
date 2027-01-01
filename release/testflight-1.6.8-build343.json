@@ -1,0 +1,8 @@
+{
+  "version": "1.6.8",
+  "bundleId": "app.eventbliss",
+  "localizations": {
+    "de-DE": "Wähle im App-Rundgang eine der acht Farbvorlagen und wechsle sie später in den Einstellungen. Prüfe bitte die Lesbarkeit von Texten, Schaltflächen und langen Eventnamen.\n\nÖffne ein Event und wechsle zwischen Gästen, Antworten, Zeitplan und Ausgaben. Probiere den direkten Spielstart ohne Online-Raum und den Beitritt zur Party mit und ohne TV. Achte auf die Spielerwahl und die Anzeige der nächsten Spiele am Fernseher.",
+    "en-US": "Choose one of eight color themes in the app tour and switch themes later in Settings. Check text, buttons and long event names on small screens.\n\nOpen an event and switch between guests, responses, schedule and expenses. Start a game without an online room, then join a party with and without a TV. Check seat selection and the upcoming games on the TV screen."
+  }
+}

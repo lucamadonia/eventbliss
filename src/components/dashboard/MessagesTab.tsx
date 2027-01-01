@@ -1,678 +1,331 @@
-import { useState, useEffect } from "react";
-import { getBaseUrl } from "@/lib/platform";
-import { MessageSquare, Copy, Check, ExternalLink, Send, Sparkles, ChevronDown, ChevronUp, Wand2, Loader2, Crown } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { format } from "date-fns";
-import { de, enUS, es, fr, it, nl, pt, pl, tr, ar, Locale } from "date-fns/locale";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlarmClock, Bell, Briefcase, CalendarCheck, Check, ChevronDown, ClipboardList, Copy, Crown,
+  ExternalLink, Hand, Heart, Link2, List, Loader2, Mail, MapPin, PenLine, Send, Smile, Sparkles,
+  TextQuote, Wallet, Wand2, type LucideIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useBackGuard } from "@/lib/back-guard";
+import { getBaseUrl } from "@/lib/platform";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { usePremium } from "@/hooks/usePremium";
-import { PremiumBadge } from "@/components/premium/PremiumBadge";
+import { useHaptics } from "@/hooks/useHaptics";
 import type { EventData, Participant } from "@/hooks/useEvent";
-
-// DB message template type
-interface DBMessageTemplate {
-  id: string;
-  template_key: string;
-  title: string;
-  content_template: string;
-  emoji_prefix: string | null;
-  sort_order: number | null;
-  locale: string | null;
-}
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import { EventAction } from "./EventSurface";
+import { resolveEventMessage } from "./event-message";
 
 interface MessagesTabProps {
   event: EventData;
   slug: string;
   participants?: Participant[];
   responseCount?: number;
+  canViewResponses?: boolean;
 }
 
-interface MessageTemplate {
-  id: string;
-  emoji: string;
-  titleKey: string;
-  descriptionKey: string;
-  templateKey: string;
-  category: "before" | "planning" | "confirmed" | "after";
+const phases = ["before", "planning", "confirmed", "after"] as const;
+type Phase = typeof phases[number];
+const templates: { id: string; category: Phase; icon: LucideIcon }[] = [
+  { id: "kickoff", category: "before", icon: Mail },
+  { id: "welcome", category: "before", icon: Hand },
+  { id: "reminder", category: "before", icon: Bell },
+  { id: "deadline", category: "before", icon: AlarmClock },
+  { id: "dateConfirmed", category: "planning", icon: CalendarCheck },
+  { id: "budget", category: "planning", icon: Wallet },
+  { id: "locationShare", category: "planning", icon: MapPin },
+  { id: "finalDetails", category: "confirmed", icon: List },
+  { id: "packingList", category: "confirmed", icon: ClipboardList },
+  { id: "thankYou", category: "after", icon: Heart },
+];
+const styles = [
+  { id: "casual", icon: Smile }, { id: "formal", icon: Briefcase },
+  { id: "shorter", icon: TextQuote }, { id: "detailed", icon: List },
+  { id: "custom", icon: PenLine },
+] as const;
+const secondary = "min-h-12 h-auto min-w-0 max-w-full whitespace-normal rounded-2xl";
+const dialog = "event-sheet w-[calc(100%-24px)] max-w-xl rounded-[22px] p-4 sm:rounded-[22px] sm:p-6";
+const bodyClass = "whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]";
+
+function dateText(value: string | null, language: string, fallback: string) {
+  if (!value || Number.isNaN(Date.parse(value))) return fallback;
+  // Calendar dates have no UTC offset. Keep them on the same day for every guest.
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Intl.DateTimeFormat(language, dayOnly
+    ? { dateStyle: "full", timeZone: "UTC" }
+    : { dateStyle: "long", timeStyle: "short" }).format(new Date(value));
 }
 
-type EnhancementType = "casual" | "formal" | "shorter" | "detailed" | "custom";
-
-const localeMap: Record<string, Locale> = {
-  de, en: enUS, es, fr, it, nl, pt, pl, tr, ar,
-};
-
-const TEMPLATE_IDS: MessageTemplate[] = [
-  // Before Event - Initial Phase
-  {
-    id: "kickoff",
-    emoji: "🎉",
-    titleKey: "messages.templates.kickoff.title",
-    descriptionKey: "messages.templates.kickoff.description",
-    templateKey: "messages.templates.kickoff.template",
-    category: "before",
-  },
-  {
-    id: "welcome",
-    emoji: "👋",
-    titleKey: "messages.templates.welcome.title",
-    descriptionKey: "messages.templates.welcome.description",
-    templateKey: "messages.templates.welcome.template",
-    category: "before",
-  },
-  {
-    id: "reminder",
-    emoji: "⏰",
-    titleKey: "messages.templates.reminder.title",
-    descriptionKey: "messages.templates.reminder.description",
-    templateKey: "messages.templates.reminder.template",
-    category: "before",
-  },
-  {
-    id: "deadline",
-    emoji: "🚨",
-    titleKey: "messages.templates.deadline.title",
-    descriptionKey: "messages.templates.deadline.description",
-    templateKey: "messages.templates.deadline.template",
-    category: "before",
-  },
-  // Planning Phase
-  {
-    id: "dateConfirmed",
-    emoji: "📅",
-    titleKey: "messages.templates.dateConfirmed.title",
-    descriptionKey: "messages.templates.dateConfirmed.description",
-    templateKey: "messages.templates.dateConfirmed.template",
-    category: "planning",
-  },
-  {
-    id: "budget",
-    emoji: "💸",
-    titleKey: "messages.templates.budget.title",
-    descriptionKey: "messages.templates.budget.description",
-    templateKey: "messages.templates.budget.template",
-    category: "planning",
-  },
-  {
-    id: "locationShare",
-    emoji: "📍",
-    titleKey: "messages.templates.locationShare.title",
-    descriptionKey: "messages.templates.locationShare.description",
-    templateKey: "messages.templates.locationShare.template",
-    category: "planning",
-  },
-  // Confirmed Phase
-  {
-    id: "finalDetails",
-    emoji: "✅",
-    titleKey: "messages.templates.finalDetails.title",
-    descriptionKey: "messages.templates.finalDetails.description",
-    templateKey: "messages.templates.finalDetails.template",
-    category: "confirmed",
-  },
-  {
-    id: "packingList",
-    emoji: "🎒",
-    titleKey: "messages.templates.packingList.title",
-    descriptionKey: "messages.templates.packingList.description",
-    templateKey: "messages.templates.packingList.template",
-    category: "confirmed",
-  },
-  // After Event
-  {
-    id: "thankYou",
-    emoji: "🙏",
-    titleKey: "messages.templates.thankYou.title",
-    descriptionKey: "messages.templates.thankYou.description",
-    templateKey: "messages.templates.thankYou.template",
-    category: "after",
-  },
-];
-
-const CATEGORY_INFO: Record<string, { labelKey: string; color: string }> = {
-  before: { labelKey: "messages.categories.before", color: "bg-blue-500/20 text-blue-400" },
-  planning: { labelKey: "messages.categories.planning", color: "bg-amber-500/20 text-amber-400" },
-  confirmed: { labelKey: "messages.categories.confirmed", color: "bg-green-500/20 text-green-400" },
-  after: { labelKey: "messages.categories.after", color: "bg-purple-500/20 text-purple-400" },
-};
-
-const ENHANCEMENT_OPTIONS: { type: EnhancementType; labelKey: string; emoji: string }[] = [
-  { type: "casual", labelKey: "messages.ai.casual", emoji: "😊" },
-  { type: "formal", labelKey: "messages.ai.formal", emoji: "👔" },
-  { type: "shorter", labelKey: "messages.ai.shorter", emoji: "✂️" },
-  { type: "detailed", labelKey: "messages.ai.detailed", emoji: "📝" },
-  { type: "custom", labelKey: "messages.ai.custom", emoji: "✨" },
-];
-
-export const MessagesTab = ({ event, slug, participants = [], responseCount = 0 }: MessagesTabProps) => {
+export function MessagesTab({ event, slug, participants, responseCount, canViewResponses }: MessagesTabProps) {
   const { t, i18n } = useTranslation();
   const { isPremium } = usePremium();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  
-  // DB Templates State
-  const [dbTemplates, setDbTemplates] = useState<DBMessageTemplate[]>([]);
-  const [loadingTemplates, setLoadingTemplates] = useState(true);
-  
-  // AI Enhancement State
-  const [aiDialogOpen, setAiDialogOpen] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplate | null>(null);
-  const [enhancementType, setEnhancementType] = useState<EnhancementType>("casual");
-  const [customInstruction, setCustomInstruction] = useState("");
-  const [enhancedText, setEnhancedText] = useState("");
-  const [isEnhancing, setIsEnhancing] = useState(false);
+  const { user } = useAuthContext();
+  const haptics = useHaptics();
+  const [quickOpen, setQuickOpen] = useState(false);
+  useBackGuard(() => { setQuickOpen(false); return true; }, quickOpen);
+  const [filter, setFilter] = useState<Phase | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [copied, setCopied] = useState("");
+  const copiedTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
-  // Base language of the UI ("en-GB" → "en") — message_templates.locale stores
-  // the bare two-letter code.
-  const uiLocale = (i18n.language || "de").split("-")[0];
-  const currentLocale = localeMap[i18n.language] || de;
-  const surveyLink = `${getBaseUrl()}/e/${slug || event.slug}`;
-  const accessCode = event.access_code || "STAG2025";
-  const totalCount = participants.length;
+  const locale = (i18n.language || "de").split("-")[0];
+  const surveyLink = getBaseUrl() + "/e/" + (slug || event.slug);
+  const responses = canViewResponses ? responseCount : undefined;
+  const { data: overrides, isPending, isError, refetch, isFetching } = useQuery({
+    queryKey: ["message-templates", event.id, locale, user?.id, canViewResponses],
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("message_templates")
+        .select("id, template_key, title, content_template, emoji_prefix, sort_order, locale")
+        .eq("event_id", event.id).eq("locale", locale).order("sort_order", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
-  // Load DB templates for this event, IN THE LANGUAGE CURRENTLY BEING VIEWED.
-  //
-  // The rows are seeded once at event creation in a single language (see
-  // create-event); without this filter that one language's text overrode the
-  // fully translated i18n templates in all ten. Filtering in the query means a
-  // row in another language is never even fetched, so it cannot win.
-  useEffect(() => {
-    const fetchTemplates = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('message_templates')
-          .select('id, template_key, title, content_template, emoji_prefix, sort_order, locale')
-          .eq('event_id', event.id)
-          .eq('locale', uiLocale)
-          .order('sort_order', { ascending: true });
-
-        if (error) {
-          console.error('Error loading message templates:', error);
-          setDbTemplates([]);
-        } else {
-          // Always replace, never merge: switching language must drop the
-          // previous language's rows instead of leaving them in place.
-          setDbTemplates(data ?? []);
-        }
-      } catch (err) {
-        console.error('Failed to fetch templates:', err);
-        setDbTemplates([]);
-      } finally {
-        setLoadingTemplates(false);
-      }
-    };
-
-    fetchTemplates();
-  }, [event.id, uiLocale]);
-
-  // Format event date if available
-  const formattedEventDate = event.event_date 
-    ? format(new Date(event.event_date), "EEEE, d. MMMM yyyy", { locale: currentLocale })
-    : t('messages.placeholders.dateNotSet');
-
-  // Format deadline if available
-  const formattedDeadline = event.survey_deadline
-    ? format(new Date(event.survey_deadline), "d. MMMM yyyy", { locale: currentLocale })
-    : t('messages.placeholders.deadlineNotSet');
-
-  const getTemplateText = (templateKey: string) => {
-    // Prefer the event-type-specific variant ("...byType.<event_type>") over
-    // the neutral "...template" text when the locale provides one.
-    const byTypeKey = templateKey.replace(/\.template$/, `.byType.${event.event_type}`);
-    const resolvedKey = byTypeKey !== templateKey && i18n.exists(byTypeKey) ? byTypeKey : templateKey;
-    return t(resolvedKey, {
-      honoree: event.honoree_name,
-      surveyLink,
-      accessCode,
-      eventDate: formattedEventDate,
-      responseCount: responseCount.toString(),
-      totalCount: totalCount.toString(),
-      deadline: formattedDeadline,
-      budgetPerPerson: "XXX",
-      depositAmount: "XX",
-      depositDeadline: formattedDeadline,
-      cashAmount: "XXX",
-      eventName: event.name,
-      destination: "[" + t('messages.placeholders.destination') + "]",
-      meetingPoint: "[" + t('messages.placeholders.meetingPoint') + "]",
-      meetingTime: "[" + t('messages.placeholders.meetingTime') + "]",
-    });
+  const block = event.settings?.locked_block ?? event.locked_block;
+  const fixedDate = block && event.settings?.date_blocks?.[block];
+  const context = {
+    event, surveyLink, participants: participants?.length, responses,
+    responseSummary: responses == null ? undefined : t("eventStudio.messages.responses", { value: responses }),
+    eventDate: dateText(event.event_date, locale, fixedDate || t("messages.placeholders.dateNotSet")),
+    deadline: dateText(event.survey_deadline, locale, t("messages.placeholders.deadlineNotSet")),
+    destination: "[" + t("messages.placeholders.destination") + "]",
+    meetingPoint: "[" + t("messages.placeholders.meetingPoint") + "]",
+    meetingTime: "[" + t("messages.placeholders.meetingTime") + "]",
   };
 
-  // Get template text - prioritize DB templates, fallback to i18n
-  const getTemplateTextForId = (templateId: string, templateKey: string): string => {
-    // Check if we have a DB template for this key. The locale check repeats the
-    // query filter on purpose: an in-flight fetch from the previous language
-    // must not be able to land a foreign-language override between renders.
-    const dbTemplate = dbTemplates.find(
-      t => t.template_key === templateId && t.locale === uiLocale
-    );
+  function message(id: string) {
+    const key = "messages.templates." + id;
+    const variant = key + ".byType." + event.event_type;
+    const stored = overrides?.find(row => row.template_key === id && row.locale === locale);
+    const raw = stored?.content_template || t(i18n.exists(variant) ? variant : key + ".template", { skipInterpolation: true });
+    return resolveEventMessage(raw, context);
+  }
 
-    if (dbTemplate) {
-      // Replace placeholders in DB template
-      return dbTemplate.content_template
-        .replace(/\{\{honoree\}\}/g, event.honoree_name)
-        .replace(/\{\{honoree_name\}\}/g, event.honoree_name)
-        .replace(/\{\{link\}\}/g, surveyLink)
-        .replace(/\{\{code\}\}/g, accessCode)
-        .replace(/\{\{eventDate\}\}/g, formattedEventDate)
-        .replace(/\{\{responseCount\}\}/g, responseCount.toString())
-        .replace(/\{\{totalCount\}\}/g, totalCount.toString())
-        .replace(/\{\{deadline\}\}/g, formattedDeadline)
-        .replace(/\{\{eventName\}\}/g, event.name)
-        .replace(/\{\{meeting_point\}\}/g, "[" + t('messages.placeholders.meetingPoint') + "]")
-        .replace(/\{\{meeting_time\}\}/g, "[" + t('messages.placeholders.meetingTime') + "]");
-    }
-    
-    // Fallback to i18n template
-    return getTemplateText(templateKey);
-  };
-
-  const handleCopy = async (text: string, templateId?: string) => {
+  async function copy(text: string, id: string, success = "notifications.messageCopied") {
     try {
       await navigator.clipboard.writeText(text);
-      if (templateId) setCopiedId(templateId);
-      toast.success(t('notifications.messageCopied'));
-      
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch (error) {
-      toast.error(t('notifications.errorOccurred'));
+      window.clearTimeout(copiedTimer.current);
+      setCopied(id);
+      copiedTimer.current = window.setTimeout(() => setCopied(""), 2000);
+      haptics.success();
+      // The inline copy action already changes to a tick. Reserve the toast
+      // for quick actions so it cannot cover another tab's save button.
+      if (id === "link" || id === "code") toast.success(t(success), { duration: 1500 });
+    } catch {
+      toast.error(t("notifications.errorOccurred"));
     }
-  };
+  }
 
-  const handleWhatsApp = (template: MessageTemplate) => {
-    const text = getTemplateTextForId(template.id, template.templateKey);
-    const encoded = encodeURIComponent(text);
-    window.open(`https://wa.me/?text=${encoded}`, "_blank");
-  };
+  function shareActions(text: string, id: string) {
+    return <div className="flex flex-wrap gap-2">
+      <EventAction className="flex-auto" aria-live="polite" onClick={() => void copy(text, id)}>
+        {copied === id ? <Check size={18} /> : <Copy size={18} />}
+        {t(copied === id ? "common.copied" : "eventStudio.messages.copyText")}
+      </EventAction>
+      <Button className={secondary + " flex-auto"} variant="outline"
+        onClick={() => window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer")}>
+        <Send />{t("messages.sendViaWhatsApp")}
+      </Button>
+    </div>;
+  }
 
-  const toggleExpand = (id: string) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
+  return <section className="mx-auto max-w-3xl space-y-4">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="min-w-0 text-xl font-semibold leading-tight tracking-tight">{t("messages.title")}</h2>
+      <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" aria-label={t("messages.quickActions.title")}
+            className="size-[48px] shrink-0 rounded-2xl p-0 sm:w-auto sm:px-4">
+            <Link2 /><span className="hidden sm:inline">{t("messages.quickActions.title")}</span>
+          </Button>
+        </DialogTrigger>
+        <DialogContent className={dialog}>
+          <DialogHeader className="pe-12 text-start">
+            <DialogTitle>{t("messages.quickActions.title")}</DialogTitle>
+            <DialogDescription>{t("messages.proTip.description")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid min-w-0 gap-2">
+            <p className="text-sm font-semibold">{t("messages.surveyLink")}</p>
+            <bdi dir="ltr" className="text-sm [overflow-wrap:anywhere]">{surveyLink}</bdi>
+            <Button className={secondary} variant="outline" onClick={() => void copy(surveyLink, "link", "notifications.linkCopied")}>
+              <Copy />{t("messages.quickActions.copySurveyLink")}
+            </Button>
+            <Button className={secondary} variant="outline" onClick={() => window.open(surveyLink, "_blank", "noopener,noreferrer")}>
+              <ExternalLink />{t("messages.quickActions.openSurvey")}
+            </Button>
+          </div>
+          {event.access_code && <div className="grid min-w-0 gap-2">
+            <p className="text-sm font-semibold">{t("messages.accessCode")}</p>
+            <bdi dir="ltr">{event.access_code}</bdi>
+            <Button className={secondary} variant="outline"
+              onClick={() => void copy(event.access_code!, "code", "notifications.codeCopied")}>
+              <Copy />{t("messages.quickActions.copyAccessCode")}
+            </Button>
+          </div>}
+        </DialogContent>
+      </Dialog>
+    </div>
 
-  const openAiDialog = (template: MessageTemplate) => {
-    setSelectedTemplate(template);
-    setEnhancedText("");
-    setCustomInstruction("");
-    setEnhancementType("casual");
-    setAiDialogOpen(true);
-  };
+    <div role="group" aria-label={t("common.filter")} className="flex flex-wrap gap-2">
+      {[null, ...phases].map(phase => (
+        <button key={phase ?? "all"} type="button" className="event-filter" aria-pressed={filter === phase}
+          onClick={() => setFilter(phase)}>
+          {filter === phase && <Check size={16} aria-hidden />}
+          {t(phase ? "messages.categories." + phase : "common.all")}
+        </button>
+      ))}
+    </div>
+    {isError && <div role="alert" className="event-card flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+      {t("eventStudio.messages.fallback")}
+      <Button variant="outline" className={secondary} disabled={isFetching} onClick={() => void refetch()}>{t("common.retry")}</Button>
+    </div>}
+    {isPending ? <div role="status" className="space-y-2">
+      <span className="sr-only">{t("common.loading")}</span>
+      {[0, 1, 2].map(n => <div key={n} className="event-card h-24 bg-muted" />)}
+    </div> : <div className="space-y-2">
+      {templates.filter(item => !filter || item.category === filter).map(({ id, icon: Icon }) => {
+        const open = expanded === id;
+        const text = message(id);
+        const title = t(`messages.templates.${id}.title`);
+        return <article className="event-card" key={id}>
+          <h3>
+            <button type="button" className="flex min-h-12 w-full items-start gap-3 rounded-[22px] p-4 text-start hover:bg-foreground/5"
+              aria-expanded={open} aria-controls={"message-" + id} onClick={() => setExpanded(open ? null : id)}>
+              <Icon size={20} className="mt-0.5" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-snug">{title}</span>
+                <span className="mt-1 line-clamp-2 text-sm leading-relaxed text-foreground/75">
+                  {open ? t(`messages.templates.${id}.description`) : text}
+                </span>
+              </span>
+              <ChevronDown size={20} className={open ? "rotate-180" : ""} />
+            </button>
+          </h3>
+          <div id={"message-" + id} hidden={!open}>
+            {open && <div className="mx-4 space-y-4 border-t py-4">
+              <p dir="auto" className={bodyClass}>{text}</p>
+              {shareActions(text, id)}
+              {isPremium
+                ? <EnhanceDialog key={text} event={event} text={text} template={id}
+                    participantCount={participants?.length} share={shareActions} />
+                : <Button variant="ghost" className={secondary} onClick={() => toast.info(t("premium.paywall.message_ai"))}>
+                    <Crown />{t("messages.ai.enhance")} · {t("premium.badge")}
+                  </Button>}
+            </div>}
+          </div>
+        </article>;
+      })}
+    </div>}
+  </section>;
+}
 
-  const handleEnhance = async () => {
-    if (!selectedTemplate) return;
-    
-    setIsEnhancing(true);
+interface EnhanceProps {
+  event: EventData;
+  text: string;
+  template: string;
+  participantCount?: number;
+  share: (text: string, id: string) => ReactNode;
+}
+
+function EnhanceDialog({ event, text, template, participantCount, share }: EnhanceProps) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  useBackGuard(() => { setOpen(false); return true; }, open);
+  const [style, setStyle] = useState<typeof styles[number]["id"]>("casual");
+  const [instruction, setInstruction] = useState("");
+  const [enhanced, setEnhanced] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef(false);
+
+  async function enhance() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setFailed(false);
     try {
-      const originalText = getTemplateTextForId(selectedTemplate.id, selectedTemplate.templateKey);
-      
       const { data, error } = await supabase.functions.invoke("ai-assistant", {
         body: {
           type: "message_enhance",
           context: {
             event_type: event.event_type,
             honoree_name: event.honoree_name,
-            participant_count: totalCount,
-            original_text: originalText,
-            enhancement_type: enhancementType,
-            custom_instruction: enhancementType === "custom" ? customInstruction : undefined,
-            template_type: selectedTemplate.id,
-            // Pass language context for proper AI responses
-            language: i18n.language || event.locale || 'de',
+            participant_count: participantCount,
+            original_text: text,
+            enhancement_type: style,
+            custom_instruction: style === "custom" ? instruction : undefined,
+            template_type: template,
+            language: i18n.language || event.locale || "de",
             event_name: event.name,
             event_description: event.description || undefined,
           },
         },
       });
-
-      if (error) throw error;
-      
-      if (data?.success && data?.response) {
-        setEnhancedText(data.response);
+      if (error || !data?.success || typeof data.response !== "string" || !data.response.trim()) {
+        setFailed(true);
       } else {
-        throw new Error(data?.error || "Unknown error");
+        setEnhanced(data.response);
       }
-    } catch (error) {
-      console.error("AI enhancement error:", error);
-      toast.error(t('messages.ai.error'));
+    } catch {
+      setFailed(true);
     } finally {
-      setIsEnhancing(false);
+      pending.current = false;
+      setBusy(false);
     }
-  };
+  }
 
-  const filteredTemplates = selectedCategory 
-    ? TEMPLATE_IDS.filter(t => t.category === selectedCategory)
-    : TEMPLATE_IDS;
-
-  const categories = ["before", "planning", "confirmed", "after"];
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <GlassCard className="p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-lg bg-primary/20">
-            <MessageSquare className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-display text-xl font-bold">{t('messages.title')}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t('messages.subtitle')}
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-background/30">
-          <div>
-            <p className="text-xs text-muted-foreground">{t('messages.surveyLink')}</p>
-            <code className="text-xs text-primary break-all">{surveyLink}</code>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">{t('messages.accessCode')}</p>
-            <code className="text-xs text-primary">{accessCode}</code>
-          </div>
-        </div>
-      </GlassCard>
-
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={selectedCategory === null ? "default" : "outline"}
-          size="sm"
-          onClick={() => setSelectedCategory(null)}
-        >
-          {t('common.all')}
-        </Button>
-        {categories.map((cat) => (
-          <Button
-            key={cat}
-            variant={selectedCategory === cat ? "default" : "outline"}
-            size="sm"
-            onClick={() => setSelectedCategory(cat)}
-            className={selectedCategory === cat ? "" : CATEGORY_INFO[cat].color}
-          >
-            {t(CATEGORY_INFO[cat].labelKey)}
-          </Button>
-        ))}
-      </div>
-
-      {/* Templates */}
-      <div className="space-y-4">
-        {filteredTemplates.map((template) => {
-          const templateText = getTemplateTextForId(template.id, template.templateKey);
-          const isExpanded = expandedId === template.id;
-          
-          return (
-            <GlassCard
-              key={template.id}
-              className="p-4 hover:bg-background/30 transition-colors group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="text-3xl p-2 bg-muted/30 rounded-xl group-hover:bg-primary/20 transition-colors">
-                  {template.emoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold">{t(template.titleKey)}</h4>
-                      <Badge variant="secondary" className={CATEGORY_INFO[template.category].color}>
-                        {t(CATEGORY_INFO[template.category].labelKey)}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-1">
-                      {isPremium ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openAiDialog(template)}
-                          className="text-xs text-primary hover:text-primary"
-                          title={t('messages.ai.enhance')}
-                        >
-                          <Wand2 className="w-4 h-4" />
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toast.info(t('premium.paywall.message_ai'))}
-                          className="text-xs text-muted-foreground"
-                          title={t('premium.badge')}
-                        >
-                          <Crown className="w-4 h-4" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCopy(templateText, template.id)}
-                        className="text-xs"
-                      >
-                        {copiedId === template.id ? (
-                          <Check className="w-4 h-4 text-green-400" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleWhatsApp(template)}
-                        className="text-xs text-green-400 hover:text-green-300"
-                      >
-                        <Send className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {t(template.descriptionKey)}
-                  </p>
-                  
-                  {/* Preview */}
-                  <div 
-                    className="p-3 rounded-lg bg-muted/30 border border-border cursor-pointer"
-                    onClick={() => toggleExpand(template.id)}
-                  >
-                    <pre className="text-xs whitespace-pre-wrap font-sans text-muted-foreground">
-                      {isExpanded ? templateText : templateText.slice(0, 200) + (templateText.length > 200 ? "..." : "")}
-                    </pre>
-                    {templateText.length > 200 && (
-                      <div className="flex items-center justify-center mt-2 text-xs text-primary">
-                        {isExpanded ? (
-                          <>
-                            <ChevronUp className="w-4 h-4 mr-1" />
-                            {t('messages.showLess')}
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown className="w-4 h-4 mr-1" />
-                            {t('messages.showMore')}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </GlassCard>
-          );
-        })}
-      </div>
-
-      {/* Pro Tip */}
-      <GlassCard className="p-4 border-primary/30">
-        <div className="flex items-start gap-3">
-          <Sparkles className="w-5 h-5 text-primary mt-0.5" />
-          <div>
-            <h4 className="font-bold text-sm">{t('messages.proTip.title')}</h4>
-            <p className="text-xs text-muted-foreground">
-              {t('messages.proTip.description')}
-            </p>
-          </div>
-        </div>
-      </GlassCard>
-
-      {/* Quick Actions */}
-      <GlassCard className="p-4">
-        <h4 className="font-bold text-sm mb-3">{t('messages.quickActions.title')}</h4>
+  return <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild>
+      <Button variant="ghost" className={secondary}><Wand2 />{t("messages.ai.enhance")}</Button>
+    </DialogTrigger>
+    <DialogContent className={dialog}>
+      <DialogHeader className="pe-12 text-start">
+        <DialogTitle>{t("messages.ai.dialogTitle")}</DialogTitle>
+        <DialogDescription>{t("messages.ai.dialogDescription")}</DialogDescription>
+      </DialogHeader>
+      <fieldset className="min-w-0" disabled={busy}>
+        <legend className="mb-2 text-sm font-semibold">{t("messages.ai.selectStyle")}</legend>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              navigator.clipboard.writeText(surveyLink);
-              toast.success(t('notifications.linkCopied'));
-            }}
-          >
-            <Copy className="w-4 h-4 mr-2" />
-            {t('messages.quickActions.copySurveyLink')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              navigator.clipboard.writeText(accessCode);
-              toast.success(t('notifications.codeCopied'));
-            }}
-          >
-            <Copy className="w-4 h-4 mr-2" />
-            {t('messages.quickActions.copyAccessCode')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.open(surveyLink, "_blank")}
-          >
-            <ExternalLink className="w-4 h-4 mr-2" />
-            {t('messages.quickActions.openSurvey')}
-          </Button>
+          {styles.map(({ id, icon: Icon }) =>
+            <button type="button" className="event-filter" key={id}
+              aria-pressed={style === id} onClick={() => setStyle(id)}>
+              {style === id ? <Check size={16} /> : <Icon size={16} />}{t(`messages.ai.${id}`)}
+            </button>
+          )}
         </div>
-      </GlassCard>
-
-      {/* AI Enhancement Dialog */}
-      <Dialog open={aiDialogOpen} onOpenChange={setAiDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Wand2 className="w-5 h-5 text-primary" />
-              {t('messages.ai.dialogTitle')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('messages.ai.dialogDescription')}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            {/* Enhancement Options */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">{t('messages.ai.selectStyle')}</label>
-              <div className="flex flex-wrap gap-2">
-                {ENHANCEMENT_OPTIONS.map((option) => (
-                  <Button
-                    key={option.type}
-                    variant={enhancementType === option.type ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setEnhancementType(option.type)}
-                  >
-                    <span className="mr-1">{option.emoji}</span>
-                    {t(option.labelKey)}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Instruction (if custom selected) */}
-            {enhancementType === "custom" && (
-              <div>
-                <label className="text-sm font-medium mb-2 block">{t('messages.ai.customPrompt')}</label>
-                <Textarea
-                  placeholder={t('messages.ai.customPlaceholder')}
-                  value={customInstruction}
-                  onChange={(e) => setCustomInstruction(e.target.value)}
-                  className="min-h-[80px]"
-                />
-              </div>
-            )}
-
-            {/* Original Text Preview */}
-            {selectedTemplate && (
-              <div>
-                <label className="text-sm font-medium mb-2 block">{t('messages.ai.originalText')}</label>
-                <div className="p-3 rounded-lg bg-muted/30 border border-border max-h-[150px] overflow-y-auto">
-                  <pre className="text-xs whitespace-pre-wrap font-sans text-muted-foreground">
-                    {getTemplateText(selectedTemplate.templateKey)}
-                  </pre>
-                </div>
-              </div>
-            )}
-
-            {/* Enhance Button */}
-            <Button 
-              onClick={handleEnhance} 
-              disabled={isEnhancing || (enhancementType === "custom" && !customInstruction.trim())}
-              className="w-full"
-            >
-              {isEnhancing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {t('messages.ai.enhancing')}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {t('messages.ai.generateButton')}
-                </>
-              )}
-            </Button>
-
-            {/* Enhanced Result */}
-            {enhancedText && (
-              <div>
-                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-500" />
-                  {t('messages.ai.result')}
-                </label>
-                <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
-                  <pre className="text-sm whitespace-pre-wrap font-sans">
-                    {enhancedText}
-                  </pre>
-                </div>
-                <div className="flex gap-2 mt-3">
-                  <Button 
-                    onClick={() => handleCopy(enhancedText)}
-                    className="flex-1"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    {t('common.copy')}
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => {
-                      const encoded = encodeURIComponent(enhancedText);
-                      window.open(`https://wa.me/?text=${encoded}`, "_blank");
-                    }}
-                    className="text-green-400"
-                  >
-                    <Send className="w-4 h-4 mr-2" />
-                    WhatsApp
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-};
+        {style === "custom" && <label className="mt-4 block text-sm font-semibold">
+          {t("messages.ai.customPrompt")}
+          <Textarea placeholder={t("messages.ai.customPlaceholder")} value={instruction}
+            onChange={e => setInstruction(e.target.value)} className="event-field mt-2 min-h-24 font-normal" />
+        </label>}
+      </fieldset>
+      <details>
+        <summary className="flex min-h-12 cursor-pointer items-center gap-2 text-sm font-semibold">
+          <ChevronDown size={16} />{t("messages.ai.originalText")}
+        </summary>
+        <p dir="auto" className={bodyClass}>{text}</p>
+      </details>
+      {failed && <p role="alert" className="text-sm">{t("messages.ai.error")}</p>}
+      <Button variant={enhanced ? "outline" : "default"} className={secondary}
+        onClick={() => void enhance()} disabled={busy || (style === "custom" && !instruction.trim())}>
+        {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Sparkles />}
+        {t(busy ? "messages.ai.enhancing" : "messages.ai.generateButton")}
+      </Button>
+      {enhanced && <div className="min-w-0 space-y-4">
+        <h3 role="status" className="text-sm font-semibold">{t("messages.ai.result")}</h3>
+        <p dir="auto" className={bodyClass}>{enhanced}</p>
+        {share(enhanced, template + "-enhanced")}
+      </div>}
+    </DialogContent>
+  </Dialog>;
+}

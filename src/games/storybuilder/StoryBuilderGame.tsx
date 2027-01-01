@@ -1,8 +1,10 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import '../headup/classic-stage.css';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
 import { advanceReveal, storyTurn } from './reveal-rules';
-import { useOnlineActions, useOnlineSnapshot, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions, useOnlineSnapshot } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { removeFromStory } from './roster-change';
 import { phaseOfBeat, storyBeatKey, storyTurnClosed, writerSeat, writingClockRuns, writingTimedOut } from './guest-turn';
@@ -29,7 +31,8 @@ import { getTranslatedModes } from '../ui/getTranslatedModes';
 import { ActivePlayerBanner } from '@/games/ui/ActivePlayerBanner';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 
@@ -291,7 +294,7 @@ export default function StoryBuilderGame({ online }: { online?: OnlineGameProps 
   }
 
   // Reveal animation
-  useEffect(() => {
+  const revealStory = useEventCallback(() => {
     if (phase !== 'storyReveal') return;
     setIsRevealing(true);
     setRevealIdx(0);
@@ -305,19 +308,22 @@ export default function StoryBuilderGame({ online }: { online?: OnlineGameProps 
     };
     pending = setTimeout(revealNext, 2000);
     return () => clearTimeout(pending);
-  }, [phase, sentences.length]);
+  });
+  useEffect(() => revealStory(), [phase, sentences.length, revealStory]);
 
   const [writingSeconds, setWritingSeconds] = useState(90);
   useEffect(() => { setWritingSeconds(90); }, [phase, currentRound, currentPlayerIdx, currentSentenceNum]);
   const clock = { phase, seconds: writingSeconds, authoritative: !online || online.isHost, handoverPaused: handover.isPaused || awaitingGuest, connected: online?.isConnected !== false };
-  useEffect(() => {
+  const startWritingClock = useEventCallback(() => {
     if (!writingClockRuns(clock)) return;
     const pending = setTimeout(() => setWritingSeconds(s => Math.max(0, s - 1)), 1000);
     return () => clearTimeout(pending);
-  }, [phase, writingSeconds, currentRound, currentPlayerIdx, currentSentenceNum, clock.handoverPaused]);
-  useEffect(() => {
+  });
+  useEffect(() => startWritingClock(), [phase, writingSeconds, currentRound, currentPlayerIdx, currentSentenceNum, clock.handoverPaused, startWritingClock]);
+  const finishWriting = useEventCallback(() => {
     if (writingTimedOut(clock)) submitSentence('', true);
-  }, [writingSeconds, phase, online?.isConnected, clock.handoverPaused]);
+  });
+  useEffect(() => finishWriting(), [writingSeconds, phase, online?.isConnected, clock.handoverPaused, finishWriting]);
 
   useEffect(() => {
     if (phase === 'storyReveal' && !gameRecordedRef.current) {
@@ -325,7 +331,7 @@ export default function StoryBuilderGame({ online }: { online?: OnlineGameProps 
       recordEnd('story-builder', sentences.length, true);
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [phase, recordEnd, sentences.length]);
 
   function resetGame() {
     setPhase('setup');

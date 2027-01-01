@@ -203,6 +203,7 @@ export function tOption(
 }
 
 export interface EventSettings extends SurveyConfig {
+  public_visible_tabs?: string[];
   branding?: BrandingConfig;
 }
 

@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { prefetchExpensesV2 } from "@/hooks/expenses";
-import { motion } from "framer-motion";
+import { EventHeading, EventNavigation } from "@/components/dashboard/EventNavigation";
+import { EventAction } from "@/components/dashboard/EventSurface";
+import { keptSections, resolveSection } from "@/lib/event-sections";
 import {
-  ArrowLeft,
   LayoutDashboard,
   Calendar,
   MapPin,
@@ -13,7 +14,6 @@ import {
   Settings,
   MessageSquare,
   Wallet,
-  Loader2,
   AlertCircle,
   Sparkles,
   ClipboardList,
@@ -21,9 +21,6 @@ import {
 } from "lucide-react";
 import { useEvent } from "@/hooks/useEvent";
 import { useParticipantPermissions } from "@/hooks/useParticipantPermissions";
-import { AnimatedBackground } from "@/components/ui/AnimatedBackground";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { GradientButton } from "@/components/ui/GradientButton";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { ScheduleTab } from "@/components/dashboard/ScheduleTab";
 import { DestinationTab } from "@/components/dashboard/DestinationTab";
@@ -39,19 +36,10 @@ import { ResponsesTab } from "@/components/dashboard/ResponsesTab";
 import EventExpenses from "@/pages/EventExpenses";
 import EventExpensesV2 from "@/pages/EventExpensesV2";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
-import { FileEdit, Building2, LogIn } from "lucide-react";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { FileEdit, Building2 } from "lucide-react";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { edgeHeaders } from "@/lib/edge";
 import { GuestEventWarning } from "@/components/dashboard/GuestEventWarning";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 
 const tabs = [
   { id: "overview", labelKey: "dashboard.tabs.overview", icon: LayoutDashboard },
@@ -63,7 +51,7 @@ const tabs = [
   { id: "destination", labelKey: "dashboard.tabs.destination", icon: MapPin },
   { id: "ideas", labelKey: "dashboard.tabs.ideas", icon: Lightbulb },
   { id: "agencies", labelKey: "dashboard.tabs.agencies", icon: Building2 },
-  { id: "ai", labelKey: "dashboard.tabs.ai", icon: Sparkles },
+  { id: "ai", labelKey: "nativeDashboard.tabs.planning", icon: Sparkles },
   { id: "messages", labelKey: "dashboard.tabs.messages", icon: MessageSquare },
   { id: "settings", labelKey: "dashboard.tabs.settings", icon: Settings },
 ];
@@ -96,233 +84,130 @@ interface Response {
   created_at: string;
 }
 
-const EventDashboard = () => {
+export default function EventDashboard() {
   const { slug } = useParams<{ slug: string }>();
+  const { user } = useAuthContext();
+  return <WebEventWorkspace key={JSON.stringify([slug, user?.id])} slug={slug} />;
+}
+
+function WebEventWorkspace({ slug }: { slug?: string }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { event, participants, responseCount, isLoading, error, refetch } = useEvent(slug);
+  const { event, participants, participantsKnown, responseCount, responseCountKnown, isLoading, errorKind, refetch } = useEvent(slug);
   const { user } = useAuthContext();
-  const { allowedTabs, isOrganizer } = useParticipantPermissions(event, participants);
+  const { allowedTabs, isOrganizer, currentParticipant } = useParticipantPermissions(event, participants);
+  const [todayRequest, setTodayRequest] = useState(0);
   const { enabled: expensesV2Off } = useFeatureFlag("expenses_v2_off");
   const qc = useQueryClient();
-  // Warm the expenses caches as soon as the event id is known so the tab and
-  // the category picker open with no spinner.
+  const [requested, setRequested] = useState("overview");
+  const visibleTabs = tabs.filter(tab => allowedTabs.includes(tab.id));
+  const activeTab = resolveSection(visibleTabs.map(tab => tab.id), requested);
+  const visited = useRef(new Set<string>());
+  if (activeTab) visited.current.add(activeTab);
+  const canViewResponses = allowedTabs.includes("responses");
+  const canReadDetails = canViewResponses || allowedTabs.includes("ideas");
+  const showExpenses = allowedTabs.includes("expenses");
+
   useEffect(() => {
-    if (!expensesV2Off && event?.id) void prefetchExpensesV2(qc, event.id);
-  }, [expensesV2Off, event?.id, qc]);
-  const [activeTab, setActiveTab] = useState("overview");
-  const [stats, setStats] = useState<ResponseStats | null>(null);
-  const [responses, setResponses] = useState<Response[]>([]);
-  const [statsLoading, setStatsLoading] = useState(false);
-  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
-
-  const requireAuth = () => {
-    if (!user) {
-      setLoginPromptOpen(true);
-      return true;
-    }
-    return false;
-  };
-
-  // Reset active tab if it's no longer allowed
+    if (activeTab && requested !== activeTab) setRequested(activeTab);
+  }, [requested, activeTab]);
   useEffect(() => {
-    if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
-      setActiveTab(allowedTabs[0]);
-    }
-  }, [allowedTabs, activeTab]);
+    if (showExpenses && !expensesV2Off && event?.id) void prefetchExpensesV2(qc, event.id);
+  }, [showExpenses, expensesV2Off, event?.id, qc]);
 
-  // Fetch responses and stats
-  useEffect(() => {
-    if (!event?.id) return;
+  // Public tabs can include aggregated date votes without a list of respondents.
+  const statsQuery = useQuery({
+    queryKey: ["dashboard-results", event?.id, user?.id, canReadDetails],
+    enabled: !!event?.id && (canReadDetails || !!user && ["schedule", "destination", "ai"].some(id => allowedTabs.includes(id))),
+    retry: false,
+    staleTime: 60_000,
+    queryFn: async ({signal}) => {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-responses?event_id=${event!.id}`,
+        { headers: await edgeHeaders(), signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      if (!data.success || !Array.isArray(data.responses)) throw new Error("Missing results");
+      return { stats: data.stats as ResponseStats | null, responses: (canReadDetails ? data.responses : []) as Response[] };
+    },
+  });
+  const stats = statsQuery.data?.stats ?? null;
+  const responses = statsQuery.data?.responses ?? [];
+  const statsLoading = statsQuery.isLoading;
+  if (isLoading) return <div role="status" className="mx-auto max-w-6xl space-y-4 p-5">
+    <span className="sr-only">{t("nativeDashboard.loading")}</span>
+    <div className="h-24 rounded-2xl bg-muted" /><div className="h-64 rounded-[28px] bg-muted" />
+  </div>;
+  if (!event || !activeTab) return <div role="alert" className="mx-auto max-w-lg space-y-4 p-5">
+    <AlertCircle aria-hidden />
+    <h1 className="text-xl font-semibold">{t(!event ? errorKind === "network" ? "nativeDashboard.loadError" : "nativeDashboard.notFound" : "eventStudio.unavailable")}</h1>
+    {errorKind === "network" && <EventAction onClick={refetch}>{t("common.retry")}</EventAction>}
+    <button className="block min-h-12" type="button" onClick={() => navigate("/")}>{t("nativeTabs.home")}</button>
+  </div>;
 
-    const fetchResponses = async () => {
-      setStatsLoading(true);
-      try {
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-responses?event_id=${event.id}`,
-          { headers: await edgeHeaders() }
-        );
-        const data = await res.json();
-        if (data.success) {
-          setStats(data.stats);
-          setResponses(data.responses || []);
-        }
-      } catch (err) {
-        console.error("Failed to fetch responses:", err);
-      } finally {
-        setStatsLoading(false);
-      }
-    };
-
-    fetchResponses();
-  }, [event?.id]);
-
-  if (isLoading) {
-    return (
-      <AnimatedBackground>
-        <div className="min-h-screen flex items-center justify-center">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
-            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">Dashboard wird geladen...</p>
-          </motion.div>
-        </div>
-      </AnimatedBackground>
-    );
-  }
-
-  if (error || !event) {
-    return (
-      <AnimatedBackground>
-        <div className="min-h-screen flex items-center justify-center px-4">
-          <GlassCard className="p-8 text-center max-w-md">
-            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h1 className="font-display text-2xl font-bold mb-2">Event nicht gefunden</h1>
-            <p className="text-muted-foreground mb-6">{error || "Event konnte nicht geladen werden."}</p>
-            <GradientButton onClick={() => navigate("/")}>Zur Startseite</GradientButton>
-          </GlassCard>
-        </div>
-      </AnimatedBackground>
-    );
-  }
-
-  const renderTabContent = () => {
-    switch (activeTab) {
+  const renderTabContent = (id: string) => {
+    switch (id) {
       case "overview":
         return (
           <OverviewTab
             canHost={isOrganizer}
+            member={isOrganizer || !!currentParticipant}
+            onToday={() => { setTodayRequest(current => current + 1); setRequested("planner"); }}
             event={event}
-            participants={participants}
-            responseCount={responseCount}
+            participants={participantsKnown ? participants : undefined}
+            allowedTabs={allowedTabs}
+            responseCount={responseCountKnown && canViewResponses ? responseCount : undefined}
             slug={slug!}
-            onTabChange={setActiveTab}
+            onTabChange={setRequested}
           />
         );
       case "expenses":
-        // v2 is the default expenses experience; the `expenses_v2_off`
-        // kill-switch falls back to the legacy page. Wrapper undoes the
-        // dashboard's outer padding so the inner page fills the frame.
-        return (
-          <div className="-m-6 sm:-m-8 [&>div]:min-h-0">
-            {expensesV2Off ? <EventExpenses /> : <EventExpensesV2 />}
-          </div>
-        );
+        return expensesV2Off ? <EventExpenses embedded /> : <EventExpensesV2 event={event} participants={participants} />;
       case "responses":
-        return <ResponsesTab event={event} responses={responses} isLoading={statsLoading} />;
+        return <ResponsesTab event={event} responses={responses} isLoading={statsLoading}
+          loadError={statsQuery.isError} onRetry={() => void statsQuery.refetch()}
+          onInvite={allowedTabs.includes("messages") ? () => setRequested("messages") : undefined} />;
       case "formbuilder":
         return <FormBuilderTab event={event} onUpdate={refetch} />;
       case "schedule":
-        return <ScheduleTab event={event} stats={stats} isLoading={statsLoading} />;
+        return <ScheduleTab event={event} stats={stats} isLoading={statsLoading}
+          loadError={statsQuery.isError} onRetry={() => void statsQuery.refetch()} />;
       case "destination":
         return <DestinationTab event={event} stats={stats} isLoading={statsLoading} />;
       case "ideas":
         return <IdeasTab responses={responses} isLoading={statsLoading} />;
       case "planner":
-        return <PlannerTab event={event} participants={participants} canManage={isOrganizer} />;
+        return <PlannerTab event={event} participants={participants} canManage={isOrganizer} todayRequest={todayRequest} />;
       case "agencies":
         return <AgenciesTab event={event} participants={participants} />;
       case "ai":
         return <AIAssistantTab event={event} stats={stats} participantCount={participants.length} responseCount={responseCount} />;
       case "messages":
-        return <MessagesTab event={event} slug={slug!} participants={participants} responseCount={responseCount} />;
+        return <MessagesTab event={event} slug={slug!} participants={participantsKnown ? participants : undefined}
+          canViewResponses={canViewResponses} responseCount={responseCountKnown && canViewResponses ? responseCount : undefined} />;
       case "settings":
-        return <SettingsTab event={event} participants={participants} onUpdate={refetch} />;
+        return <SettingsTab event={event} participants={participants} participantsKnown={participantsKnown} onUpdate={refetch} />;
       default:
         return null;
     }
   };
 
-  return (
-    <>
-    <AnimatedBackground>
-      <div className="min-h-screen">
-        {/* Header */}
-        <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] glass-card border-b border-border/50">
-          <div className="container max-w-6xl mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => navigate(`/e/${slug}`)}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div>
-                  <h1 className="font-display text-xl font-bold">{event.name}</h1>
-                  <p className="text-sm text-muted-foreground">Dashboard</p>
-                </div>
-              </div>
-
-{/* Expenses button removed — now integrated as Kosten tab */}
-            </div>
-          </div>
-        </header>
-
-        {/* Tab Navigation */}
-        <nav className="sticky top-[73px] z-40 glass-card border-b border-border/50 overflow-x-auto">
-          <div className="container max-w-6xl mx-auto px-4">
-            <div className="flex gap-1 py-2">
-              {tabs.filter(tab => allowedTabs.includes(tab.id)).map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? "bg-primary/20 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-background/50"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="hidden sm:inline">{tab.id === "ai" ? (i18n.language.startsWith("de") ? "Planungsstudio" : "Planning Studio") : t(tab.labelKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </nav>
-
-        {/* Content */}
-        <main className="container max-w-6xl mx-auto px-4 py-6">
-          <div className="mb-4"><GuestEventWarning event={event} /></div>
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            {renderTabContent()}
-          </motion.div>
-        </main>
-      </div>
-    </AnimatedBackground>
-
-    {/* Login Prompt for Anonymous Users */}
-    <Dialog open={loginPromptOpen} onOpenChange={setLoginPromptOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <LogIn className="h-5 w-5" />
-            {t('dashboard.loginRequired', 'Login Required')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('dashboard.loginRequiredDesc', 'You need to register or log in to make changes. Viewing is free!')}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="flex gap-2">
-          <Button variant="outline" onClick={() => setLoginPromptOpen(false)}>
-            {t('common.cancel', 'Cancel')}
-          </Button>
-          <Button onClick={() => navigate("/auth")}>
-            <LogIn className="h-4 w-4 mr-2" />
-            {t('auth.login', 'Log In / Register')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-    </>
-  );
-};
-
-export default EventDashboard;
+  return <div className="event-dashboard flex h-dvh flex-col bg-background">
+    <header className="event-bar mx-auto w-full max-w-6xl shrink-0 pt-[env(safe-area-inset-top)] print:hidden">
+      <EventHeading name={event.name} onBack={() => navigate(`/e/${slug}`)}
+        context={activeTab === "overview" ? undefined : event.event_date
+          ? new Date(event.event_date.slice(0,10) + "T12:00:00Z").toLocaleDateString(i18n.language, { dateStyle: "long", timeZone: "UTC" })
+          : t("nativeDashboard.noDate")} />
+      <EventNavigation tabs={visibleTabs} active={activeTab} onChange={setRequested} />
+    </header>
+    <GuestEventWarning event={event} />
+    {keptSections(visibleTabs, visited.current, activeTab).map(tab => (
+      <main key={tab.id} className="event-panel min-h-0 flex-1 overflow-y-auto" data-section={tab.id}
+        data-original={["ai", "formbuilder","agencies"].includes(tab.id) || undefined}
+        style={{ display: tab.id === activeTab ? undefined : "none" }} aria-hidden={tab.id !== activeTab}>
+        <div className="mx-auto w-full max-w-6xl px-5 pt-1 pb-[calc(24px+env(safe-area-inset-bottom))]">
+          {renderTabContent(tab.id)}
+        </div>
+      </main>
+    ))}
+  </div>;
+}

@@ -1,7 +1,8 @@
 import { GameStage } from '../ui/GameStage';
 import './design.css';
 import { phaseAfterQuestion, identityMatches, identityMayBeRevealed } from './question-rules';
-import { useOnlineAuthority, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from 'react-i18next';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -12,7 +13,8 @@ import { PlayerSetup } from '../ui/PlayerSetup';
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from '@/hooks/useTVGameBridge';
 import { useHaptics } from '@/hooks/useHaptics';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { hasShellBackButton } from '@/games/ui/shell-back';
 import { localActiveSeats } from '../ui/guest-handover';
@@ -25,7 +27,8 @@ import {
   answerVoter, characterView, guardedSeats, holderSeat, pendingAssignViewers, solveBonus,
   visibleCharacters, whoamiActiveSeat, whoamiTVPlayers, type WhoAmIPhase, notSeenNames } from './party-seats';
 import { useWhoAmISync } from './useWhoAmISync';
-import { WhoAmISetup, useSetupRoster, type SetupSeat } from './WhoAmISetup';
+import { WhoAmISetup, type SetupSeat } from "./WhoAmISetup";
+import { useSetupRoster } from "./useSetupRoster";
 import { ExitLink, LocalAssign, OnlineAssign } from './AssignPanels';
 import { AskingPanel } from './AskingPanel';
 import { AnswerVotePanel, GuessingPanel, type Answer } from './RoundPanels';
@@ -109,11 +112,11 @@ function WhoAmIGameContent({ online }: { online?: OnlineGameProps } = {}) {
 
   const hostId = online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id;
   const route = useOnlineAuthority(online, 'whoami', `${phase}:${currentRound}:${activeIdx}:${voterIdx}:${revealIdx}`, {
-    submitQuestion: { allow: sender => phase === 'asking' && sender === players[activeIdx]?.id, run: (...args) => submitQuestion(args[0]) },
-    tryGuess: { allow: (sender, args) => phase === 'guessing' && sender === players[activeIdx]?.id && typeof args[0] === 'string' && args[0].length <= 100, run: (...args) => tryGuess(args[0]), answer: true },
+    submitQuestion: { allow: (sender, args) => phase === 'asking' && sender === players[activeIdx]?.id && (args[0] === undefined || typeof args[0] === 'string'), run: (question?: string) => submitQuestion(question) },
+    tryGuess: { allow: (sender, args) => phase === 'guessing' && sender === players[activeIdx]?.id && typeof args[0] === 'string' && args[0].length <= 100, run: (value: Parameters<typeof tryGuess>[0]) => tryGuess(value), answer: true },
     skipToGuess: { allow: sender => phase === 'asking' && sender === players[activeIdx]?.id, run: () => skipToGuess() },
     nextReveal: { allow: sender => phase === 'assign' && sender === hostId, run: () => nextReveal() },
-    castAnswer: { allow: (sender, args) => phase === 'answerVote' && ['yes', 'no', 'maybe'].includes(args[0]) && sender === answerVoter(players, activeIdx, voterIdx)?.id, run: (...args) => castAnswer(args[0]), answer: true },
+    castAnswer: { allow: (sender, args) => phase === 'answerVote' && typeof args[0] === 'string' && ['yes', 'no', 'maybe'].includes(args[0]) && sender === answerVoter(players, activeIdx, voterIdx)?.id, run: (value: Parameters<typeof castAnswer>[0]) => castAnswer(value), answer: true },
     afterGuess: { allow: sender => phase === 'guessResult' && sender === hostId, run: () => afterGuess() },
     handleSolvedDirect: { allow: () => false, run: () => handleSolvedDirect() },
     handleSkipDirect: { allow: sender => phase === 'asking' && sender === players[activeIdx]?.id, run: () => handleSkipDirect() },

@@ -26,7 +26,7 @@ import {
   Legend,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const PIE_COLORS = ["#8B5CF6", "#06B6D4", "#A78BFA", "#F59E0B", "#10B981", "#64748B", "#EC4899", "#F97316"];
@@ -41,12 +41,12 @@ function getCutoffDate(range: DateRange): Date | null {
   return new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: {active?: boolean; label?: string; payload?: {value: number; name:string; color:string; dataKey:string}[]}) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-[#1a1625] border border-white/10 rounded-lg p-3 text-sm">
       <p className="text-white/50 mb-1">{label}</p>
-      {payload.map((entry: any, i: number) => (
+      {payload.map((entry, i: number) => (
         <p key={i} style={{ color: entry.color }}>
           {entry.name}: {typeof entry.value === "number" && entry.value > 999
             ? `\u20AC${entry.value.toLocaleString("de-DE")}`
@@ -60,8 +60,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 export function AgencyReports() {
   const { user } = useAuthContext();
   const [dateRange, setDateRange] = useState<DateRange>("year");
-  const [events, setEvents] = useState<any[]>([]);
-  const [budgetItems, setBudgetItems] = useState<any[]>([]);
+  const [events, setEvents] = useState<Pick<import("@/integrations/supabase/types").Tables<"events">, "id" | "name" | "created_at" | "event_type" | "status" | "planned_budget" | "actual_budget">[]>([]);
+  const [budgetItems, setBudgetItems] = useState<Pick<import("@/integrations/supabase/types").Tables<"budget_items">, "event_id" | "planned_amount" | "actual_amount" | "category">[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function AgencyReports() {
           .from("events")
           .select("id, name, created_at, event_type, status, planned_budget, actual_budget")
           .eq("created_by", user!.id),
-        (supabase.from as any)("budget_items")
+        supabase.from("budget_items")
           .select("planned_amount, actual_amount, category, event_id"),
       ]);
       if (!cancelled) {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Calendar, Users, ArrowRight, Plus, ChevronLeft, Archive, Trash2, FolderPlus, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useMyEvents } from "@/hooks/useMyEvents";
 import { useEventFolders } from "@/hooks/useEventFolders";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export default function MyEvents() {
     if (!user) return;
     const { error } = await supabase
       .from("events")
-      .update({ archived_at: new Date().toISOString(), archived_by: user.id } as any)
+      .update({ archived_at: new Date().toISOString(), archived_by: user.id })
       .eq("id", eventId);
     if (error) { toast.error(error.message); return; }
     toast.success(t("myEvents.eventArchived"));
@@ -57,7 +57,7 @@ export default function MyEvents() {
   const handleUnarchive = async (eventId: string) => {
     const { error } = await supabase
       .from("events")
-      .update({ archived_at: null, archived_by: null } as any)
+      .update({ archived_at: null, archived_by: null })
       .eq("id", eventId);
     if (error) { toast.error(error.message); return; }
     toast.success(t("myEvents.eventUnarchived"));
@@ -68,7 +68,7 @@ export default function MyEvents() {
     if (!selectedEvent || !user) return;
     const { error } = await supabase
       .from("events")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: user.id, deletion_reason: reason || null } as any)
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user.id, deletion_reason: reason || null })
       .eq("id", selectedEvent.id);
     if (error) { toast.error(error.message); return; }
     toast.success(t("myEvents.eventDeleted"));
@@ -80,7 +80,7 @@ export default function MyEvents() {
   const handleRestore = async (eventId: string) => {
     const { error } = await supabase
       .from("events")
-      .update({ deleted_at: null, deleted_by: null, deletion_reason: null } as any)
+      .update({ deleted_at: null, deleted_by: null, deletion_reason: null })
       .eq("id", eventId);
     if (error) { toast.error(error.message); return; }
     toast.success(t("myEvents.eventRestored"));
@@ -106,8 +106,8 @@ export default function MyEvents() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "active": return "bg-green-500/10 text-green-600 border-green-500/20";
-      case "planning": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+      case "active": return "bg-success/10 text-success border-success/20";
+      case "planning": return "bg-primary/10 text-primary border-primary/20";
       case "completed": return "bg-muted text-muted-foreground";
       case "cancelled": return "bg-destructive/10 text-destructive border-destructive/20";
       default: return "bg-muted text-muted-foreground";
@@ -140,9 +140,9 @@ export default function MyEvents() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
+        <div className="container flex min-h-16 flex-wrap items-center justify-between gap-2 py-2">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
+            <Button variant="ghost" size="icon" aria-label={t("common.back")} onClick={() => navigate("/")}>
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-xl font-semibold">{t("profile.myEvents")}</h1>
@@ -203,7 +203,7 @@ export default function MyEvents() {
 
       <main className="container pb-8">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <Card key={i}>
                 <CardHeader><Skeleton className="h-6 w-3/4" /><Skeleton className="h-4 w-1/2" /></CardHeader>
@@ -233,29 +233,33 @@ export default function MyEvents() {
             )}
           </motion.div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredEvents.map((event, index) => (
               <motion.div key={event.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
                 <Card
                   className={`group hover:shadow-md transition-all cursor-pointer h-full ${event.deleted_at ? "opacity-60" : ""}`}
                   onClick={() => !event.deleted_at && navigate(`/e/${event.slug}/dashboard`)}
                 >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
+                  <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <span className="text-2xl flex-shrink-0">{getEventTypeIcon(event.event_type)}</span>
                         <div className="min-w-0">
-                          <CardTitle className="text-lg line-clamp-1">{event.name}</CardTitle>
-                          <CardDescription className="text-sm">
+                          <CardTitle className="text-lg leading-tight [overflow-wrap:anywhere]">
+                            {event.deleted_at ? event.name : (
+                              <Link to={`/e/${event.slug}/dashboard`} onClick={e => e.stopPropagation()} className="rounded focus-visible:outline focus-visible:outline-ring">
+                                {event.name}
+                              </Link>
+                            )}
+                          </CardTitle>
+                          <CardDescription className="text-sm [overflow-wrap:anywhere]">
                             {t("createEvent.step4.forHonoree", { name: event.honoree_name })}
                           </CardDescription>
                         </div>
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        <Badge variant="outline" className={getStatusColor(event.status)}>
-                          {t(`dashboard.overview.status.${event.status}`)}
-                        </Badge>
                         <EventCardActions
+                          eventName={event.name}
                           eventId={event.id}
                           isArchived={!!event.archived_at}
                           isDeleted={!!event.deleted_at}
@@ -272,9 +276,9 @@ export default function MyEvents() {
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <div className="flex items-center gap-4">
+                  <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         {event.event_date && (
                           <div className="flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
@@ -286,7 +290,10 @@ export default function MyEvents() {
                           {event.participant_count}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className={getStatusColor(event.status)}>
+                          {t(`dashboard.overview.status.${event.status}`)}
+                        </Badge>
                         {event.is_organizer && (
                           <Badge variant="secondary" className="text-xs">
                             {t("dashboard.team.roles.organizer")}
@@ -341,7 +348,7 @@ function FilterChip({ active, onClick, count, children, icon, color }: {
       {color && <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />}
       {icon}
       {children}
-      <span className={`text-xs ${active ? "text-primary-foreground/70" : "text-muted-foreground/70"}`}>
+      <span className={`text-xs ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
         {count}
       </span>
     </button>

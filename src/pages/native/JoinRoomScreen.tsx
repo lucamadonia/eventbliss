@@ -58,7 +58,8 @@ export default function JoinRoomScreen() {
           whileTap={{ scale: 0.9 }}
           transition={spring.snappy}
           onClick={() => navigate(-1)}
-          className="w-10 h-10 rounded-xl bg-foreground/[0.06] flex items-center justify-center"
+          aria-label={t("common.back")}
+          className="w-12 h-12 rounded-xl bg-foreground/[0.06] flex items-center justify-center"
         >
           <ArrowLeft className="w-5 h-5 text-foreground" />
         </motion.button>
@@ -76,9 +77,9 @@ export default function JoinRoomScreen() {
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={spring.bouncy}
-            className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center mb-8 shadow-[0_0_40px_rgba(139,92,246,0.4)]"
+            className="w-20 h-20 rounded-3xl gradient-primary flex items-center justify-center mb-8"
           >
-            <Wifi className="w-10 h-10 text-white" />
+            <Wifi className="w-10 h-10 text-primary-foreground" />
           </motion.div>
 
           {/* Title */}
@@ -121,13 +122,13 @@ export default function JoinRoomScreen() {
               className={cn(
                 "w-full h-20 px-5 rounded-2xl text-center text-4xl font-display font-bold tracking-[0.4em] transition-all",
                 "bg-foreground/[0.06] border-2 text-foreground",
-                "placeholder:text-muted-foreground/30 placeholder:tracking-[0.3em] placeholder:text-2xl",
+                "placeholder:text-muted-foreground placeholder:tracking-[0.3em] placeholder:text-2xl",
                 "focus:outline-none focus:ring-0",
                 error
-                  ? "border-red-500/60 focus:border-red-500"
+                  ? "border-destructive focus:border-destructive"
                   : code.length === 6
-                    ? "border-emerald-500/60 focus:border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.2)]"
-                    : "border-border focus:border-primary/60 focus:shadow-[0_0_20px_rgba(139,92,246,0.2)]",
+                    ? "border-success focus:border-success"
+                    : "border-input focus:border-primary",
               )}
             />
 
@@ -140,8 +141,8 @@ export default function JoinRoomScreen() {
                     "w-3 h-3 rounded-full transition-all duration-200",
                     i < code.length
                       ? code.length === 6
-                        ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                        : "bg-primary shadow-[0_0_8px_rgba(139,92,246,0.5)]"
+                        ? "bg-success"
+                        : "bg-primary"
                       : "bg-foreground/10",
                   )}
                   animate={i < code.length ? { scale: [1, 1.3, 1] } : {}}
@@ -155,7 +156,7 @@ export default function JoinRoomScreen() {
               <motion.p
                 initial={{ opacity: 0, y: -5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="text-sm text-red-400 text-center mt-3"
+                className="text-sm text-destructive text-center mt-3"
               >
                 {error}
               </motion.p>
@@ -173,8 +174,8 @@ export default function JoinRoomScreen() {
             className={cn(
               "w-full max-w-xs h-14 rounded-2xl font-display font-bold text-base flex items-center justify-center gap-2 mt-8 transition-all",
               code.length === 6
-                ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-[0_8px_30px_-6px_rgba(139,92,246,0.5)]"
-                : "bg-foreground/[0.08] text-muted-foreground/60",
+                ? "gradient-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground",
             )}
           >
             <ArrowRight className="w-5 h-5" />

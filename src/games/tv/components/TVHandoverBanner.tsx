@@ -8,7 +8,7 @@ import { lu } from './tv-lobby-scale';
 import { avatarFor, useTVRoster } from '../cinema/tv-roster';
 
 // Pruefung der Leitung lebt in cinema/tv-handover (rein, getestet).
-export { parseTvHandover } from '../cinema/tv-handover';
+
 
 /**
  * T07 „Gast ist dran“ — generisch fuer jedes Spiel, das `handover` in seinen

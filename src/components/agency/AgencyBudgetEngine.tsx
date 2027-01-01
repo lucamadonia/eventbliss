@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -16,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthContext } from "@/components/auth/AuthProvider";
+import { useAuthContext } from "@/components/auth/auth-context";
 import { useBudgetItems, BudgetItem } from "@/hooks/useBudgetItems";
 
 function formatCurrency(val: number): string {
@@ -44,7 +45,7 @@ export function AgencyBudgetEngine() {
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>();
   const [eventsLoading, setEventsLoading] = useState(true);
 
-  useEffect(() => {
+  const loadAgencyBudget = useEventCallback(() => {
     if (!user) return;
     (async () => {
       setEventsLoading(true);
@@ -53,7 +54,8 @@ export function AgencyBudgetEngine() {
       if (data && data.length > 0 && !selectedEventId) setSelectedEventId(data[0].id);
       setEventsLoading(false);
     })();
-  }, [user]);
+  });
+  useEffect(() => loadAgencyBudget(), [user, loadAgencyBudget]);
 
   const { items, summary, isLoading, createItem, updateItem, deleteItem, approveItem } = useBudgetItems(selectedEventId);
 

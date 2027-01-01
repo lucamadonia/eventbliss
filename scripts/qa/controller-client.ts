@@ -1,6 +1,6 @@
 // Browser adapter for the local Node broker. Real RoomSession signs/verifies
 // packets; only the Supabase wire and synthetic authentication are replaced.
-type Handler = {type:string;event:string;callback:(message:any)=>void};
+type Handler = {type:string;event:string;callback:(message:unknown)=>void};
 const channels = new Map<string, LocalChannel>();
 class LocalChannel {
   id=crypto.randomUUID(); state='joining'; handlers:Handler[]=[]; presence:Record<string,unknown>={};
@@ -14,7 +14,7 @@ class LocalChannel {
   presenceState(){return this.presence;}
   async send(message:unknown){await window.controllerWire({kind:'send',id:this.id,message});return 'ok';}
 }
-window.controllerDeliver = (packet:any) => {
+window.controllerDeliver = (packet:{id:string;kind:string;presence:Record<string,unknown>;message:{event:string;payload:unknown}}) => {
   const channel=channels.get(packet.id);if(!channel)return;
   if(packet.kind==='presence')channel.presence=packet.presence;
   if(packet.kind==='disconnect'){channel.state='closed';channel.status?.('CHANNEL_ERROR');return;}
@@ -26,11 +26,11 @@ const session=()=>({user:window.controllerIdentity,access_token:'synthetic-local
 const query=(table?:string)=>{const result=table==='pixel_images'
   ? {data:[{id:'qa-pixel',image_path:'/images/form-templates/tropical-paradise.webp',answers:{de:'Tropen',en:'Tropics'},aliases:[],category:'orte',difficulty:1,credit:'EventBliss QA',source_url:null}],error:null}
   : {data:null,error:null};
-  const builder:any={then:(resolve:any)=>Promise.resolve(result).then(resolve)};for(const name of ['select','eq','in','order','limit','maybeSingle','single','update','insert','upsert'])builder[name]=()=>builder;return builder;};
-export const supabase:any = {
+  const builder:Record<string, unknown>={then:(resolve:(value:typeof result)=>unknown)=>Promise.resolve(result).then(resolve)};for(const name of ['select','eq','in','order','limit','maybeSingle','single','update','insert','upsert'])builder[name]=()=>builder;return builder;};
+export const supabase = {
   channel:(topic:string)=>new LocalChannel(topic),
   removeChannel:(channel:LocalChannel)=>channel.unsubscribe(),
-  rpc:async(name:string,args:any)=>name==='controller_party_request'?window.controllerRPC(args)
+  rpc:async(name:string,args:Record<string, unknown>)=>name==='controller_party_request'?window.controllerRPC(args)
     :name==='controller_party_upgrade'?window.controllerRPC({action:'upgrade',payload:args.payload})
     :{data:null,error:null},
   from:query, functions:{invoke:async()=>({data:{isPremium:true},error:null})},

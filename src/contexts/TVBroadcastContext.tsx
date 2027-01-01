@@ -1,3 +1,5 @@
+import { TVCtx } from "./useTVContext";
+export type { TVBroadcastContextAPI } from "./useTVContext";
 /**
  * TVBroadcastContext — wraps ALL games to provide persistent TV broadcast.
  * Renders the TVConnectButton overlay and provides broadcastTV() via context.
@@ -8,14 +10,6 @@ import { createContext, useContext, useEffect, useState, useCallback, ReactNode 
 import { useTVBroadcast, type TVBroadcastAPI } from "@/hooks/useTVBroadcast";
 import { TV_STALE_MS, tvLinked } from "@/games/multiplayer/tv-link";
 import { TVConnectButton } from "@/games/ui/TVConnectButton";
-
-export interface TVBroadcastContextAPI extends TVBroadcastAPI {
-  /** A TV recently acknowledged the broadcast. An open channel alone is insufficient. */
-  hasViewer: boolean;
-  /** Show connection instructions even on routes without the floating button. */
-  openConnection: () => void;
-}
-const TVCtx = createContext<TVBroadcastContextAPI | null>(null);
 
 interface Props {
   children: ReactNode;
@@ -68,12 +62,4 @@ function TVBroadcastRoot({ children, sessionCode, showConnectButton }: Props) {
         showTrigger={showConnectButton} expanded={connectionOpen} onExpandedChange={setConnectionOpen} />
     </TVCtx.Provider>
   );
-}
-
-/**
- * Access the TV broadcast function from inside a game.
- * Returns null if not wrapped in TVBroadcastProvider.
- */
-export function useTVContext(): TVBroadcastContextAPI | null {
-  return useContext(TVCtx);
 }

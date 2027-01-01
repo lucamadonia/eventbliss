@@ -4,7 +4,7 @@ import { Plus, Minus, User, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useHaptics } from '@/hooks/useHaptics';
-import { getPlayerColor, getPlayerInitial } from './PlayerAvatars';
+import { getPlayerColor, getPlayerInitial } from "./player-colors";
 import { GameEventImport } from './EventRosterImport';
 
 // OHRWURM/Party — EINHEITLICHER „Spieler hinzufügen"-Block für ALLE Spiele.
@@ -115,7 +115,7 @@ export function PlayerSetup({
                 {/* Avatar */}
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0"
-                  style={{ backgroundColor: `${color}24`, color, border:`1px solid ${color}60` }}
+                  style={{ backgroundColor: `${color}24`, color: `color-mix(in srgb, ${color} 45%, white)`, border:`1px solid ${color}60` }}
                   aria-hidden="true"
                 >
                   {initial ?? <User className="w-4 h-4 opacity-80" />}
@@ -136,7 +136,7 @@ export function PlayerSetup({
                   aria-label={t('games.setup.nameOf', { label: entity, n: i + 1 })}
                   className={cn(
                     'flex-1 min-w-0 rounded-lg px-2 py-2.5 text-base text-white bg-transparent border border-transparent',
-                    'placeholder:text-gray-500 transition-[border-color,box-shadow] duration-150',
+                    'placeholder:text-gray-300 transition-[border-color,box-shadow] duration-150',
                     'focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/45',
                     'focus-visible:ring-2 focus-visible:ring-[var(--accent)]/45',
                     (rosterLocked || player.readOnly) && 'border-[var(--accent)]/30 bg-[var(--accent)]/5 cursor-default',
@@ -162,7 +162,7 @@ export function PlayerSetup({
                     className={cn(
                       'shrink-0 grid place-items-center w-11 h-11 rounded-xl transition-colors duration-150',
                       canRemove
-                        ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 active:scale-95'
+                        ? 'bg-red-500/10 text-red-300 hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 active:scale-95'
                         : 'bg-white/[0.03] text-gray-600 cursor-not-allowed',
                     )}
                   >
@@ -186,7 +186,7 @@ export function PlayerSetup({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, height: 0, marginTop: 0 }}
               whileTap={reduce ? undefined : { scale: 0.98 }}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-700 text-gray-400 text-sm font-medium transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/45"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-500 text-gray-300 text-sm font-medium transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/45"
             >
               <Plus className="w-4 h-4" />
               {t('games.setup.addEntity', { label: entity })}

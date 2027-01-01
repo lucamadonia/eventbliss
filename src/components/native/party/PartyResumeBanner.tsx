@@ -114,7 +114,7 @@ export function PartyResumeBanner({
           whileTap={{ scale: 0.96 }}
           transition={spring.snappy}
           onClick={() => { haptics.medium(); onResume(gameId); }}
-          className="cursor-pointer flex-1 min-h-[44px] rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#ff6b98] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(223,142,255,0.3)]"
+          className="cursor-pointer flex-1 min-h-[44px] rounded-2xl bg-gradient-to-r from-[#df8eff] to-[#ff6b98] text-[#16101f] font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(223,142,255,0.3)]"
         >
           <Play className="w-4 h-4" aria-hidden />
           {t("nativeExtra.partyNight.resumeCta")}

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { format, parseISO, addDays } from "date-fns";
@@ -9,10 +9,10 @@ import {
   GripVertical,
   Clock,
   MapPin,
-  Euro,
-  Plus,
+  Wallet,
 } from "lucide-react";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { ScheduleIcon } from "./ScheduleIcon";
+import { formatMoney, plannedTotal } from "@/lib/schedule-utils";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_CONFIG, type ActivityCategory } from "@/lib/category-config";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ interface Activity {
   end_time: string | null;
   location: string | null;
   estimated_cost: number | null;
+  cost_per_person: boolean;
   currency: string;
   category: ActivityCategory;
 }
@@ -39,6 +40,9 @@ interface Participant {
 }
 
 interface VisualScheduleCalendarProps {
+  canManage: boolean;
+  selectedDate: string | null;
+  onDayChange: (day: string) => void;
   activities: Activity[];
   eventDates: string[];
   participants: Participant[];
@@ -59,6 +63,7 @@ const MIN_SLOT_HEIGHT = 30; // minimum activity block height
 const SNAP_INTERVAL = 15; // snap to 15-minute intervals
 
 export const VisualScheduleCalendar = ({
+  canManage, selectedDate, onDayChange,
   activities,
   eventDates,
   participants,
@@ -71,9 +76,10 @@ export const VisualScheduleCalendar = ({
   const currentLocale = localeMap[i18n.language] || de;
   const isMobile = useIsMobile();
   
-  // Auto-set to 1 day on mobile
-  const [visibleDaysCount, setVisibleDaysCount] = useState(() => isMobile ? 1 : 5);
-  const [visibleStartIndex, setVisibleStartIndex] = useState(0);
+  const [desktopDays, setDesktopDays] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 1024 ? 3 : 5);
+  const visibleDaysCount = isMobile ? 1 : desktopDays;
+
   const [dragState, setDragState] = useState<{
     activityId: string;
     startY: number;
@@ -127,7 +133,20 @@ export const VisualScheduleCalendar = ({
     return Array.from(allDates).sort();
   }, [eventDates, visibleDaysCount]);
   
+  // Switching between a single day and an extended week changes the array
+  // indices. Keep the date itself so a one-day event cannot disappear.
+  const [startDay, setStartDay] = useState<string | null>(null);
+  const anchor = startDay && extendedDates.includes(startDay) ? startDay : selectedDate;
+  const visibleStartIndex = Math.max(0, Math.min(
+    extendedDates.indexOf(anchor ?? ""), extendedDates.length - visibleDaysCount,
+  ));
   const visibleDates = extendedDates.slice(visibleStartIndex, visibleStartIndex + visibleDaysCount);
+  const move = (offset: number) => {
+    const index = visibleStartIndex + offset;
+    if (!extendedDates[index]) return;
+    setStartDay(extendedDates[index]);
+    if (isMobile) onDayChange(extendedDates[index]);
+  };
   const canGoBack = visibleStartIndex > 0;
   const canGoForward = visibleStartIndex + visibleDaysCount < extendedDates.length;
 
@@ -154,10 +173,18 @@ export const VisualScheduleCalendar = ({
 
   // Calculate Y position to time decimal (use mobile height if applicable)
   const hourHeight = isMobile ? HOUR_HEIGHT_MOBILE : HOUR_HEIGHT;
+  const positioned = useRef(false);
+  const firstHour = Math.min(...activities.filter(a =>
+    visibleDates.includes(a.day_date) && a.start_time
+  ).map(a => timeToDecimal(a.start_time)));
+  useLayoutEffect(() => {
+    const calendar = calendarRef.current;
+    if (!calendar || positioned.current || !Number.isFinite(firstHour)) return;
+    positioned.current = true;
+    calendar.scrollTop = Math.max(0, (firstHour - HOURS[0] - 0.5) * hourHeight);
+  }, [firstHour, hourHeight]);
   
-  const yToTimeDecimal = (y: number): number => {
-    return 7 + y / hourHeight;
-  };
+  const yToTimeDecimal = useCallback((y: number) => 7 + y / hourHeight, [hourHeight]);
 
   // Get activity position and size
   const getActivityStyle = (activity: Activity, isBeingDragged = false, isBeingResized = false) => {
@@ -358,7 +385,7 @@ export const VisualScheduleCalendar = ({
       
       setCreateDragState(null);
     }
-  }, [dragState, resizeState, createDragState, activities, onActivityMove, onTimeSlotClick]);
+  }, [dragState, resizeState, createDragState, activities, hourHeight, onActivityMove, yToTimeDecimal, onTimeSlotClick]);
 
   // Attach global pointer listeners
   useEffect(() => {
@@ -434,8 +461,15 @@ export const VisualScheduleCalendar = ({
   const dragPreview = getDragPreviewTimes();
   const resizePreview = getResizePreviewTime();
 
+  const estimate = (rows: Activity[]) => {
+    const total = plannedTotal(rows.map(row => ({
+      estimatedCost: row.estimated_cost, costPerPerson: row.cost_per_person, currency: row.currency || currency,
+    })), participants.length);
+    return total && <span>{t("nativeSchedule.plannedTotal")} · {formatMoney(total.amount, total.currency, i18n.language)}</span>;
+  };
+
   return (
-    <GlassCard className={cn("p-4 overflow-hidden", isMobile && "p-2")}>
+    <div className={cn("event-card overflow-hidden p-4", isMobile && "p-2")}>
       {/* Navigation Header */}
       <div className={cn(
         "flex items-center justify-between mb-4 gap-2",
@@ -445,9 +479,10 @@ export const VisualScheduleCalendar = ({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setVisibleStartIndex(Math.max(0, visibleStartIndex - 1))}
+            aria-label={t("common.back")}
+            onClick={() => move(-1)}
             disabled={!canGoBack}
-            className={cn(isMobile && "h-10 w-10")}
+            className="size-12 shrink-0 rtl:rotate-180"
           >
             <ChevronLeft className="w-5 h-5" />
           </Button>
@@ -470,9 +505,10 @@ export const VisualScheduleCalendar = ({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setVisibleStartIndex(Math.min(extendedDates.length - visibleDaysCount, visibleStartIndex + 1))}
+            aria-label={t("common.next")}
+            onClick={() => move(1)}
             disabled={!canGoForward}
-            className={cn(isMobile && "h-10 w-10")}
+            className="size-12 shrink-0 rtl:rotate-180"
           >
             <ChevronRight className="w-5 h-5" />
           </Button>
@@ -484,18 +520,19 @@ export const VisualScheduleCalendar = ({
             {[1, 3, 5, 7].map(count => (
               <button
                 key={count}
+                aria-pressed={visibleDaysCount === count}
                 onClick={() => {
-                  setVisibleDaysCount(count);
-                  setVisibleStartIndex(Math.min(visibleStartIndex, Math.max(0, extendedDates.length - count)));
+                  setStartDay(anchor && visibleDates.includes(anchor) ? anchor : visibleDates[0]);
+                  setDesktopDays(count);
                 }}
                 className={cn(
-                  "px-3 py-1.5 text-sm transition-colors",
+                  "min-h-12 px-3 py-2 text-sm transition-colors",
                   visibleDaysCount === count
                     ? "bg-primary/20 text-primary"
                     : "hover:bg-muted text-muted-foreground"
                 )}
               >
-                {count} {t('planner.calendar.days')}
+                {count} {t(count === 1 ? 'dashboard.ai.dayLabel' : 'planner.calendar.days')}
               </button>
             ))}
           </div>
@@ -507,9 +544,7 @@ export const VisualScheduleCalendar = ({
             <span className="text-muted-foreground">
               {getActivitiesForDate(visibleDates[0]).length} {t('planner.calendar.items')}
             </span>
-            <span className="font-medium">
-              {getActivitiesForDate(visibleDates[0]).reduce((sum, a) => sum + (a.estimated_cost || 0), 0).toFixed(0)} {currency}
-            </span>
+            {estimate(getActivitiesForDate(visibleDates[0]))}
           </div>
         )}
       </div>
@@ -518,7 +553,7 @@ export const VisualScheduleCalendar = ({
       <div 
         ref={calendarRef}
         className="relative overflow-x-auto overflow-y-auto select-none"
-        style={{ maxHeight: isMobile ? "calc(100vh - 380px)" : "calc(100vh - 320px)" }}
+        style={{ maxHeight: "max(16rem, 55dvh)" }}
       >
         {/* Scrollable inner container with min-width */}
         <div style={{ minWidth: isMobile ? "100%" : `${60 + (visibleDaysCount * 140)}px` }}>
@@ -532,7 +567,6 @@ export const VisualScheduleCalendar = ({
             {visibleDates.map((date) => {
               const dateObj = parseISO(date);
               const dayActivities = getActivitiesForDate(date);
-              const totalCost = dayActivities.reduce((sum, a) => sum + (a.estimated_cost || 0), 0);
               
               return (
                 <div key={date} className="p-3 text-center border-r border-border/30 last:border-r-0">
@@ -542,14 +576,9 @@ export const VisualScheduleCalendar = ({
                   <div className="text-lg font-bold">
                     {format(dateObj, "d. MMM", { locale: currentLocale })}
                   </div>
-                  <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mt-1">
+                  <div className="mt-1 grid justify-items-center gap-1 text-xs text-muted-foreground">
                     <span>{dayActivities.length} {t('planner.calendar.items')}</span>
-                    {totalCost > 0 && (
-                      <>
-                        <span>•</span>
-                        <span>{totalCost.toFixed(0)} {currency}</span>
-                      </>
-                    )}
+                    {estimate(dayActivities)}
                   </div>
                 </div>
               );
@@ -588,12 +617,12 @@ export const VisualScheduleCalendar = ({
               className="relative border-r border-border/30 last:border-r-0"
               onPointerDown={(e) => {
                 // Only start create-drag if clicking on empty space
-                if ((e.target as HTMLElement).closest('[data-activity]')) return;
+                if (!canManage || (e.target as HTMLElement).closest('[data-activity]')) return;
                 handleSlotPointerDown(e, date);
               }}
               onClick={(e) => {
                 // Only handle click if not dragging
-                if ((e.target as HTMLElement).closest('[data-activity]')) return;
+                if (!canManage || (e.target as HTMLElement).closest('[data-activity]')) return;
                 if (Math.abs(createDragState?.currentY ?? 0 - (createDragState?.startY ?? 0)) > 10) return;
                 handleSlotClick(e, date);
               }}
@@ -604,7 +633,7 @@ export const VisualScheduleCalendar = ({
                   key={hour}
                   className={cn(
                     "border-b border-border/20 transition-colors",
-                    isMobile ? "active:bg-primary/10" : "hover:bg-primary/5 cursor-crosshair"
+                    canManage && (isMobile ? "active:bg-primary/10" : "hover:bg-primary/5 cursor-crosshair")
                   )}
                   style={{ height: hourHeight }}
                 />
@@ -637,10 +666,19 @@ export const VisualScheduleCalendar = ({
                   <motion.div
                     key={activity.id}
                     data-activity={activity.id}
+                    role={canManage ? "button" : undefined}
+                    tabIndex={canManage ? 0 : undefined}
+                    onKeyDown={e => {
+                      if (canManage && (e.key === " " || e.key === "Enter")) {
+                        e.preventDefault();
+                        onActivityClick(activity);
+                      }
+                    }}
                     className={cn(
-                      "absolute left-1 right-1 rounded-lg overflow-hidden touch-none",
+                      "absolute left-1 right-1 rounded-lg overflow-hidden",
+                      canManage && !isMobile && "touch-none cursor-grab",
                       "border shadow-sm transition-shadow",
-                      isMobile ? "p-1.5" : "p-2 cursor-grab hover:shadow-md",
+                      isMobile ? "p-1.5" : "p-2",
                       config.bgClass,
                       config.borderClass,
                       isDragging && "opacity-70 z-50 cursor-grabbing shadow-lg",
@@ -649,11 +687,11 @@ export const VisualScheduleCalendar = ({
                     style={{ top, height: Math.max(height, MIN_SLOT_HEIGHT) }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (!isDragging && !isResizing) {
+                      if (canManage && !isDragging && !isResizing) {
                         onActivityClick(activity);
                       }
                     }}
-                    onPointerDown={(e) => !isMobile && handleDragStart(e, activity)}
+                    onPointerDown={(e) => canManage && !isMobile && handleDragStart(e, activity)}
                     initial={false}
                     animate={{ 
                       scale: isDragging ? 1.02 : 1,
@@ -661,7 +699,7 @@ export const VisualScheduleCalendar = ({
                     }}
                   >
                     {/* Drag Handle - Hidden on mobile */}
-                    {!isMobile && (
+                    {canManage && !isMobile && (
                       <div className="absolute top-1 left-1 opacity-50 pointer-events-none">
                         <GripVertical className="w-3 h-3" />
                       </div>
@@ -677,9 +715,9 @@ export const VisualScheduleCalendar = ({
                     )}
                     
                     {/* Content */}
-                    <div className={cn(isMobile ? "ml-0" : "ml-4")}>
+                    <div className={cn(canManage && !isMobile && "ms-4")}>
                       <div className="flex items-center gap-1 mb-0.5">
-                        <span className={cn(isMobile ? "text-sm" : "text-xs")}>{config.emoji}</span>
+                        <ScheduleIcon category={activity.category} />
                         <span className={cn("font-medium truncate", isMobile ? "text-sm" : "text-xs")}>{activity.title}</span>
                       </div>
                       
@@ -701,16 +739,16 @@ export const VisualScheduleCalendar = ({
                         </div>
                       )}
                       
-                      {height >= (isMobile ? 70 : 85) && activity.estimated_cost && (
+                      {height >= (isMobile ? 70 : 85) && activity.estimated_cost != null && (
                         <div className={cn("flex items-center gap-1 text-muted-foreground mt-0.5", isMobile ? "text-xs" : "text-[10px]")}>
-                          <Euro className={cn(isMobile ? "w-3 h-3" : "w-2.5 h-2.5")} />
-                          {activity.estimated_cost} {activity.currency}
+                          <Wallet className={cn(isMobile ? "w-3 h-3" : "w-2.5 h-2.5")} />
+                          {formatMoney(activity.estimated_cost, activity.currency, i18n.language)}
                         </div>
                       )}
                     </div>
                     
                     {/* Resize Handle - Hidden on mobile */}
-                    {!isMobile && (
+                    {canManage && !isMobile && (
                       <div
                         className="absolute bottom-0 left-0 right-0 h-3 cursor-ns-resize hover:bg-primary/30 rounded-b-lg flex items-center justify-center"
                         onPointerDown={(e) => handleResizeStart(e, activity)}
@@ -744,7 +782,7 @@ export const VisualScheduleCalendar = ({
               key={key}
               className={cn("flex items-center gap-1 px-2 py-1 rounded-md text-xs flex-shrink-0", config.bgClass)}
             >
-              <span>{config.emoji}</span>
+              <ScheduleIcon category={key} />
             </div>
           ))}
         </div>
@@ -757,34 +795,19 @@ export const VisualScheduleCalendar = ({
                 key={key}
                 className={cn("flex items-center gap-1 px-2 py-1 rounded-md text-xs", config.bgClass)}
               >
-                <span>{config.emoji}</span>
+                <ScheduleIcon category={key} />
                 <span>{t(`planner.categories.${key}`)}</span>
               </div>
             ))}
           </div>
           
           {/* Help Text - Hidden on mobile */}
-          <div className="text-xs text-muted-foreground mt-2">
+          {canManage && <div className="text-xs text-muted-foreground mt-2">
             {t('planner.calendar.helpText')}
-          </div>
+          </div>}
         </>
       )}
 
-      {/* Mobile: Floating Add Button */}
-      {isMobile && (
-        <motion.button
-          className="fixed bottom-20 right-4 z-50 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center"
-          whileTap={{ scale: 0.95 }}
-          onClick={() => {
-            const currentDate = visibleDates[0];
-            if (currentDate) {
-              onTimeSlotClick(currentDate, "10:00|11:00");
-            }
-          }}
-        >
-          <Plus className="w-6 h-6" />
-        </motion.button>
-      )}
-    </GlassCard>
+    </div>
   );
 };

@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import { Check, Minus, Plus, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { computeShares } from "@/lib/expenses-v2/types";
@@ -256,27 +255,22 @@ export function SplitConfigurator({
   return (
     <div className="space-y-3">
       {/* Mode segmented control */}
-      <div className="relative grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-muted p-1.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-muted p-2 sm:grid-cols-4">
         {modes.map((m) => {
           const active = localMode === m.value;
           return (
             <button
               key={m.value}
               type="button"
+              aria-pressed={active}
               onClick={() => setMode(m.value)}
               className={cn(
-                "relative z-10 min-h-16 rounded-xl px-2 py-2 text-center transition-colors cursor-pointer",
-                active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                "min-h-16 rounded-xl p-2 text-center transition-colors",
+                active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-card",
               )}
             >
-              {active && (
-                <motion.div
-                  layoutId="split-mode-indicator"
-                  className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-500/30 to-cyan-500/20 border border-violet-500/40 -z-10"
-                />
-              )}
-              <div className="text-sm font-semibold">{m.label}</div>
-              <div className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{m.sub}</div>
+              <span className="block text-sm font-semibold sm:text-base">{m.label}</span>
+              <span className={cn("mt-1 block text-xs leading-tight sm:text-sm", !active && "text-muted-foreground")}>{m.sub}</span>
             </button>
           );
         })}
@@ -315,7 +309,7 @@ export function SplitConfigurator({
                 >
                   {(p.name ?? "?").slice(0, 1).toUpperCase()}
                   {!isExcluded && (
-                    <Check className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 text-white rounded-full p-0.5" />
+                    <Check className="absolute -bottom-1 -right-1 w-4 h-4 bg-success text-success-foreground rounded-full p-0.5" />
                   )}
                 </button>
               );
@@ -341,50 +335,55 @@ export function SplitConfigurator({
 
       {/* Shares (weights) rows */}
       {localMode === "shares" && (
-        <div className="p-4 rounded-2xl bg-muted border border-border space-y-2">
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-1">
+        <div className="rounded-2xl border border-border bg-muted px-3 py-4 sm:px-5">
+          <div className="mb-2 text-sm font-semibold text-foreground sm:text-base">
             {t("expenses.v2.split.sharesHeader")}
           </div>
           {participants.map((p) => {
             const row = value.find((v) => v.participant_id === p.id);
             const w = localWeights[p.id] ?? 0;
+            const name = p.name || t("expenses.v2.common.person");
             return (
-              <div key={p.id} className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0">
-                  {(p.name ?? "?").slice(0, 1).toUpperCase()}
+              <div key={p.id} className="flex flex-wrap items-center gap-2 border-b border-border py-2 sm:gap-6">
+                <div className="flex min-w-0 flex-[1_1_6rem] items-center gap-2 sm:gap-3">
+                  <span aria-hidden className="hidden size-9 shrink-0 place-items-center rounded-full bg-card text-sm font-semibold text-foreground min-[360px]:grid sm:size-11 sm:text-base">
+                    {(p.name ?? "?").slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:text-base">
+                    <bdi className="min-w-0 font-medium [overflow-wrap:anywhere]">{name}</bdi>
+                    <span className="font-semibold tabular-nums sm:text-end">
+                      {fmt.money(row?.amount ?? 0)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0 text-sm text-foreground truncate">{p.name ?? "—"}</div>
-                <div className="text-xs font-mono tabular-nums text-muted-foreground w-16 text-end">
-                  {fmt.money(row?.amount ?? 0)}
-                </div>
-                <div className="flex items-center gap-1.5">
+                <div className="ms-auto flex max-w-full items-center gap-1 sm:gap-2">
                   <button
                     type="button"
                     onClick={() => setWeight(p.id, w - 1)}
                     disabled={w <= 0}
-                    className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center text-foreground disabled:opacity-30 cursor-pointer hover:bg-white/[0.06]"
-                    aria-label={t("expenses.v2.split.decreaseShare")}
+                    className="grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full border border-muted-foreground bg-card text-foreground transition-colors enabled:active:bg-primary/15 disabled:opacity-40 sm:size-[52px]"
+                    aria-label={`${t("expenses.v2.split.decreaseShare")} – ${name}`}
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    <Minus className="size-[24px] !stroke-2 sm:size-[28px]" aria-hidden />
                   </button>
-                  <span className="w-8 text-center text-sm font-bold tabular-nums text-foreground">
+                  <output className="min-w-[40px] text-center text-lg font-semibold tabular-nums text-foreground sm:text-xl">
                     {w}×
-                  </span>
+                  </output>
                   <button
                     type="button"
                     onClick={() => setWeight(p.id, w + 1)}
-                    className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500/25 to-cyan-500/20 border border-violet-400/40 flex items-center justify-center text-foreground cursor-pointer hover:from-violet-500/35"
-                    aria-label={t("expenses.v2.split.increaseShare")}
+                    className="grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full bg-primary text-primary-foreground transition-colors active:bg-primary/80 sm:size-[52px]"
+                    aria-label={`${t("expenses.v2.split.increaseShare")} – ${name}`}
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="size-[24px] !stroke-2 sm:size-[28px]" aria-hidden />
                   </button>
                 </div>
               </div>
             );
           })}
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-border text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-base">
             <span className="text-muted-foreground">{t("expenses.v2.common.sum")}</span>
-            <span className="font-mono tabular-nums font-semibold text-foreground">
+            <span className="tabular-nums font-semibold text-foreground">
               {fmt.money(sum)}
             </span>
           </div>

@@ -81,7 +81,7 @@ interface Agency {
   created_at: string;
 }
 
-interface AgencyService {
+interface AgencyService extends Partial<import("@/hooks/useAgencyServices").AgencyService> {
   id: string;
   title: string;
   category: string;
@@ -157,7 +157,7 @@ export default function AdminAgencyManager() {
   const { data: agencies = [], isLoading } = useQuery({
     queryKey: ["admin-agencies"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agencies")
+      const { data, error } = await supabase.from("agencies")
         .select("id, name, slug, city, created_at")
         .order("created_at", { ascending: false });
 
@@ -165,31 +165,31 @@ export default function AdminAgencyManager() {
 
       // Enrich each agency with counts
       const enriched: Agency[] = await Promise.all(
-        (data || []).map(async (agency: any) => {
+        (data || []).map(async (agency) => {
           // Get member count
-          const { count: memberCount } = await (supabase.from as any)("agency_members")
+          const { count: memberCount } = await supabase.from("agency_members")
             .select("id", { count: "exact", head: true })
             .eq("agency_id", agency.id);
 
           // Get service count
-          const { count: serviceCount } = await (supabase.from as any)("marketplace_services")
+          const { count: serviceCount } = await supabase.from("marketplace_services")
             .select("id", { count: "exact", head: true })
             .eq("agency_id", agency.id);
 
           // Get subscription tier
-          const { data: sub } = await (supabase.from as any)("agency_marketplace_subscriptions")
+          const { data: sub } = await supabase.from("agency_marketplace_subscriptions")
             .select("tier")
             .eq("agency_id", agency.id)
             .maybeSingle();
 
           // Get booking count & revenue
-          const { data: bookings } = await (supabase.from as any)("marketplace_bookings")
+          const { data: bookings } = await supabase.from("marketplace_bookings")
             .select("id, total_price_cents")
             .eq("agency_id", agency.id);
 
           const totalBookings = bookings?.length || 0;
           const revenueCents = (bookings || []).reduce(
-            (sum: number, b: any) => sum + (b.total_price_cents || 0),
+            (sum: number, b) => sum + (b.total_price_cents || 0),
             0
           );
 
@@ -218,22 +218,22 @@ export default function AdminAgencyManager() {
     queryKey: ["admin-agency-services", expandedId],
     enabled: !!expandedId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("marketplace_services")
+      const { data, error } = await supabase.from("marketplace_services")
         .select("id, category, price_cents, price_type, status, min_participants, max_participants, location_type, location_address, location_city, advance_booking_days, cancellation_policy, auto_confirm")
         .eq("agency_id", expandedId);
       if (error) throw error;
       if (!data?.length) return [] as AgencyService[];
 
       // Fetch full translations
-      const ids = data.map((s: any) => s.id);
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const ids = data.map((s) => s.id);
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("service_id, title, short_description, description, includes, requirements")
         .in("service_id", ids)
         .eq("locale", "de");
-      const txMap = new Map<string, any>();
+      const txMap = new Map<string, (typeof translations)[number]>();
       for (const tx of translations || []) txMap.set(tx.service_id, tx);
 
-      return data.map((s: any): AgencyService => {
+      return data.map((s): AgencyService => {
         const tx = txMap.get(s.id);
         return {
           ...s,
@@ -252,15 +252,15 @@ export default function AdminAgencyManager() {
     queryKey: ["admin-agency-members", expandedId],
     enabled: !!expandedId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_members")
+      const { data, error } = await supabase.from("agency_members")
         .select("id, role, user_id")
         .eq("agency_id", expandedId);
       if (error) throw error;
 
       // Fetch profile info for each member
       const members: AgencyMember[] = await Promise.all(
-        (data || []).map(async (m: any) => {
-          const { data: profile } = await (supabase.from as any)("profiles")
+        (data || []).map(async (m) => {
+          const { data: profile } = await supabase.from("profiles")
             .select("email, full_name")
             .eq("id", m.user_id)
             .maybeSingle();
@@ -292,7 +292,7 @@ export default function AdminAgencyManager() {
   const changeTierMutation = useMutation({
     mutationFn: async ({ agencyId, tier, months }: { agencyId: string; tier: AgencyTier; months?: number }) => {
       const expiresAt = months !== undefined ? buildTrialPatch(months).expires_at : null;
-      const { error } = await (supabase.from as any)("agency_marketplace_subscriptions")
+      const { error } = await supabase.from("agency_marketplace_subscriptions")
         .upsert(
           { agency_id: agencyId, tier, expires_at: expiresAt, is_active: true },
           { onConflict: "agency_id" },
@@ -322,8 +322,11 @@ export default function AdminAgencyManager() {
 
   const createAgencyMutation = useMutation({
     mutationFn: async (agency: { name: string; slug: string; city: string }) => {
-      const { error } = await (supabase.from as any)("agencies")
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Anmeldung erforderlich");
+      const { error } = await supabase.from("agencies")
         .insert({
+          owner_id: user.id,
           name: agency.name,
           slug: agency.slug,
           city: agency.city || null,
@@ -336,13 +339,13 @@ export default function AdminAgencyManager() {
       setCreateOpen(false);
       setNewAgency({ name: "", slug: "", city: "" });
     },
-    onError: (err: any) => toast.error(`Fehler: ${err.message}`),
+    onError: (err) => toast.error(`Fehler: ${err.message}`),
   });
 
   // ─── Delete Service ────────────────────────────────────────────────
   const deleteServiceMutation = useMutation({
     mutationFn: async ({ id, agencyId }: { id: string; agencyId: string }) => {
-      const { error } = await (supabase.from as any)("marketplace_services").delete().eq("id", id);
+      const { error } = await supabase.from("marketplace_services").delete().eq("id", id);
       if (error) throw error;
       return { agencyId };
     },
@@ -631,19 +634,19 @@ export default function AdminAgencyManager() {
                                                     title: svc.title,
                                                     category: svc.category,
                                                     price: svc.price_cents / 100,
-                                                    priceType: (svc as any).price_type || "per_person",
-                                                    shortDescription: (svc as any).short_description || "",
-                                                    description: (svc as any).description || "",
-                                                    includes: (svc as any).includes || [],
-                                                    requirements: (svc as any).requirements || [],
-                                                    minParticipants: (svc as any).min_participants,
-                                                    maxParticipants: (svc as any).max_participants,
-                                                    locationType: (svc as any).location_type,
-                                                    locationAddress: (svc as any).location_address,
-                                                    locationCity: (svc as any).location_city,
-                                                    leadTimeDays: (svc as any).advance_booking_days,
-                                                    cancellationPolicy: (svc as any).cancellation_policy,
-                                                    autoConfirm: (svc as any).auto_confirm,
+                                                    priceType: (svc).price_type || "per_person",
+                                                    shortDescription: (svc).short_description || "",
+                                                    description: (svc).description || "",
+                                                    includes: (svc).includes || [],
+                                                    requirements: (svc).requirements || [],
+                                                    minParticipants: (svc).min_participants,
+                                                    maxParticipants: (svc).max_participants,
+                                                    locationType: (svc).location_type,
+                                                    locationAddress: (svc).location_address,
+                                                    locationCity: (svc).location_city,
+                                                    leadTimeDays: (svc).advance_booking_days,
+                                                    cancellationPolicy: (svc).cancellation_policy,
+                                                    autoConfirm: (svc).auto_confirm,
                                                   });
                                                   setServiceEditorOpen(true);
                                                 }}

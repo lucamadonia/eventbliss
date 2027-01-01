@@ -94,7 +94,7 @@ export function SetlistTray({
                     transition={spring.snappy}
                     className="flex items-center gap-2 rounded-2xl bg-card border border-border p-2"
                   >
-                    <span className="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-white text-xs font-bold flex items-center justify-center tabular-nums">
+                    <span className="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-[#16101f] text-xs font-bold flex items-center justify-center tabular-nums">
                       {index + 1}
                     </span>
                     <span className="flex-1 min-w-0 text-start text-sm font-semibold text-foreground truncate">
@@ -157,7 +157,7 @@ export function SetlistTray({
                   initial={reduce ? false : { scale: 0.5 }}
                   animate={{ scale: 1 }}
                   transition={spring.bouncy}
-                  className="absolute -top-1.5 -end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6b98] text-white text-[10px] font-bold flex items-center justify-center tabular-nums"
+                  className="absolute -top-1.5 -end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6b98] text-[#16101f] text-[10px] font-bold flex items-center justify-center tabular-nums"
                 >
                   {ids.length}
                 </motion.span>
@@ -197,7 +197,7 @@ export function SetlistTray({
             className={cn(
               "cursor-pointer h-12 px-5 rounded-2xl font-bold text-sm flex items-center gap-2 shrink-0 transition-all",
               canStart
-                ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-white shadow-[0_0_24px_rgba(223,142,255,0.35)]"
+                ? "bg-gradient-to-r from-[#df8eff] via-[#ff6b98] to-[#f9ca24] text-[#16101f] shadow-[0_0_24px_rgba(223,142,255,0.35)]"
                 : "bg-foreground/5 text-muted-foreground border border-border cursor-not-allowed"
             )}
           >

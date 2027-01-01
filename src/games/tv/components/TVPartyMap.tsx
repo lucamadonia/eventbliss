@@ -232,7 +232,11 @@ export default function TVPartyMap({
                 className="mt-2 text-center font-black"
                 style={{
                   fontSize: lu(1.9),
-                  color: active ? '#ffffff' : 'rgba(255,255,255,0.45)',
+                  color: active ? '#ffffff' : 'rgba(255,255,255,0.68)',
+                  // The illuminated route passes under some labels.
+                  backgroundColor: 'rgba(13,9,33,.88)',
+                  borderRadius: '.35em',
+                  boxShadow: '0 0 0 .22em rgba(13,9,33,.88)',
                   maxWidth: playlist.length > 6 ? '12vw' : '15vw',
                 }}
               >

@@ -11,7 +11,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { INGREDIENTS, ingredientKey, type IngredientId, type Skin } from "./brew-content";
-import { ingredientPlate } from "./BrewFX";
+import { ingredientPlate } from "./brew-fx-utils";
 import { BREW_PALETTES, brewRadius } from "./brew-palette";
 import { IngredientIcon } from "./IngredientIcon";
 import { useTranslation } from "react-i18next";

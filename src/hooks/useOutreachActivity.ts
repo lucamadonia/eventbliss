@@ -17,7 +17,7 @@ export function useOutreachActivity(directoryId: number | undefined) {
   return useQuery({
     queryKey: ["outreach-activity", directoryId],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)(
+      const { data, error } = await supabase.from(
         "agency_outreach_activity"
       )
         .select("*")
@@ -47,13 +47,13 @@ export function useLogActivity() {
       stage?: string;
       details?: Record<string, unknown>;
     }) => {
-      const { error } = await (supabase.from as any)(
+      const { error } = await supabase.from(
         "agency_outreach_activity"
       ).insert({
         directory_id: directoryId,
         action,
         stage: stage || null,
-        details: details || null,
+        details: (details || null) as import("@/integrations/supabase/types").Json,
         performed_by: user?.id || null,
       });
       if (error) throw error;

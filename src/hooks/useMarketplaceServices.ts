@@ -144,7 +144,7 @@ export function useMarketplaceServices(
       const to = from + limit - 1;
 
       // Build base query on approved services
-      let query = (supabase.from as any)("marketplace_services")
+      let query = supabase.from("marketplace_services")
         .select("*, agencies!inner(name, slug, logo_url, marketplace_tier, website)", { count: "exact" })
         .eq("status", "approved");
 
@@ -192,9 +192,9 @@ export function useMarketplaceServices(
       if (!services || services.length === 0) return { services: [], total: 0 };
 
       // Fetch translations — preferred locale + de + en as fallback chain
-      const ids = services.map((s: any) => s.id);
+      const ids = services.map((s) => s.id);
       const localeSet = Array.from(new Set([preferredLocale, "de", "en"]));
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("*")
         .in("service_id", ids)
         .in("locale", localeSet);
@@ -202,7 +202,7 @@ export function useMarketplaceServices(
       const txMap = pickTranslation((translations as TranslationRow[]) ?? [], preferredLocale);
 
       // Map to MarketplaceService
-      const mapped: MarketplaceService[] = services.map((s: any) => {
+      const mapped: MarketplaceService[] = services.map((s) => {
         const tx = txMap.get(s.id);
         return {
           id: s.id,
@@ -223,6 +223,7 @@ export function useMarketplaceServices(
           avg_rating: s.avg_rating,
           review_count: s.review_count,
           booking_count: s.booking_count,
+          advance_booking_days: s.advance_booking_days,
           cancellation_policy: s.cancellation_policy,
           auto_confirm: s.auto_confirm,
           payment_method: (s.payment_method as "online" | "on_site") ?? "online",
@@ -271,7 +272,7 @@ export function useMarketplaceServiceBySlug(slug: string | undefined) {
     enabled: !!slug,
     queryFn: async () => {
       // 1. Fetch the service with agency join
-      const { data: service, error } = await (supabase.from as any)("marketplace_services")
+      const { data: service, error } = await supabase.from("marketplace_services")
         .select("*, agencies!inner(name, slug, logo_url, marketplace_tier, city, website)")
         .eq("slug", slug)
         .eq("status", "approved")
@@ -282,7 +283,7 @@ export function useMarketplaceServiceBySlug(slug: string | undefined) {
 
       // 2. Fetch translation (preferred locale + de + en fallback)
       const localeSet = Array.from(new Set([preferredLocale, "de", "en"]));
-      const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+      const { data: translations } = await supabase.from("marketplace_service_translations")
         .select("*")
         .eq("service_id", service.id)
         .in("locale", localeSet);
@@ -434,8 +435,9 @@ export function useCreateBooking() {
 
       // UI language at booking time — used to localise the confirmation +
       // 24h reminder emails (the reminder cron reads it back from this row).
-      const { data, error } = await (supabase.from as any)("marketplace_bookings")
+      const { data, error } = await supabase.from("marketplace_bookings")
         .insert({
+          booking_number: "", // assigned by trigger_generate_booking_number before insert
           service_id: input.serviceId,
           agency_id: input.agencyId,
           customer_id: user.id,

@@ -65,7 +65,7 @@ export interface AddPinInput {
 // Loosely-typed client for the new Ideenboard tables (event_boards / board_pins /
 // board_pin_*): the generated Supabase types don't include them until they're
 // regenerated post-migration. Scoped to this hook; RLS is the real boundary.
-const db = supabase as any;
+const db = supabase;
 
 function publicImageUrl(path: string | null): string | undefined {
   if (!path) return undefined;
@@ -97,13 +97,15 @@ export function useIdeaBoard(eventId: string | undefined) {
   const getOrCreateBoard = useCallback(async (): Promise<EventBoard> => {
     if (boardPromiseRef.current) return boardPromiseRef.current;
     const p = (async () => {
-      let { data: b } = await db
+      const { data: existing, error } = await db
         .from("event_boards")
         .select("*")
         .eq("event_id", eventId)
         .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle();
+      if (error) throw error;
+      let b = existing;
       if (!b) {
         const { data: created, error: cErr } = await db
           .from("event_boards")
@@ -133,8 +135,6 @@ export function useIdeaBoard(eventId: string | undefined) {
     try {
       const b = await getOrCreateBoard();
       if (!isCurrent()) return;
-      setBoard(b);
-      boardIdRef.current = b.id;
 
       // pins
       const { data: pinRows, error: pErr } = await db
@@ -166,6 +166,8 @@ export function useIdeaBoard(eventId: string | undefined) {
 
       // A newer load started while we were fetching → discard this stale result.
       if (!isCurrent()) return;
+      setBoard(b);
+      boardIdRef.current = b.id;
       setPins(
         (pinRows ?? []).map((p) => ({
           ...(p as BoardPin),
@@ -283,18 +285,20 @@ export function useIdeaBoard(eventId: string | undefined) {
   const addComment = useCallback(
     async (pinId: string, body: string) => {
       if (!userId || !body.trim()) return;
-      await db.from("board_pin_comments").insert({ pin_id: pinId, user_id: userId, body: body.trim() });
+      const { error } = await db.from("board_pin_comments").insert({ pin_id: pinId, user_id: userId, body: body.trim() });
+      if (error) throw error;
       await load();
     },
     [userId, load],
   );
 
   const loadComments = useCallback(async (pinId: string) => {
-    const { data } = await db
+    const { data, error } = await db
       .from("board_pin_comments")
       .select("id,body,user_id,created_at")
       .eq("pin_id", pinId)
       .order("created_at", { ascending: true });
+    if (error) throw error;
     return data ?? [];
   }, []);
 

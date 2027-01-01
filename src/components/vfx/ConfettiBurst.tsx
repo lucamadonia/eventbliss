@@ -58,7 +58,7 @@ interface ConfettiBurstProps {
 }
 
 export function ConfettiBurst({ active, count = 30, spread = 1, onComplete }: ConfettiBurstProps) {
-  const particles = useMemo(() => generateParticles(count, spread), [count, spread, active]);
+  const particles = useMemo(() => active ? generateParticles(count, spread) : [], [count, spread, active]);
 
   return (
     <AnimatePresence onExitComplete={onComplete}>
@@ -95,21 +95,4 @@ export function ConfettiBurst({ active, count = 30, spread = 1, onComplete }: Co
       )}
     </AnimatePresence>
   );
-}
-
-/** Hook for imperative confetti firing */
-export function useConfetti() {
-  const [active, setActive] = useState(false);
-
-  const fire = useCallback(() => {
-    setActive(true);
-    setTimeout(() => setActive(false), 1500);
-  }, []);
-
-  const ConfettiComponent = useCallback(
-    () => <ConfettiBurst active={active} />,
-    [active]
-  );
-
-  return { fire, active, ConfettiComponent };
 }

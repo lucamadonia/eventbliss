@@ -825,7 +825,7 @@ export default function JgaCalculator() {
             {t.badge}
           </Badge>
 
-          <h1 className="text-5xl md:text-6xl font-display font-bold mb-6 leading-tight">
+          <h1 lang={lang} className="hyphens-auto [overflow-wrap:anywhere] text-[clamp(1.75rem,8vw,3rem)] md:text-6xl font-display font-bold mb-6 leading-tight">
             {t.h1Prefix}<AuroraText>{t.h1Highlight}</AuroraText>
           </h1>
 
@@ -861,7 +861,7 @@ export default function JgaCalculator() {
                       {t.inputs.city}
                     </Label>
                     <Select value={citySlug} onValueChange={setCitySlug}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={t.inputs.city}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -923,7 +923,7 @@ export default function JgaCalculator() {
                       {t.inputs.hotel}
                     </Label>
                     <Select value={hotelTier} onValueChange={setHotelTier}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={t.inputs.hotel}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

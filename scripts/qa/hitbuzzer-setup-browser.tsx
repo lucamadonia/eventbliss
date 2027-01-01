@@ -11,7 +11,7 @@ await i18nInitPromise;
 await loadLocale('de');
 await i18n.changeLanguage('de');
 
-function Preview() {
+export function Preview() {
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [teamMode, setTeamMode] = useState(false);
   const [teams, setTeams] = useState<Record<string, string>>({});

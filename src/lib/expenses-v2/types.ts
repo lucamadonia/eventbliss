@@ -102,7 +102,7 @@ export type SplitConfig =
   | { type: "percentage"; shares: Array<{ participant_id: string; percentage: number }> }
   | { type: "shares"; shares: Array<{ participant_id: string; weight: number }> };
 
-export interface PayerConfig {
+export type PayerConfig = {
   participant_id: string;
   amount: number;
 }
@@ -131,7 +131,7 @@ export interface ExpenseActivityEntry {
   created_at: string;
 }
 
-export interface ReceiptOcrResult {
+export type ReceiptOcrResult = {
   merchant: string | null;
   total: number | null;
   currency: string | null;

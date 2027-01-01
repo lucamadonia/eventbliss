@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage, StageHeader, StageAction } from '../ui/GameStage';
 import './design.css';
 import { uniqueVoteLeader, impostorRoundPoints } from './round-rules';
@@ -8,11 +9,13 @@ import { localActiveSeats } from '../ui/guest-handover';
 import { serverClock } from '../party/scene-clock';
 import { planPhaseStart } from '../party/phase-gate';
 import { usePhaseGate } from '../party/usePhaseGate';
-import { useOnlineAuthority, useOnlineSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, useOnlineSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { useGameEnd } from '../social/useGameEnd';
 import { GameEndOverlay } from '../social/GameEndOverlay';
 import {
@@ -24,13 +27,14 @@ import {
 import { cn } from '@/lib/utils';
 import { useHaptics } from '@/hooks/useHaptics';
 import { PlayerSetup } from '../ui/PlayerSetup';
-import { getPlayerColor, getPlayerInitial } from '../ui/PlayerAvatars';
+import { getPlayerColor, getPlayerInitial } from "../ui/player-colors";
 import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useAmbientMotion } from "@/lib/useAmbientMotion";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 
 // ---------------------------------------------------------------------------
@@ -326,7 +330,7 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const privateSnapshot = JSON.stringify({ players, phase, phaseStartsAt, currentWordSet, timeLeft, currentSpeaker, votingPlayer, countdownNum, round, hideCategory, order, impostorCount, timerDuration, randomOrder, bonusResult, roleReady });
-  useEffect(() => {
+  const publishSecret = useEventCallback(() => {
     if (!online?.isHost) return;
     const state = JSON.parse(privateSnapshot);
     for (const recipient of online.players) {
@@ -334,8 +338,9 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
       if (recipient.id === online.myPlayerId || localSeatIds.includes(recipient.id)) continue;
       online.broadcastTo?.(recipient.id, "impostor-state", impostorSnapshotFor(state, recipient.id));
     }
-  }, [privateSnapshot, online?.isHost, online?.broadcastTo, online?.players, localSeatIds]);
-  useEffect(() => {
+  });
+  useEffect(() => publishSecret(), [privateSnapshot, online?.isHost, online?.broadcastTo, online?.players, localSeatIds, publishSecret]);
+  const subscribeSecret = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast("impostor-state", data => {
       if (data.__senderId !== (online.hostPlayerId ?? online.players.find(p => p.isHost)?.id)) return;
@@ -356,7 +361,8 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
       setBonusResult(data.bonusResult as boolean | null);
       setRoleReady(data.roleReady as string[]);
     });
-  }, [online?.isHost, online?.onBroadcast, online?.players]);
+  });
+  useEffect(() => subscribeSecret(), [online?.isHost, online?.onBroadcast, online?.players, subscribeSecret]);
 
   // --- Derived ---
   const impostors = useMemo(() => players.filter((p) => p.isImpostor), [players]);
@@ -409,11 +415,11 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
   }, [t]);
 
   const route = useOnlineAuthority(online, 'impostor', `${phase}:${round}:${currentSpeaker}:${votingPlayer}`, {
-    readyRole: { allow: (sender, args) => phase === "wordReveal" && Number.isInteger(args[0]) && sender === players[args[0]]?.id && !roleReady.includes(sender), run: (...args) => readyRole(args[0]) },
-    markSpoken: { allow: (sender, args) => phase === "discussion" && args[0] === currentSpeaker && sender === players[seat(currentSpeaker)]?.id, run: (...args) => markSpoken(args[0]) },
+    readyRole: { allow: (sender, args) => phase === "wordReveal" && typeof args[0] === "number" && Number.isInteger(args[0]) && sender === players[args[0]]?.id && !roleReady.includes(sender), run: (value: Parameters<typeof readyRole>[0]) => readyRole(value) },
+    markSpoken: { allow: (sender, args) => phase === "discussion" && args[0] === currentSpeaker && sender === players[seat(currentSpeaker)]?.id, run: (value: Parameters<typeof markSpoken>[0]) => markSpoken(value) },
     skipToVoting: { allow: (sender, args) => phase === "discussion" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => skipToVoting() },
-    castVote: { answer: true, allow: (sender, args) => phase === "voting" && sender === players[seat(votingPlayer)]?.id && players.some(p => p.id === args[0] && p.id !== sender), run: (...args) => castVote(args[0]) },
-    submitBonusGuess: { answer: true, allow: (sender, args) => phase === "bonusGuess" && bonusResult === null && players.some(p => p.id === sender && p.isImpostor && p.id !== mostVotedId) && typeof args[0] === "string" && args[0].length <= 100, run: (...args) => submitBonusGuess(args[0]) },
+    castVote: { answer: true, allow: (sender, args) => phase === "voting" && sender === players[seat(votingPlayer)]?.id && players.some(p => p.id === args[0] && p.id !== sender), run: (value: Parameters<typeof castVote>[0]) => castVote(value) },
+    submitBonusGuess: { answer: true, allow: (sender, args) => phase === "bonusGuess" && bonusResult === null && players.some(p => p.id === sender && p.isImpostor && p.id !== mostVotedId) && typeof args[0] === "string" && args[0].length <= 100, run: (value: Parameters<typeof submitBonusGuess>[0]) => submitBonusGuess(value) },
     proceedFromReveal: { allow: (sender, args) => phase === "reveal" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => proceedFromReveal() },
     playAgain: { allow: (sender, args) => phase === "results" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => playAgain() },
     resetGame: { allow: (sender, args) => phase === "results" && sender === (online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id), run: (...args) => resetGame() },
@@ -461,11 +467,12 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
   }, [removedKey, online?.isHost]);
 
   // --- Gaeste decken ihre Rolle auf: erst der Host (er haelt das Handy), dann die Gaeste ---
-  useEffect(() => {
+  const startHandover = useEventCallback(() => {
     if (!online || phase !== 'wordReveal' || handover.state.status !== 'idle') return;
     const pending = pendingLocalReveals(players, localSeatIds, roleReady);
     if (pending.length && pending[0] !== online.myPlayerId) handover.request(pending.filter(id => id !== online.myPlayerId));
-  }, [online, phase, players, localSeatIds, roleReady, handover.state.status, handover.request]);
+  });
+  useEffect(() => startHandover(), [online, phase, players, localSeatIds, roleReady, handover.state.status, handover.request, startHandover]);
 
   // --- Gast stimmt ab: verdeckt weitergeben, direkt zum naechsten Gast ---
   const voterId = phase === 'voting' ? players[seat(votingPlayer)]?.id : undefined;
@@ -477,9 +484,10 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
   }, [voterId, handover]);
 
   // Kein Weitergabe-Bild ueber Setup/Endstand haengen lassen.
-  useEffect(() => {
+  const cancelHandover = useEventCallback(() => {
     if (phase === 'setup') handover.cancel();
-  }, [phase, handover.cancel]);
+  });
+  useEffect(() => cancelHandover(), [phase, handover.cancel, cancelHandover]);
 
   // --- Start game ---
   const startGame = useCallback(() => {
@@ -508,15 +516,17 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
     setPhase('wordReveal');
   }, [players, impostorCount, randomOrder, online, phase]);
 
-  useEffect(() => {
+  const startDiscussion = useEventCallback(() => {
     if (phase === 'discussion' && (!online || online.isHost)) setTimeLeft(timerDuration);
-  }, [phase, timerDuration]);
-  useEffect(() => {
+  });
+  useEffect(() => startDiscussion(), [phase, timerDuration, startDiscussion]);
+  const startReveal = useEventCallback(() => {
     if (phase === 'revealCountdown' && (!online || online.isHost)) setCountdownNum(3);
-  }, [phase]);
+  });
+  useEffect(() => startReveal(), [phase, startReveal]);
 
   // --- Discussion timer ---
-  useEffect(() => {
+  const tickReveal = useEventCallback(() => {
     if ((online && (!online.isHost || online.isConnected === false)) || phase !== 'discussion') return;
     timerRef.current = setInterval(() => {
       setTimeLeft((prev) => {
@@ -532,10 +542,11 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [phase, online?.isHost, online?.isConnected]);
+  });
+  useEffect(() => tickReveal(), [phase, online?.isHost, online?.isConnected, tickReveal]);
 
   // --- Reveal countdown ---
-  useEffect(() => {
+  const tickDiscussion = useEventCallback(() => {
     if ((online && (!online.isHost || online.isConnected === false)) || phase !== 'revealCountdown') return;
     const timer = setInterval(() => {
       setCountdownNum((prev) => {
@@ -548,7 +559,8 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [phase, online?.isHost, online?.isConnected]);
+  });
+  useEffect(() => tickDiscussion(), [phase, online?.isHost, online?.isConnected, tickDiscussion]);
 
   // --- Word reveal navigation ---
   // First tap triggers the lock-unlock sequence (~1100ms). Second tap
@@ -656,11 +668,12 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
 
   };
 
-  useEffect(() => {
+  const tickBonus = useEventCallback(() => {
     if (phase !== 'bonusGuess' || bonusResult === null || (online && (!online.isHost || online.isConnected === false))) return;
     const timeout = setTimeout(() => setPhase('results'), 1500);
     return () => clearTimeout(timeout);
-  }, [phase, bonusResult, online?.isHost, online?.isConnected]);
+  });
+  useEffect(() => tickBonus(), [phase, bonusResult, online?.isHost, online?.isConnected, tickBonus]);
 
   // --- Move to bonus or results after reveal ---
   const proceedFromReveal = () => {
@@ -716,7 +729,7 @@ function ImpostorGameContent({ online }: { online?: OnlineGameProps }) {
       recordEnd('hochstapler', me?.score ?? 0, !!me && me.score === Math.max(...players.map(p => p.score)));
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, players, recordEnd]);
 
   const resetGame = () => {
     if (route("resetGame", [])) return;

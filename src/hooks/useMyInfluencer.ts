@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
-const from = (table: string) => (supabase.from as any)(table);
+
 
 export interface MyInfluencer {
   id: number;
@@ -38,7 +38,7 @@ export function useMyInfluencer() {
     queryKey: ["my-influencer", user?.id],
     enabled: !!user?.id,
     queryFn: async (): Promise<MyInfluencer | null> => {
-      const { data, error } = await from("influencer_directory")
+      const { data, error } = await supabase.from("influencer_directory")
         .select("id, handle, display_name, email, platform, followers, language, invite_token, outreach_status")
         .eq("user_id", user!.id)
         .maybeSingle();
@@ -53,7 +53,7 @@ export function useMyDeal(influencerId: number | undefined) {
     queryKey: ["my-influencer-deal", influencerId],
     enabled: !!influencerId,
     queryFn: async () => {
-      const { data, error } = await from("influencer_deals")
+      const { data, error } = await supabase.from("influencer_deals")
         .select("*")
         .eq("influencer_id", influencerId)
         .eq("status", "active")
@@ -69,7 +69,7 @@ export function useMyTasks(influencerId: number | undefined) {
     queryKey: ["my-influencer-tasks", influencerId],
     enabled: !!influencerId,
     queryFn: async () => {
-      const { data, error } = await from("influencer_deliverables")
+      const { data, error } = await supabase.from("influencer_deliverables")
         .select("*")
         .eq("influencer_id", influencerId)
         .order("due_at", { ascending: true });
@@ -92,7 +92,7 @@ export function useSubmitProof() {
       if (!/^https?:\/\//i.test(proofUrl)) {
         throw new Error("Bitte einen vollständigen Link mit https:// angeben.");
       }
-      const { error } = await from("influencer_deliverables")
+      const { error } = await supabase.from("influencer_deliverables")
         .update({ proof_url: proofUrl, status: "submitted", submitted_at: new Date().toISOString() })
         .eq("id", taskId);
       if (error) throw error;
@@ -111,11 +111,9 @@ export function useMyBriefing(influencerId: number | undefined) {
     queryKey: ["my-influencer-briefing", influencerId],
     enabled: !!influencerId,
     queryFn: async () => {
-      const { data, error } = await from("influencer_briefings")
+      const { data, error } = await supabase.from("influencer_briefings")
         .select(
-          "headline, core_message, tone, dos, donts, mention_handles, hashtags, " +
-          "link_url, discount_code, discount_note, disclosure_required, " +
-          "disclosure_text, approval_required, publish_from, publish_until, extra",
+          "headline, core_message, tone, dos, donts, mention_handles, hashtags, link_url, discount_code, discount_note, disclosure_required, disclosure_text, approval_required, publish_from, publish_until, extra",
         )
         .eq("influencer_id", influencerId)
         .maybeSingle();
@@ -132,7 +130,7 @@ export function useMySubscription() {
     queryKey: ["my-influencer-subscription", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data, error } = await from("subscriptions")
+      const { data, error } = await supabase.from("subscriptions")
         .select("plan, plan_type, provider, expires_at")
         .eq("user_id", user!.id)
         .maybeSingle();
@@ -161,7 +159,7 @@ export function useBible() {
   return useQuery({
     queryKey: ["influencer-bible", lang],
     queryFn: async (): Promise<BibleChapter[]> => {
-      const { data, error } = await from("influencer_bible_chapters")
+      const { data, error } = await supabase.from("influencer_bible_chapters")
         .select("id, slug, sort_order, title, summary, icon, pages:influencer_bible_pages(id, sort_order, title, body)")
         .eq("language", lang)
         .eq("is_published", true)
@@ -181,7 +179,7 @@ export function useBibleProgress() {
     queryKey: ["influencer-bible-progress", user?.id],
     enabled: !!user?.id,
     queryFn: async (): Promise<Set<number>> => {
-      const { data, error } = await from("influencer_bible_progress")
+      const { data, error } = await supabase.from("influencer_bible_progress")
         .select("page_id")
         .eq("user_id", user!.id);
       if (error) throw error;
@@ -197,7 +195,7 @@ export function useMarkPageRead() {
     mutationFn: async (pageId: number) => {
       if (!user?.id) return;
       // Doppeltes Markieren ist kein Fehler — deshalb upsert statt insert.
-      await from("influencer_bible_progress").upsert(
+      await supabase.from("influencer_bible_progress").upsert(
         { user_id: user.id, page_id: pageId },
         { onConflict: "user_id,page_id" },
       );

@@ -62,7 +62,7 @@ export function AffiliateSettingsTab() {
       
       if (data) {
         setAffiliateId(data.id);
-        const payoutDetails = data.payout_details as any || {};
+        const payoutDetails = (data.payout_details || {}) as Partial<Record<"iban" | "bic" | "paypal_email", string>>;
         setFormData({
           company_name: data.company_name || "",
           contact_name: data.contact_name || "",

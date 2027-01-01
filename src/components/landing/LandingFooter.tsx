@@ -36,11 +36,11 @@ export function LandingFooter() {
   ];
 
   return (
-    <footer className="relative border-t border-border/50 bg-card/30">
+    <footer className="relative border-t border-border/50 bg-card">
       <div className="container max-w-7xl mx-auto px-4 py-16">
         {/* JGA city link cluster — internal-link SEO + crawl entry points */}
         <div className="mb-12 pb-12 border-b border-border/40">
-          <h4 className="font-display font-semibold mb-4 text-center text-sm uppercase tracking-wider text-muted-foreground">
+          <h4 className="font-display font-semibold mb-4 text-center text-sm uppercase tracking-wider text-foreground/80">
             {t("landing.footer.popularCities", "Beliebte JGA-Städte")}
           </h4>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -48,7 +48,7 @@ export function LandingFooter() {
               <Link
                 key={c.slug}
                 to={localizedJgaCityPath(c.slug, lang)}
-                className="px-3 py-1.5 rounded-full text-sm bg-card/40 border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all"
+                className="px-3 py-1.5 rounded-full text-sm bg-card/40 border border-border/40 text-foreground/80 hover:text-foreground hover:border-primary/50 transition-all"
               >
                 {localizedCityName(c, lang)}
               </Link>
@@ -66,7 +66,7 @@ export function LandingFooter() {
                 className="h-32 md:h-40 lg:h-48 w-auto"
               />
             </a>
-            <p className="text-muted-foreground mb-6 max-w-md">
+            <p className="text-foreground/80 mb-6 max-w-md">
               {t("landing.footer.tagline")}
             </p>
             
@@ -88,7 +88,7 @@ export function LandingFooter() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-foreground/80 hover:text-foreground transition-colors"
                   >
                     {link.label}
                   </a>
@@ -104,7 +104,7 @@ export function LandingFooter() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-foreground/80 hover:text-foreground transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -120,7 +120,7 @@ export function LandingFooter() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-foreground/80 hover:text-foreground transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -139,12 +139,12 @@ export function LandingFooter() {
                 {t("landing.footer.company")}
               </p>
               
-              <div className="flex items-start gap-3 text-muted-foreground">
+              <div className="flex items-start gap-3 text-foreground/80">
                 <MapPin className="w-5 h-5 shrink-0 mt-0.5" />
                 <span>{t("landing.footer.address")}</span>
               </div>
               
-              <div className="flex items-center gap-3 text-muted-foreground">
+              <div className="flex items-center gap-3 text-foreground/80">
                 <Phone className="w-5 h-5 shrink-0" />
                 <a
                   href="tel:+35799980583"
@@ -154,7 +154,7 @@ export function LandingFooter() {
                 </a>
               </div>
               
-              <div className="flex items-center gap-3 text-muted-foreground">
+              <div className="flex items-center gap-3 text-foreground/80">
                 <Mail className="w-5 h-5 shrink-0" />
                 <a
                   href="mailto:info@event-bliss.com"
@@ -169,10 +169,10 @@ export function LandingFooter() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-border/50 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground text-center md:text-left">
+          <p className="text-sm text-foreground/80 text-center md:text-left">
             {t("landing.footer.copyright")}
           </p>
-          <p className="text-sm text-muted-foreground flex items-center gap-1">
+          <p className="text-sm text-foreground/80 flex items-center gap-1">
             Made with <Heart className="w-4 h-4 text-destructive fill-destructive" /> in Cyprus
           </p>
         </div>

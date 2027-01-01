@@ -50,7 +50,7 @@ export const LegalLayout = ({
   tocTitle,
   children,
 }: LegalLayoutProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const year = new Date().getFullYear();
 
   return (
@@ -60,7 +60,7 @@ export const LegalLayout = ({
         <nav className="container mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-3 min-w-0">
             <img src={eventBlissLogo} alt="EventBliss Logo" className="h-10 w-auto" />
-            <span className="hidden sm:inline text-xl font-bold bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 bg-clip-text text-transparent">
+            <span className="hidden sm:inline text-xl font-bold text-foreground">
               EventBliss
             </span>
           </Link>
@@ -76,7 +76,7 @@ export const LegalLayout = ({
               <Printer className="w-4 h-4" />
             </Button>
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/" className="flex items-center gap-2">
+              <Link to="/" aria-label={t("common.back")} className="flex items-center gap-2">
                 <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
                 <span className="hidden sm:inline">{t("common.back")}</span>
               </Link>
@@ -87,20 +87,20 @@ export const LegalLayout = ({
 
       <main className="container mx-auto px-4 py-12 lg:py-16 max-w-6xl">
         {/* Hero */}
-        <div className="flex items-start gap-4 sm:gap-5 mb-6">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-5 mb-6">
           <div
             className={`w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-lg print:hidden`}
           >
             <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 bg-clip-text text-transparent print:text-black leading-tight">
+          <div className="min-w-0 max-w-full">
+            <h1 lang={i18n.language} className="text-2xl sm:text-4xl font-semibold text-foreground hyphens-auto [overflow-wrap:anywhere] print:text-black leading-tight">
               {title}
             </h1>
             {lastUpdatedDate && (
               <Badge
                 variant="secondary"
-                className="mt-2 gap-1.5 font-normal text-muted-foreground print:border print:border-black/20"
+                className="mt-2 max-w-full whitespace-normal gap-1.5 font-normal text-secondary-foreground print:border print:border-black/20"
               >
                 <CalendarClock className="w-3.5 h-3.5" />
                 {lastUpdatedLabel ? `${lastUpdatedLabel}: ` : ""}
@@ -121,7 +121,7 @@ export const LegalLayout = ({
           {toc && toc.length > 0 && (
             <aside className="hidden lg:block sticky top-24 print:hidden" aria-label={tocTitle}>
               {tocTitle && (
-                <div className="text-xs uppercase tracking-wider text-muted-foreground/80 font-semibold mb-3">
+                <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
                   {tocTitle}
                 </div>
               )}
@@ -132,7 +132,7 @@ export const LegalLayout = ({
                     href={`#${entry.id}`}
                     className="block ps-3 -ms-px border-s border-transparent py-1 text-sm text-muted-foreground hover:text-foreground hover:border-primary/60 transition-colors leading-snug"
                   >
-                    <span className="font-mono text-[11px] text-muted-foreground/60 me-1.5">
+                    <span className="font-mono text-[11px] text-muted-foreground me-1.5">
                       {i + 1}.
                     </span>
                     {entry.label}

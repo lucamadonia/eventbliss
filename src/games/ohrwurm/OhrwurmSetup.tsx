@@ -261,7 +261,7 @@ export function OhrwurmSetup({ onStart, haptics, initialPlayers, lockRoster = fa
 
         {/* Genre-Filter */}
         <section className="mb-8">
-          <h3 className="text-sm font-bold mb-3" style={{ color: OW.dim }}>{t('games.ohrwurm.sectionGenre')} <span className="opacity-50 normal-case tracking-normal">({t('games.ohrwurm.optional')})</span></h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: OW.dim }}>{t('games.ohrwurm.sectionGenre')} <span className="normal-case tracking-normal">({t('games.ohrwurm.optional')})</span></h3>
           <PremiumImageChoiceCard
             title={t('games.ohrwurm.genreAll')}
             image={OHRWURM_MODE_ASSETS.solo}

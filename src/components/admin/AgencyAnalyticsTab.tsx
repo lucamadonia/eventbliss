@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,9 +58,10 @@ const AgencyAnalyticsTab = () => {
   const [timeRange, setTimeRange] = useState("30");
   const [stats, setStats] = useState<StatsData>({ total: 0, phone: 0, email: 0, website: 0, conversions: 0 });
 
-  useEffect(() => {
+  const refreshInteractions = useEventCallback(() => {
     fetchInteractions();
-  }, [timeRange]);
+  });
+  useEffect(() => refreshInteractions(), [timeRange, refreshInteractions]);
 
   const fetchInteractions = async () => {
     setIsLoading(true);

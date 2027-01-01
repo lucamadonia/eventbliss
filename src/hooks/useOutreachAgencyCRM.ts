@@ -38,7 +38,7 @@ export function useDirectoryAgency(id: number | undefined) {
   return useQuery({
     queryKey: ["directory-agency", id],
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_directory")
+      const { data, error } = await supabase.from("agency_directory")
         .select("*")
         .eq("id", id)
         .single();
@@ -59,8 +59,9 @@ export function useUpdateDirectoryAgency() {
       id: number;
       updates: Partial<DirectoryAgencyCRM>;
     }) => {
-      const { error } = await (supabase.from as any)("agency_directory")
-        .update(updates)
+      const { id: ignored, ...patch } = updates;
+      const { error } = await supabase.from("agency_directory")
+        .update(patch)
         .eq("id", id);
       if (error) throw error;
     },
@@ -87,7 +88,7 @@ export function useAddNote() {
       id: number;
       note: string;
     }) => {
-      const { data: current, error: fetchErr } = await (supabase.from as any)(
+      const { data: current, error: fetchErr } = await supabase.from(
         "agency_directory"
       )
         .select("outreach_notes")
@@ -101,14 +102,14 @@ export function useAddNote() {
         ? `${existing}\n\n[${timestamp}] ${note}`
         : `[${timestamp}] ${note}`;
 
-      const { error: updateErr } = await (supabase.from as any)(
+      const { error: updateErr } = await supabase.from(
         "agency_directory"
       )
         .update({ outreach_notes: appended })
         .eq("id", id);
       if (updateErr) throw updateErr;
 
-      const { error: actErr } = await (supabase.from as any)(
+      const { error: actErr } = await supabase.from(
         "agency_outreach_activity"
       ).insert({
         directory_id: id,
@@ -145,7 +146,7 @@ export function useLogResponse() {
       response: string;
       sentiment: "positive" | "neutral" | "negative";
     }) => {
-      const { error: updateErr } = await (supabase.from as any)(
+      const { error: updateErr } = await supabase.from(
         "agency_directory"
       )
         .update({
@@ -156,7 +157,7 @@ export function useLogResponse() {
         .eq("id", id);
       if (updateErr) throw updateErr;
 
-      const { error: actErr } = await (supabase.from as any)(
+      const { error: actErr } = await supabase.from(
         "agency_outreach_activity"
       ).insert({
         directory_id: id,
@@ -183,7 +184,7 @@ export function useUpdateTags() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, tags }: { id: number; tags: string[] }) => {
-      const { error } = await (supabase.from as any)("agency_directory")
+      const { error } = await supabase.from("agency_directory")
         .update({ tags })
         .eq("id", id);
       if (error) throw error;

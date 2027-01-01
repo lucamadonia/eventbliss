@@ -1,11 +1,14 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import './taboo-presentation.css';
 import { tabooRoundCount } from './taboo-seats';
 import { GameStage, StageHeader, StagePanel, StageAction, StageFooter } from '../ui/GameStage';
 import { usePausableTasks } from '../bottlespin/pausable-tasks';
-import { useOnlineActions, OnlineWaiting } from '../bottlespin/online-controller';
+import { useOnlineActions } from "../bottlespin/online-controller";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GameRulesModal, useAutoShowRules, RulesHelpButton } from '../ui/GameRulesModal';
+import { GameRulesModal, RulesHelpButton } from "../ui/GameRulesModal";
+import { useAutoShowRules } from "../ui/useAutoShowRules";
 import { useGameTimer } from '../engine/TimerSystem';
 import { getTabooCards, preloadTabooCards, type TabooCard } from '../content/taboo-words';
 import { Play, RotateCcw, ArrowRight, Shuffle } from 'lucide-react';
@@ -18,7 +21,8 @@ import type { OnlineGameProps } from '../multiplayer/OnlineGameTypes';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
 import { useInitialRoster } from "@/games/ui/useInitialRoster";
 import { useNavigate } from 'react-router-dom';
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { dropTabooPlayers, teamIndexOf } from './removal';
@@ -149,7 +153,7 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
   const { phaseStartsAt, view, blocker, receive: receivePhaseStart } = useSyncedPhase(online, phase, [phase, currentRound, activeTeamIdx]);
   const { setTimeout, clearTimeout } = usePausableTasks(online?.isConnected !== false && !handover.isPaused);
 
-  const handleTimerExpire = useCallback(() => { if (!online || online.isHost) setPhase('turnSummary'); }, [online?.isHost]);
+  const handleTimerExpire = useCallback(() => { if (!online || online.isHost) setPhase('turnSummary'); }, [online]);
   // Die Zuguhr steht, solange das Handy wandert, und laeuft erst mit dem gemeinsamen Phasenstart.
   const timer = useGameTimer(timerOption, handleTimerExpire, online?.isConnected !== false && !handover.isPaused && (!online || !blocker));
 
@@ -229,11 +233,12 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
   }
 
   function startTurn() { setTurnResults([]); setCountdown(3); }
-  useEffect(() => {
+  const advanceCountdown = useEventCallback(() => {
     if (phase !== 'turnStart' || countdown !== null || (online && !online.isHost)) return;
     const pending = setTimeout(startTurn, 30000);
     return () => clearTimeout(pending);
-  }, [phase, countdown, activeTeamIdx, currentRound]);
+  });
+  useEffect(() => advanceCountdown(), [phase, countdown, activeTeamIdx, currentRound, advanceCountdown]);
 
   useEffect(() => {
     if (countdown === null || (online && !online.isHost)) return;
@@ -296,7 +301,7 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
       recordEnd('taboo', myTeam?.score ?? winnerScore, !online || myTeam?.score === winnerScore);
     }
     if (phase === 'setup') recordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, recordEnd, teams]);
 
   // Return to setup (lets players/teams/settings be changed). Rebuilds teams
   // from the current roster, which resets scores to 0.
@@ -349,7 +354,7 @@ export default function TabooGame({ players = [], onClose, online }: TabooGamePr
   const seatRole = tabooSeatRole({ isOnline: !!online, holder, roles, activeTeamIds });
   const visibleCard = view === 'playing' && mayHolderSeeCard({ isOnline: !!online, phase, holder, roles }) ? currentCard : null;
 
-  const mvp = useMemo(() => { const w = teams[0].score >= teams[1].score ? teams[0] : teams[1]; return w.players[0] ?? t('games.taboo.gameover.unknown'); }, [teams]);
+  const mvp = useMemo(() => { const w = teams[0].score >= teams[1].score ? teams[0] : teams[1]; return w.players[0] ?? t('games.taboo.gameover.unknown'); }, [t, teams]);
   const turnCorrect = turnResults.filter(r => r.result === 'correct').length;
   const turnTaboo = turnResults.filter(r => r.result === 'taboo').length;
   const turnSkipped = turnResults.filter(r => r.result === 'skipped').length;

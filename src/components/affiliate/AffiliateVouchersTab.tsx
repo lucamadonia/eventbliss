@@ -84,7 +84,7 @@ export function AffiliateVouchersTab() {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {vouchers.map((voucherData: any, index: number) => {
+      {vouchers.map((voucherData, index: number) => {
         const voucher = voucherData.voucher;
         if (!voucher) return null;
         

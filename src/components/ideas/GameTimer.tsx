@@ -52,7 +52,7 @@ export const GameTimer = ({ onClose, defaultMinutes = 10, compact = false }: Gam
     
     try {
       if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        audioContextRef.current = new (window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
       }
       
       const ctx = audioContextRef.current;

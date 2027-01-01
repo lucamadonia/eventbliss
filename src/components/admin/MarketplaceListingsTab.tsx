@@ -81,17 +81,17 @@ const categoryGradients: Record<string, string> = {
 };
 
 async function fetchListings(): Promise<Listing[]> {
-  const { data: services, error } = await (supabase.from as any)("marketplace_services")
+  const { data: services, error } = await supabase.from("marketplace_services")
     .select("*, agencies(name, marketplace_tier)")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
 
-  const serviceIds = (services || []).map((s: any) => s.id);
+  const serviceIds = (services || []).map((s) => s.id);
 
   const translationsMap: Record<string, { title: string; description: string }> = {};
   if (serviceIds.length > 0) {
-    const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+    const { data: translations } = await supabase.from("marketplace_service_translations")
       .select("service_id, locale, title, description")
       .in("service_id", serviceIds)
       .in("locale", ["de", "en"]);
@@ -106,7 +106,7 @@ async function fetchListings(): Promise<Listing[]> {
     }
   }
 
-  return (services || []).map((s: any) => ({
+  return (services || []).map((s) => ({
     id: s.id,
     title: translationsMap[s.id]?.title || s.slug || "Unbenannt",
     category: s.category || "other",
@@ -134,9 +134,9 @@ export default function MarketplaceListingsTab() {
 
   const statusMutation = useMutation({
     mutationFn: async ({ id, newStatus, reason }: { id: string; newStatus: ListingStatus; reason?: string }) => {
-      const updatePayload: any = { status: newStatus };
+      const updatePayload: import("@/integrations/supabase/types").TablesUpdate<"marketplace_services"> = { status: newStatus };
       if (reason) updatePayload.admin_rejection_reason = reason;
-      const { error } = await (supabase.from as any)("marketplace_services")
+      const { error } = await supabase.from("marketplace_services")
         .update(updatePayload)
         .eq("id", id);
       if (error) throw error;

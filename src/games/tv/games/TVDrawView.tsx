@@ -13,7 +13,8 @@ import TVScoreboard, { type TVScorePlayer } from '../components/TVScoreboard';
 import { lu } from '../components/tv-lobby-scale';
 import { tvPanel, tvType } from '../tv-tokens';
 import DrawCanvas from './draw/DrawCanvas';
-import { TS, TVTimerRing, TVTopBar, Wash, emojiOnly, hexOr } from './turn-stage/kit';
+import { TS, TVTimerRing, TVTopBar, Wash } from "./turn-stage/kit";
+import { emojiOnly, hexOr } from "./turn-stage/kit-utils";
 
 interface Player { id?: string; name: string; color?: string; avatar?: string; score?: number }
 interface DrawTeam { id: string; name: string; color: string; score: number; memberNames: string[]; members?: { id: string; name: string }[] }

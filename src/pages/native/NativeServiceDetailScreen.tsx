@@ -44,9 +44,9 @@ const PRICE_TYPE_LABELS: Record<string, string> = {
 };
 
 const CANCELLATION: Record<string, { labelKey: string; color: string }> = {
-  flexible: { labelKey: "nativeExtra.policyFlexible", color: "text-emerald-400 bg-emerald-400/10" },
-  moderate: { labelKey: "nativeExtra.policyModerate", color: "text-amber-400 bg-amber-400/10" },
-  strict: { labelKey: "nativeExtra.policyStrict", color: "text-red-400 bg-red-400/10" },
+  flexible: { labelKey: "nativeExtra.policyFlexible", color: "text-success bg-success/10" },
+  moderate: { labelKey: "nativeExtra.policyModerate", color: "text-warning bg-warning/10" },
+  strict: { labelKey: "nativeExtra.policyStrict", color: "text-destructive bg-destructive/10" },
 };
 
 const TIME_SLOTS_FALLBACK = [
@@ -80,7 +80,7 @@ function BookingContactFields({
   name, email, phone, notes, onName, onEmail, onPhone, onNotes,
 }: BookingContactFieldsProps) {
   const { t } = useTranslation();
-  const fieldClass = "w-full px-3 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/40";
+  const fieldClass = "w-full px-3 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary";
   return (
     <div className="space-y-2.5">
       <div>
@@ -185,7 +185,7 @@ export default function NativeServiceDetailScreen() {
     if (!selectedDate || !availabilityMap) return TIME_SLOTS_FALLBACK;
     const daySlots = availabilityMap.get(selectedDate);
     if (!daySlots?.length) return TIME_SLOTS_FALLBACK;
-    return daySlots.filter((t: any) => t.available).map((t: any) => t.start);
+    return daySlots.filter((t) => t.available).map((t) => t.start);
   }, [selectedDate, availabilityMap]);
 
   const totalPrice = useMemo(() => {
@@ -273,7 +273,7 @@ export default function NativeServiceDetailScreen() {
   }
 
   const cancellation = CANCELLATION[s.cancellation_policy] ?? CANCELLATION.moderate;
-  const agencyCity = (s as any).agency_city || s.location_city || "";
+  const agencyCity = (s).agency_city || s.location_city || "";
   const tabs: { key: Tab; label: string }[] = [
     { key: "info", label: t("marketplaceService.description", "Beschreibung") },
     { key: "includes", label: t("marketplaceService.includes", "Inklusive") },
@@ -498,7 +498,7 @@ export default function NativeServiceDetailScreen() {
                       decoding="async"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-violet-500 to-primary flex items-center justify-center text-base font-bold text-white">
+                    <div className="w-11 h-11 rounded-full gradient-primary flex items-center justify-center text-base font-bold text-primary-foreground">
                       {s.agency_name.charAt(0)}
                     </div>
                   )}
@@ -558,7 +558,7 @@ export default function NativeServiceDetailScreen() {
                 value={selectedDate}
                 min={minBookingDate}
                 onChange={(e) => { setSelectedDate(e.target.value); setSelectedTime(""); }}
-                className="appearance-none block h-12 min-h-12 w-full min-w-0 pl-9 pr-3 rounded-xl bg-background border border-border text-sm text-foreground text-left focus:outline-none focus:border-primary/40 transition-colors [color-scheme:light] dark:[color-scheme:dark]"
+                className="appearance-none block h-12 min-h-12 w-full min-w-0 pl-9 pr-3 rounded-xl bg-background border border-border text-sm text-foreground text-left focus:outline-none focus:border-primary transition-colors [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
           </div>
@@ -569,7 +569,7 @@ export default function NativeServiceDetailScreen() {
             <select
               value={selectedTime}
               onChange={(e) => setSelectedTime(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary/40 appearance-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary appearance-none"
             >
               <option value="">{t('nativeExtra.chooseTime')}</option>
               {timeSlots.map((t: string) => (

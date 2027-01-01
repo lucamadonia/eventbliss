@@ -19,7 +19,7 @@ export function useStripeConnect(agencyId: string | undefined) {
     queryKey: ["stripe-connect", agencyId],
     enabled: !!agencyId,
     queryFn: async () => {
-      const { data, error } = await (supabase.from as any)("agency_stripe_accounts")
+      const { data, error } = await supabase.from("agency_stripe_accounts")
         .select("*")
         .eq("agency_id", agencyId)
         .maybeSingle();

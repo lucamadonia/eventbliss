@@ -1,3 +1,4 @@
+import { scoreChipShadow } from "./tvscoreboard-utils";
 import { memo, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { scoreRank } from '../tv-ranking';
@@ -5,12 +6,6 @@ import { partySpring, partyDuration, partyEase } from '@/lib/party-motion';
 import { Trophy, Users, X } from 'lucide-react';
 import { tvType, tvActiveRing } from '../tv-tokens';
 import { lu } from './tv-lobby-scale';
-
-/** Schein einer Ranglisten-Karte — nie undefined, damit kein alter Ring stehen bleibt. */
-export function scoreChipShadow(isActive: boolean, isLeader: boolean, color: string): string {
-  if (isActive) return String(tvActiveRing(color).boxShadow);
-  return isLeader ? `0 0 28px -8px ${color}` : 'none';
-}
 import { withPartyContext } from '../withPartyContext';
 import type { PartyNightState } from '../party-types';
 import TVPlayerAvatar from '../cinema/TVPlayerAvatar';

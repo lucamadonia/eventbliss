@@ -28,13 +28,13 @@ export function useRunSheet(eventId: string | undefined) {
     if (!eventId) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("run_sheet_items")
+      const { data, error } = await supabase.from("run_sheet_items")
         .select("*")
         .eq("event_id", eventId)
         .order("sort_order");
 
       if (error) throw error;
-      setItems(data || []);
+      setItems((data || []) as RunSheetItem[]);
     } catch (err) {
       console.error("Error fetching run sheet:", err);
       toast.error("Failed to load run sheet");
@@ -51,7 +51,7 @@ export function useRunSheet(eventId: string | undefined) {
     async (data: Partial<RunSheetItem> & { title: string }) => {
       if (!eventId) return;
       try {
-        const { error } = await (supabase.from as any)("run_sheet_items").insert({
+        const { error } = await supabase.from("run_sheet_items").insert({
           event_id: eventId,
           title: data.title,
           description: data.description ?? null,
@@ -80,7 +80,7 @@ export function useRunSheet(eventId: string | undefined) {
   const updateItem = useCallback(
     async (id: string, updates: Partial<RunSheetItem>) => {
       try {
-        const { error } = await (supabase.from as any)("run_sheet_items")
+        const { error } = await supabase.from("run_sheet_items")
           .update(updates)
           .eq("id", id);
         if (error) throw error;
@@ -97,7 +97,7 @@ export function useRunSheet(eventId: string | undefined) {
   const deleteItem = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("run_sheet_items")
+        const { error } = await supabase.from("run_sheet_items")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -124,13 +124,13 @@ export function useRunSheet(eventId: string | undefined) {
           .map((item) => item.id);
 
         if (previousIds.length > 0) {
-          const { error: prevError } = await (supabase.from as any)("run_sheet_items")
+          const { error: prevError } = await supabase.from("run_sheet_items")
             .update({ status: "completed" })
             .in("id", previousIds);
           if (prevError) throw prevError;
         }
 
-        const { error } = await (supabase.from as any)("run_sheet_items")
+        const { error } = await supabase.from("run_sheet_items")
           .update({ status: "active" })
           .eq("id", id);
         if (error) throw error;
@@ -148,7 +148,7 @@ export function useRunSheet(eventId: string | undefined) {
   const markComplete = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("run_sheet_items")
+        const { error } = await supabase.from("run_sheet_items")
           .update({ status: "completed" })
           .eq("id", id);
         if (error) throw error;
@@ -165,7 +165,7 @@ export function useRunSheet(eventId: string | undefined) {
   const skipItem = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("run_sheet_items")
+        const { error } = await supabase.from("run_sheet_items")
           .update({ status: "skipped" })
           .eq("id", id);
         if (error) throw error;
@@ -188,13 +188,13 @@ export function useRunSheet(eventId: string | undefined) {
         // Cascade delay to this item and all subsequent items
         const affectedItems = items.slice(targetIndex);
         const updates = affectedItems.map((item) =>
-          (supabase.from as any)("run_sheet_items")
+          supabase.from("run_sheet_items")
             .update({ delay_minutes: (item.delay_minutes || 0) + minutes })
             .eq("id", item.id),
         );
 
         const results = await Promise.all(updates);
-        const hasError = results.some((r: any) => r.error);
+        const hasError = results.some((r) => r.error);
         if (hasError) throw new Error("Failed to cascade delay");
 
         toast.success(`Added ${minutes} minute delay`);

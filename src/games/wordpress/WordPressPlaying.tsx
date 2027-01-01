@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
@@ -93,7 +94,7 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
   }, []);
 
   // Generate word when index changes
-  useEffect(() => {
+  const watchNextWord = useEventCallback(() => {
     if ((online && !online.isHost) || wordIndex === 0 || wordIndex > WORDS_PER_TURN) return;
 
     const word = generateWord(mode, forbiddenWord, words);
@@ -133,7 +134,8 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
     };
-  }, [wordIndex, mode, showNextWord, forbiddenWord, words]);
+  });
+  useEffect(() => watchNextWord(), [wordIndex, mode, showNextWord, forbiddenWord, words, watchNextWord]);
 
   // Hoist a live snapshot to the controller so the TV view can show the current
   // word, actual display color and live score/progress. The matching rule is
@@ -149,14 +151,15 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
   }, [currentWord, wordIndex, combo, score, onLive]);
 
   // Start first word
-  useEffect(() => {
+  const watchTurnStart = useEventCallback(() => {
     if (!turnStarted || (online && !online.isHost)) return;
     const t = setTimeout(() => setWordIndex(1), 800);
     return () => clearTimeout(t);
-  }, [turnStarted]);
+  });
+  useEffect(() => watchTurnStart(), [turnStarted, watchTurnStart]);
 
   // End turn when all words done
-  useEffect(() => {
+  const syncProgress = useEventCallback(() => {
     if ((!online || online.isHost) && wordIndex > WORDS_PER_TURN) {
       const t = setTimeout(() => {
         onPlayerDone({
@@ -171,7 +174,8 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
       }, 600);
       return () => clearTimeout(t);
     }
-  }, [wordIndex, score, combo, maxCombo, correct, wrong, missed, player, onPlayerDone]);
+  });
+  useEffect(() => syncProgress(), [wordIndex, score, combo, maxCombo, correct, wrong, missed, player, onPlayerDone, syncProgress]);
 
   const handleTap = useCallback(() => {
     if (tappedRef.current || !currentWord || wordIndex > WORDS_PER_TURN) return;
@@ -199,7 +203,7 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
     }
 
     feedbackTimeoutRef.current = setTimeout(() => showNextWord(), 350);
-  }, [currentWord, combo, wordIndex, showNextWord]);
+  }, [currentWord, wordIndex, clearTimeout, setTimeout, combo, showNextWord]);
 
   const tap = useOnlineActions(online, 'wordpress-word', `${round}:${activeId ?? currentPlayerIndex}:${wordIndex}`, {
     ready: { allowed: !turnStarted && wordIndex === 0 ? activeId ?? false : false, run: () => setTurnStarted(true) },
@@ -217,13 +221,14 @@ export function PlayingScreen({ players, mode, speed, round, totalRounds, curren
     setTurnStarted(state.turnStarted); setWordIndex(state.wordIndex); setCurrentWord(state.currentWord); setScore(state.score); setCombo(state.combo); setMaxCombo(state.maxCombo); setCorrect(state.correct); setWrong(state.wrong); setMissed(state.missed); setFeedback(state.feedback); setShakeScreen(state.shakeScreen); setFlyAway(state.flyAway); setWordPos(state.wordPos);
     setPresentedIndex(state.presentedIndex);
   });
-  useEffect(() => {
+  const presentWord = useEventCallback(() => {
     if (!isActiveDevice || presentedIndex !== wordIndex || wordIndex < 1 || wordIndex > WORDS_PER_TURN) return;
     reactionStarted.current = performance.now(); submitted.current = false;
     if (!online || online.isHost) return;
     const pending = setTimeout(() => { if (!submitted.current) { submitted.current = true; tap('expire'); } }, visibleDuration);
     return () => clearTimeout(pending);
-  }, [presentedIndex, wordIndex, isActiveDevice]);
+  });
+  useEffect(() => presentWord(), [presentedIndex, wordIndex, isActiveDevice, presentWord]);
   const submitTap = () => {
     if (!isActiveDevice || submitted.current || presentedIndex !== wordIndex || online?.isConnected === false) return;
     const elapsed = performance.now() - reactionStarted.current;

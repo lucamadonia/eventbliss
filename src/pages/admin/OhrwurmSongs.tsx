@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, Trash2, Edit3, Music2, Sparkles, Check, X, Power, Play, Square } from 'lucide-react';
@@ -64,6 +65,7 @@ const db = () => (supabase as SupabaseClient<SongsDatabase>).from('ohrwurm_songs
 
 export default function OhrwurmSongs() {
   const navigate = useNavigate();
+  const { t: translate } = useTranslation();
   const location = useLocation();
   const [rows, setRows] = useState<SongRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -273,7 +275,7 @@ export default function OhrwurmSongs() {
       <div className="mx-auto max-w-4xl space-y-5">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/admin/games')} className="p-2 rounded-lg hover:bg-white/10 text-[#a8abb3]">
+          <button aria-label={translate("common.back")} onClick={() => navigate('/admin/games')} className="p-2 rounded-lg hover:bg-white/10 text-[#a8abb3]">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Music2 className="w-6 h-6 text-[#FF2E88]" />

@@ -1,3 +1,4 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import './expedition.css';
 import { MapLoading } from './MapLoading';
 import { usePausableTimeout } from '../engine/TimerSystem';
@@ -200,7 +201,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
     if (!online?.isHost) return;
     online.broadcast('findit-sv-state', { ...publicGuessRound({ roundNumber, phase, countdown, guesses, location, exploreTime }), phaseStartsAt: sync.phaseStartsAt });
   }, [online, roundNumber, phase, countdown, guesses, exploreTime, location, sync.phaseStartsAt]);
-  useEffect(() => {
+  const subscribeRound = useEventCallback(() => {
     if (!online || online.isHost) return;
     return online.onBroadcast('findit-sv-state', data => {
       if (data.roundNumber !== roundNumber) return;
@@ -214,7 +215,8 @@ export default function StreetViewRound({ location: promptLocation, players, rou
       if (data.phase === 'result') {  setWaitingForResults(false); }
       setExploreTime(data.exploreTime as number);
     });
-  }, [online, roundNumber]);
+  });
+  useEffect(() => subscribeRound(), [online, roundNumber, subscribeRound]);
 
   // --- Online: Non-host listens for results ---
   useEffect(() => {
@@ -248,13 +250,14 @@ export default function StreetViewRound({ location: promptLocation, players, rou
   }, [online, roundNumber]);
 
   // --- Online: Host broadcasts phase transitions ---
-  useEffect(() => {
+  const publishCountdown = useEventCallback(() => {
     if (!online?.isHost) return;
     online.broadcast('findit-sv-phase', { phase, countdown, roundNumber, phaseStartsAt: sync.phaseStartsAt });
-  }, [online, phase, roundNumber, sync.phaseStartsAt]);
+  });
+  useEffect(() => publishCountdown(), [online, phase, roundNumber, sync.phaseStartsAt, publishCountdown]);
 
   // --- Online: Non-host listens for phase transitions ---
-  useEffect(() => {
+  const subscribeGuesses = useEventCallback(() => {
     if (!online || online.isHost) return;
     const unsub = online.onBroadcast('findit-sv-phase', (data) => {
       if (data.roundNumber !== roundNumber) return;
@@ -263,7 +266,8 @@ export default function StreetViewRound({ location: promptLocation, players, rou
       // result phase handled by findit-sv-results listener
     });
     return unsub;
-  }, [online, myGuessPlaced, roundNumber, paused, inputOpen]);
+  });
+  useEffect(() => subscribeGuesses(), [online, myGuessPlaced, roundNumber, paused, inputOpen, subscribeGuesses]);
 
   // Explore countdown
   useEffect(() => {
@@ -339,7 +343,7 @@ export default function StreetViewRound({ location: promptLocation, players, rou
   const handleMapClick = useCallback((lat: number, lng: number) => {
     if (online && (myGuessPlaced || paused || !inputOpen)) return; // can't change after confirming
     setPinPos({ lat, lng });
-  }, [online, myGuessPlaced, roundNumber, paused, inputOpen]);
+  }, [online, myGuessPlaced, paused, inputOpen]);
   const sorted = [...guesses].sort((a, b) => a.distanceKm - b.distanceKm);
   const winner = sorted[0];
 

@@ -53,7 +53,7 @@ function Row({ row, index }: { row: SetlistRow; index: number }) {
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.45, ease: partyEase.out, delay: 0.08 + index * 0.07 }}
     >
-      <span className="w-[1.4em] shrink-0 text-center font-black tabular-nums" style={{ fontSize: lu(2.2), color: next ? LOBBY_ACCENTS.purple : 'rgba(255,255,255,.45)' }}>
+      <span className="w-[1.4em] shrink-0 text-center font-black tabular-nums" style={{ fontSize: lu(2.2), color: next ? LOBBY_ACCENTS.purple : 'rgba(255,255,255,.68)' }}>
         {done ? <Check aria-hidden strokeWidth={3} style={{ width: '0.9em', height: '0.9em', display: 'inline' }} /> : row.position}
       </span>
       <Art gameId={row.gameId} size={next ? lu(7.4) : lu(6.2)} dim={done} />

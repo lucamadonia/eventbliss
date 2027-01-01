@@ -1,0 +1,113 @@
+/* The picker previews a draft locally. The document theme changes on Apply. */
+.design-picker [data-design] {
+  --art-bg: hsl(var(--background));
+  --art-ink: hsl(var(--foreground));
+  --art-a: hsl(var(--primary));
+  --art-b: hsl(var(--highlight));
+}
+.design-picker :is([data-design="dark"], [data-design="midnight"], [data-design="electric"]) {
+  --art-a: hsl(var(--highlight));
+  --art-b: hsl(var(--primary));
+}
+.design-picker[role=dialog] {
+  --picker-focus: hsl(var(--foreground));
+  --picker-outline: hsl(var(--foreground) / .62);
+  margin-inline:auto;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top), var(--safe-area-inset-top, 0px)));
+  padding: 8px max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  border-radius: 28px 28px 0 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  color:hsl(var(--foreground));
+  overflow-wrap:anywhere;
+  z-index: 110;
+  animation-duration: .2s;
+}
+.design-picker > button { display: none; }
+.design-picker-head, .design-picker-head button, .design-grid label > span {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.design-picker-head { justify-content:space-between; }
+.design-picker-head h2 { font-size:clamp(1.25rem, 5vw, 1.65rem); line-height:1.2; letter-spacing:-.03em; }
+.design-picker-head button { width:48px; height:48px; margin-inline-end:-8px; justify-content:center; flex:none; }
+.design-picker-body { overflow:auto; overscroll-behavior:contain; padding: 0 4px 6px; margin:0 -4px; }
+.design-picker-body > p { font-size:.875rem; line-height:1.5; color:hsl(var(--foreground) / .78); }
+.design-preview {
+  position:relative;
+  display:flex;
+  align-items:center;
+  min-height:126px;
+  background:var(--art-bg);
+  color:var(--art-ink);
+  overflow:hidden;
+  border-radius:22px;
+  border:1px solid hsl(var(--foreground) / .12);
+  margin:16px 0;
+}
+.design-preview > div { z-index:1; padding:18px; max-width:70%; }
+.design-preview small { font-size:.8rem; font-weight:600; }
+.design-preview strong {
+  display:block;
+  font:600 clamp(1.4rem, 6vw, 2rem)/1.2 var(--font-display);
+  letter-spacing:-.04em;
+  margin:4px 0 12px;
+}
+.design-preview span { display:flex; gap:4px; }
+.design-preview i { height:9px; width:24px; border-radius:12px; background:var(--art-a); }
+.design-preview i:nth-child(2) { background:var(--art-b); }
+.design-preview i:last-child { background:var(--art-ink); }
+.design-preview .design-art {
+  position:absolute; inset-inline-end:0; bottom:0;
+  height:100%; width:auto; max-width:74%;
+  mask-image:linear-gradient(to right,transparent 35%, rgb(0 0 0 / .2) 59%, black 77%);
+}
+.design-preview:dir(rtl) .design-art { transform:scaleX(-1); }
+.design-picker fieldset { min-width:0; }
+.design-grid { --picker-ring: hsl(var(--ring)); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.design-grid label {
+  position:relative; cursor:pointer; display:flex; flex-direction:column;
+  border-radius:16px; overflow:hidden; min-height:72px;
+  color:var(--art-ink); background:var(--art-bg);
+  border:1px solid hsl(var(--foreground) / .22);
+}
+.design-grid input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.design-grid .design-art { width:100%; height:auto; max-height:74px; }
+.design-grid label > span {
+  justify-content:center; padding:6px 3px; flex:1; gap:4px;
+  font-size:.775rem; font-weight:600; text-align:center;
+}
+.design-grid label[data-selected=true] { outline:2px solid var(--picker-ring); outline-offset:1px; }
+.design-grid b {
+  position:absolute; inset-inline-end:5px; top:5px; display:grid;
+  place-items:center; background:hsl(var(--primary)); color:hsl(var(--primary-foreground)); border:2px solid currentColor;
+  border-radius:50%; width:23px; height:23px; pointer-events:none;
+}
+.design-grid label:has(input:focus-visible), .design-picker button:focus-visible {
+  outline:2px dashed var(--picker-focus); outline-offset:2px;
+}
+.design-picker-foot { padding-top:12px; }
+.design-picker-foot button {
+  min-height:50px; width:100%; padding:10px 16px;
+  /* The draft may be light on a light sheet or dark on a dark sheet. */
+  border:1px solid var(--picker-outline);
+  background:hsl(var(--primary)) padding-box; color:hsl(var(--primary-foreground));
+  font-weight:600; border-radius:16px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .design-grid label:active { transform:scale(.97); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .design-picker[role=dialog][data-state], .design-shade[data-state] { animation:none; transition:none; }
+}
+@media (max-height:480px) {
+  .design-preview { display:none; }
+  .design-picker-body > p { margin-bottom:12px; }
+}
+@media (max-width:355px) {
+  .design-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

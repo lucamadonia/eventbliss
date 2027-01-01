@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { SeatAvatar } from '@/components/native/party/PartySheet';
 import { partyMotion, playerGlow } from '@/lib/party-motion';
-import { PartyTurnRibbon, useSeatAvatar } from '../ui/PartyTurnRibbon';
+import { PartyTurnRibbon } from "../ui/PartyTurnRibbon";
+import { useSeatAvatar } from "../ui/useSeatAvatar";
 import type { Participant } from './ohrwurm-engine';
 import { OW } from './ohrwurm-theme';
 

@@ -1,16 +1,13 @@
-import { useState, useEffect } from "react";
-import { edgeHeaders } from "@/lib/edge";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useWebSchedule, type Activity, type PlannerComment } from "@/hooks/useWebSchedule";
 import { useTranslation } from "react-i18next";
-import { formatMoney } from "@/lib/schedule-utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { formatMoney, plannedTotal } from "@/lib/schedule-utils";
+import { EventAction, EventSurface } from "./EventSurface";
 import { format, parseISO, addDays, isValid } from "date-fns";
 import { de, enUS, es, fr, it, nl, pt, pl, tr, ar, Locale } from "date-fns/locale";
 import {
   Plus,
   Calendar,
-  Loader2,
-  ClipboardList,
-  Filter,
   Download,
   FileText,
   CalendarDays,
@@ -19,17 +16,14 @@ import {
   LayoutList,
   LayoutGrid,
 } from "lucide-react";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { GradientButton } from "@/components/ui/GradientButton";
 import { ActivityCard } from "./ActivityCard";
 import { ScheduleGames } from "./ScheduleGames";
 import { ActivityForm } from "./ActivityForm";
 import { VisualScheduleCalendar } from "./VisualScheduleCalendar";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CATEGORY_CONFIG, CATEGORY_KEYS, type ActivityCategory } from "@/lib/category-config";
+import { CATEGORY_KEYS, type ActivityCategory } from "@/lib/category-config";
 import { downloadICalFile } from "@/lib/ical-generator";
 import { openPrintableAgenda } from "@/lib/pdf-export";
 import {
@@ -44,8 +38,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 interface PrefillTime {
@@ -60,40 +52,6 @@ interface Participant {
   status?: string;
 }
 
-interface Activity {
-  id: string;
-  event_id: string;
-  title: string;
-  description: string | null;
-  day_date: string;
-  start_time: string | null;
-  end_time: string | null;
-  location: string | null;
-  location_url: string | null;
-  contact_name: string | null;
-  contact_phone: string | null;
-  contact_email: string | null;
-  estimated_cost: number | null;
-  currency: string;
-  cost_per_person: boolean;
-  requirements: string[] | null;
-  notes: string | null;
-  responsible_participant_id: string | null;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-  category: ActivityCategory;
-}
-
-interface Comment {
-  id: string;
-  activity_id: string;
-  participant_id: string;
-  content: string;
-  created_at: string;
-  participant_name?: string;
-}
-
 interface PlannerTabProps {
   event: {
     id: string;
@@ -104,6 +62,7 @@ interface PlannerTabProps {
   participants: Participant[];
   /** Organisers plan; everyone else reads and comments. The database enforces the same rule. */
   canManage?: boolean;
+  todayRequest?: number;
 }
 
 const localeMap: Record<string, Locale> = {
@@ -120,19 +79,31 @@ const localeMap: Record<string, Locale> = {
 };
 
 // Map activity category to expense category
-export const PlannerTab = ({ event, participants, canManage = false }: PlannerTabProps) => {
+export const PlannerTab = ({ event, participants, canManage = false, todayRequest }: PlannerTabProps) => {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [comments, setComments] = useState<Record<string, Comment[]>>({});
-  const [isLoading, setIsLoading] = useState(true);
+  const { query, updateActivity } = useWebSchedule(event.id, canManage);
+  const { data, isFetching: isLoading, isError: loadError, refetch: fetchActivities } = query;
+  const hasLoaded = !!data;
+  const activities = data?.activities ?? [];
+  const comments = useMemo(() => {
+    const byActivity: Record<string, PlannerComment[]> = {};
+    for (const comment of data?.comments ?? []) {
+      const participant = participants.find(p => p.id === comment.participant_id);
+      (byActivity[comment.activity_id] ??= []).push({
+        ...comment, participant_name: participant?.name || t("common.unknown"),
+      });
+    }
+    return byActivity;
+  }, [data, participants, t]);
   const [showForm, setShowForm] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<ActivityCategory | 'all'>('all');
   const [customDates, setCustomDates] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>(() => isMobile ? 'list' : 'calendar');
+  // useIsMobile resolves after the first render. Follow it until the user chooses.
+  const [preferredView, setViewMode] = useState<"list" | "calendar" | null>(null);
+  const viewMode = preferredView ?? (isMobile ? "list" : "calendar");
   const [prefillTime, setPrefillTime] = useState<PrefillTime | null>(null);
 
   const currentLocale = localeMap[i18n.language] || de;
@@ -178,51 +149,13 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
     }
   }, [eventDates, event.event_date, selectedDate]);
 
-  const fetchActivities = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-planner-data?event_id=${event.id}`,
-        { headers: await edgeHeaders() }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch planner data");
-      }
-
-      const result = await response.json();
-      const activitiesData = Array.isArray(result.activities) ? result.activities : [];
-      const commentsData = Array.isArray(result.comments) ? result.comments : [];
-
-      setActivities(activitiesData as Activity[]);
-
-      const commentsByActivity: Record<string, Comment[]> = {};
-      commentsData.forEach((comment: Comment & { activity_id: string; participant_id?: string }) => {
-        if (!commentsByActivity[comment.activity_id]) {
-          commentsByActivity[comment.activity_id] = [];
-        }
-        const participant = participants.find((p) => p.id === comment.participant_id);
-        commentsByActivity[comment.activity_id].push({
-          ...comment,
-          participant_name: participant?.name || t('common.unknown'),
-        });
-      });
-      setComments(commentsByActivity);
-    } catch (error) {
-      console.error("Error fetching activities:", error);
-      toast({
-        title: t('common.error'),
-        description: t('planner.loadError'),
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    fetchActivities();
-  }, [event.id, participants, t]);
+    if (!todayRequest || !event.event_date) return;
+    setSelectedDate(event.event_date.slice(0, 10));
+    const panel = body.current?.closest(".event-panel");
+    if (panel) panel.scrollTop = 0;
+  }, [todayRequest, event.event_date]);
 
   const handleSaveActivity = async (activityData: Partial<Activity>) => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -251,9 +184,10 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
         savedActivityId = editingActivity.id;
         toast({ title: t('common.success'), description: t('planner.activityUpdated') });
       } else {
+        if (!activityData.day_date || !activityData.title?.trim()) throw new Error(t("common.error"));
         const { data: insertedData, error } = await supabase
           .from("schedule_activities")
-          .insert([{ ...activityData, event_id: event.id } as any])
+          .insert([{ ...activityData, day_date:activityData.day_date, title:activityData.title, event_id: event.id }])
           .select()
           .single();
 
@@ -268,7 +202,7 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
       setShowForm(false);
       setEditingActivity(null);
       fetchActivities();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error saving activity:", error);
 
       if (error.code === '42501' || error.message?.includes('row-level security')) {
@@ -364,105 +298,62 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
     ? activities.filter((a) => a.day_date === selectedDate)
     : [];
 
-  // A per-person price counts once per head; a flat price once.
-  const totalCostForDate = allActivitiesForDate.reduce((sum, a) => {
-    return sum + (a.estimated_cost || 0) * (a.cost_per_person ? Math.max(1, participants.length) : 1);
-  }, 0);
+  const total = plannedTotal(allActivitiesForDate.map(a => ({
+    estimatedCost: a.estimated_cost, costPerPerson: a.cost_per_person, currency: a.currency || event.currency || "EUR",
+  })), participants.length);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+  if (isLoading && !hasLoaded) {
+    return <div aria-busy="true" className="space-y-4">
+      <div className="h-36 rounded-[28px] bg-muted" />
+      <div className="h-24 rounded-[22px] bg-muted" />
+    </div>;
   }
 
+  const retry = <div role="alert" className="event-card flex flex-wrap items-center justify-between gap-4 p-4">
+    {t("planner.loadError")}
+    <button className="event-filter" type="button" onClick={() => void fetchActivities()} disabled={isLoading}>{t("common.retry")}</button>
+  </div>;
+  if (!hasLoaded && loadError) return retry;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold flex items-center gap-2">
-            <ClipboardList className="w-6 h-6 text-primary" />
-            {t('planner.title')}
-          </h2>
-          <p className="text-muted-foreground">{t('planner.subtitle')}</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {/* View Mode Toggle */}
-          <div className="flex border border-border rounded-lg overflow-hidden">
-            <button
-              onClick={() => setViewMode('list')}
-              className={cn(
-                "flex items-center gap-1 px-3 py-1.5 text-sm transition-colors",
-                viewMode === 'list'
-                  ? "bg-primary/20 text-primary"
-                  : "hover:bg-muted text-muted-foreground"
-              )}
-            >
-              <LayoutList className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('planner.viewMode.list')}</span>
-            </button>
-            <button
-              onClick={() => setViewMode('calendar')}
-              className={cn(
-                "flex items-center gap-1 px-3 py-1.5 text-sm transition-colors",
-                viewMode === 'calendar'
-                  ? "bg-primary/20 text-primary"
-                  : "hover:bg-muted text-muted-foreground"
-              )}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('planner.viewMode.calendar')}</span>
-            </button>
-          </div>
-
-          {/* Export Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                {t('planner.export.title')}
-                <ChevronDown className="w-4 h-4 ml-1" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExportPdf}>
-                <FileText className="w-4 h-4 mr-2" />
-                {t('planner.export.pdf')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExportIcal}>
-                <CalendarDays className="w-4 h-4 mr-2" />
-                {t('planner.export.ical')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          
-          {canManage && (
-            <GradientButton
-              onClick={() => {
-                setEditingActivity(null);
-                setShowForm(true);
-              }}
-              icon={<Plus className="w-4 h-4" />}
-            >
-              {t('planner.addActivity')}
-            </GradientButton>
-          )}
-        </div>
+    <div ref={body} className="space-y-4 [overflow-wrap:anywhere]">
+      {loadError && retry}
+      <EventSurface
+        title={t("eventStudio.responses.todayItems")}
+        action={canManage && <EventAction onClick={() => { setEditingActivity(null); setShowForm(true); }}>
+          <Plus aria-hidden size={18} />{t("eventStudio.responses.addActivity")}
+        </EventAction>}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="event-filter" aria-label={t("planner.viewMode.list")} aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
+          <LayoutList aria-hidden size={18} />{t("planner.viewMode.list")}
+        </button>
+        <button type="button" className="event-filter" aria-label={t("planner.viewMode.calendar")} aria-pressed={viewMode === "calendar"} onClick={() => setViewMode("calendar")}>
+          <LayoutGrid aria-hidden size={18} />{t("planner.viewMode.calendar")}
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" aria-label={t("planner.export.title")} className="ms-auto h-auto min-h-12 min-w-12 whitespace-normal rounded-2xl px-3">
+              <Download aria-hidden size={18} /><span className="hidden sm:inline">{t("planner.export.title")}</span><ChevronDown className="hidden sm:inline" aria-hidden size={16} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleExportPdf} className="min-h-12">
+              <FileText aria-hidden className="me-2 size-4" />{t("planner.export.pdf")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleExportIcal} className="min-h-12">
+              <CalendarDays aria-hidden className="me-2 size-4" />{t("planner.export.ical")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-
-      {canManage && selectedDate && <ScheduleGames eventId={event.id} eventName={event.name} day={selectedDate}
-        currency={event.currency || 'EUR'} players={participants.filter(p => p.status !== 'declined').length}
-        activities={activities} onSaved={async day => {
-          setSelectedDate(day);
-          setSelectedCategory('all');
-          await fetchActivities();
-        }} />}
 
       {/* Calendar View */}
       {viewMode === 'calendar' && (
         <VisualScheduleCalendar
+          canManage={canManage}
+          selectedDate={selectedDate}
+          onDayChange={setSelectedDate}
           activities={activities}
           eventDates={eventDates}
           participants={participants}
@@ -504,12 +395,7 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
               if (error) throw error;
               if (!moved?.length) throw new Error("move refused");
               
-              // Update local state
-              setActivities(prev => prev.map(a => 
-                a.id === activityId 
-                  ? { ...a, day_date: newDate, start_time: newStartTime, end_time: newEndTime }
-                  : a
-              ));
+              updateActivity(activityId, { day_date: newDate, start_time: newStartTime, end_time: newEndTime });
               
               toast({ title: t('common.success'), description: t('planner.activityUpdated') });
             } catch (error) {
@@ -524,164 +410,84 @@ export const PlannerTab = ({ event, participants, canManage = false }: PlannerTa
         />
       )}
 
-      {/* List View */}
-      {viewMode === 'list' && (
-        <>
-          {/* Category Filter */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Filter className="w-4 h-4 text-muted-foreground" />
-            <Badge
-              variant={selectedCategory === 'all' ? 'default' : 'outline'}
-              className="cursor-pointer transition-all hover:scale-105"
-              onClick={() => setSelectedCategory('all')}
-            >
-              {t('planner.categories.all')}
-            </Badge>
-            {CATEGORY_KEYS.map((cat) => {
-              const config = CATEGORY_CONFIG[cat];
+      {viewMode === "list" && <>
+        <div className="flex flex-wrap items-center gap-2">
+          {eventDates.length > 0 && <select className="event-field flex-[1_1_11rem]" aria-label={t("planner.form.date")}
+            value={selectedDate ?? ""} onChange={(e) => setSelectedDate(e.target.value)}>
+            {eventDates.map(date => {
+              const count = activities.filter(a => a.day_date === date).length;
+              return <option key={date} value={date}>
+                {format(parseISO(date), "PP", { locale: currentLocale })}{count ? ` (${count})` : ""}
+              </option>;
+            })}
+          </select>}
+          {canManage && <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" className="event-filter" aria-label={t("planner.addDate")}>
+                <CalendarPlus size={18} aria-hidden /><span className="hidden sm:inline">{t("planner.addDate")}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto max-w-[95vw] overflow-auto p-0" align="start">
+              <CalendarComponent mode="single" onSelect={handleAddDate} initialFocus locale={currentLocale}
+                className="pointer-events-auto p-3" />
+            </PopoverContent>
+          </Popover>}
+          <select className="event-field flex-[1_1_12rem]" aria-label={t("planner.categories.title")}
+            value={selectedCategory} onChange={e => setSelectedCategory(e.target.value as ActivityCategory | "all")}>
+            <option value="all">{t("planner.categories.all")}</option>
+            {CATEGORY_KEYS.map(cat => {
               const count = allActivitiesForDate.filter(a => a.category === cat).length;
-              return (
-                <Badge
-                  key={cat}
-                  variant={selectedCategory === cat ? 'default' : 'outline'}
-                  className={`cursor-pointer transition-all hover:scale-105 ${
-                    selectedCategory === cat ? '' : `${config.bgClass} ${config.borderClass}`
-                  }`}
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  <span className="mr-1">{config.emoji}</span>
-                  {t(`planner.categories.${cat}`)}
-                  {count > 0 && <span className="ml-1 opacity-70">({count})</span>}
-                </Badge>
-              );
+              return <option key={cat} value={cat}>{t(`planner.categories.${cat}`)} ({count})</option>;
             })}
-          </div>
+          </select>
+        </div>
 
-          {/* Date Navigation with Add Date Button */}
-          <div className="flex gap-2 overflow-x-auto pb-2 items-center">
-            {eventDates.map((date) => {
-              const dateObj = parseISO(date);
-              const isSelected = date === selectedDate;
-              const activityCount = activities.filter(a => a.day_date === date).length;
-              const isEventDate = date === event.event_date;
+        {!activitiesForDate.length && <div role="status" className="event-card space-y-3 p-4 text-center">
+          <Calendar aria-hidden className="mx-auto size-6" />
+          {selectedCategory !== "all" ? <>
+            <p>{t("eventStudio.responses.noMatch")}</p>
+            <button type="button" className="event-filter" onClick={() => setSelectedCategory("all")}>{t("eventStudio.responses.reset")}</button>
+          </> : <>
+            <p className="font-semibold">{t("planner.noActivities")}</p>
+            <p className="text-sm text-muted-foreground">{t(canManage ? "planner.noActivitiesHint" : "nativeSchedule.noActivitiesGuest")}</p>
+          </>}
+        </div>}
+        {activitiesForDate.map(activity => (
+          <ActivityCard
+            key={activity.id}
+            activity={activity}
+            participants={participants}
+            comments={comments[activity.id] || []}
+            onEdit={() => {
+              setEditingActivity(activity);
+              setShowForm(true);
+            }}
+            onDelete={() => handleDeleteActivity(activity.id)}
+            onAddComment={(content, participantId) =>
+              handleAddComment(activity.id, content, participantId)
+            }
+            canManage={canManage}
+          />
+        ))}
 
-              return (
-                <button
-                  key={date}
-                  onClick={() => setSelectedDate(date)}
-                  className={`flex-shrink-0 px-4 py-3 rounded-xl border transition-all ${
-                    isSelected
-                      ? "bg-primary/20 border-primary text-foreground"
-                      : "border-border/50 hover:border-primary/50"
-                  } ${isEventDate ? "ring-2 ring-primary/30" : ""}`}
-                >
-                  <div className="text-sm font-medium flex items-center gap-1">
-                    {format(dateObj, "EEEE", { locale: currentLocale })}
-                    {isEventDate && <span className="text-primary">★</span>}
-                  </div>
-                  <div className="text-lg font-bold">
-                    {format(dateObj, "d. MMM", { locale: currentLocale })}
-                  </div>
-                  {activityCount > 0 && (
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {activityCount} {activityCount === 1 ? t('planner.activity') : t('planner.activities')}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-            
-            {/* Add Date Button */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className="flex-shrink-0 px-4 py-3 rounded-xl border border-dashed border-border/50 hover:border-primary/50 transition-all flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground">
-                  <CalendarPlus className="w-5 h-5" />
-                  <span className="text-sm">{t('planner.addDate')}</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <CalendarComponent
-                  mode="single"
-                  onSelect={handleAddDate}
-                  initialFocus
-                  className={cn("p-3 pointer-events-auto")}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+        {total && <div className="event-card flex flex-wrap items-center justify-between gap-2 p-4">
+          <span className="text-sm text-muted-foreground">{t("nativeSchedule.plannedTotal")}</span>
+          <span className="font-semibold tabular-nums">{formatMoney(total.amount, total.currency, i18n.language)}</span>
+        </div>}
+      </>}
 
-          {/* Activities for Selected Date */}
-          <AnimatePresence mode="wait">
-            {selectedDate && (
-              <motion.div
-                key={selectedDate}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="space-y-4"
-              >
-                {activitiesForDate.length === 0 ? (
-                  <GlassCard className="p-8 text-center">
-                    <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="font-bold text-lg mb-2">{t('planner.noActivities')}</h3>
-                    <p className="text-muted-foreground mb-4">{t('planner.noActivitiesHint')}</p>
-                    {canManage && (
-                      <GradientButton
-                        size="sm"
-                        onClick={() => {
-                          setEditingActivity(null);
-                          setShowForm(true);
-                        }}
-                        icon={<Plus className="w-4 h-4" />}
-                      >
-                        {t('planner.addFirst')}
-                      </GradientButton>
-                    )}
-                  </GlassCard>
-                ) : (
-                  <>
-                      {activitiesForDate.map((activity, index) => (
-                        <ActivityCard
-                          key={activity.id}
-                          activity={activity}
-                          participants={participants}
-                          comments={comments[activity.id] || []}
-                          onEdit={() => {
-                            setEditingActivity(activity);
-                            setShowForm(true);
-                          }}
-                          onDelete={() => handleDeleteActivity(activity.id)}
-                          onAddComment={(content, participantId) =>
-                            handleAddComment(activity.id, content, participantId)
-                          }
-                          index={index}
-                          canManage={canManage}
-                        />
-                      ))}
-
-                    {/* Daily Summary */}
-                    <GlassCard className="p-4 bg-primary/5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">
-                          {t('planner.totalForDay')}
-                        </span>
-                        <span className="font-bold text-lg">
-                          {formatMoney(totalCostForDate, event.currency || 'EUR', i18n.language)}
-                        </span>
-                      </div>
-                    </GlassCard>
-                  </>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </>
-      )}
+      {canManage && selectedDate && <ScheduleGames eventId={event.id} eventName={event.name} day={selectedDate}
+        currency={event.currency || "EUR"} players={participants.filter(p => p.status !== "declined").length}
+        activities={activities} onSaved={async day => {
+          setSelectedDate(day);
+          setSelectedCategory("all");
+          await fetchActivities();
+        }} />}
 
       {/* Activity Form Modal - key ensures form resets with new defaults */}
       <ActivityForm
         key={showForm ? `form-${selectedDate}-${prefillTime?.start || 'no-start'}-${prefillTime?.end || 'no-end'}-${editingActivity?.id || 'new'}` : 'closed'}
-        open={showForm}
+        open={canManage && showForm}
         onClose={() => {
           setShowForm(false);
           setEditingActivity(null);

@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Pause } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getPlayerColor, getPlayerInitial } from "./PlayerAvatars";
+import { getPlayerColor, getPlayerInitial } from "./player-colors";
 
 interface GameHUDProps {
   round: number;

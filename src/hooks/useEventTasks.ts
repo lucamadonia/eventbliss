@@ -34,20 +34,20 @@ export function useEventTasks(eventId: string | undefined) {
     if (!eventId) return;
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase.from as any)("event_tasks")
+      const { data, error } = await supabase.from("event_tasks")
         .select("*")
         .eq("event_id", eventId)
         .order("sort_order");
 
       if (error) throw error;
-      setTasks(data || []);
+      setTasks((data || []) as EventTask[]);
     } catch (err) {
       console.error("Error fetching tasks:", err);
       toast.error(t("tasks.toastLoadFailed", "Aufgaben konnten nicht geladen werden"));
     } finally {
       setIsLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, t]);
 
   useEffect(() => {
     if (eventId) fetchTasks();
@@ -73,7 +73,7 @@ export function useEventTasks(eventId: string | undefined) {
     }) => {
       if (!eventId) return;
       try {
-        const { error } = await (supabase.from as any)("event_tasks").insert({
+        const { error } = await supabase.from("event_tasks").insert({
           event_id: eventId,
           title: data.title,
           description: data.description ?? null,
@@ -92,13 +92,13 @@ export function useEventTasks(eventId: string | undefined) {
         toast.error(t("tasks.toastCreateFailed", "Aufgabe konnte nicht erstellt werden"));
       }
     },
-    [eventId, tasks.length, fetchTasks],
+    [eventId, tasks.length, t, fetchTasks],
   );
 
   const updateTask = useCallback(
     async (id: string, updates: Partial<EventTask>) => {
       try {
-        const { error } = await (supabase.from as any)("event_tasks")
+        const { error } = await supabase.from("event_tasks")
           .update(updates)
           .eq("id", id);
         if (error) throw error;
@@ -109,13 +109,13 @@ export function useEventTasks(eventId: string | undefined) {
         toast.error(t("tasks.toastUpdateFailed", "Aufgabe konnte nicht aktualisiert werden"));
       }
     },
-    [fetchTasks],
+    [fetchTasks, t],
   );
 
   const deleteTask = useCallback(
     async (id: string) => {
       try {
-        const { error } = await (supabase.from as any)("event_tasks")
+        const { error } = await supabase.from("event_tasks")
           .delete()
           .eq("id", id);
         if (error) throw error;
@@ -126,7 +126,7 @@ export function useEventTasks(eventId: string | undefined) {
         toast.error(t("tasks.toastDeleteFailed", "Aufgabe konnte nicht gelöscht werden"));
       }
     },
-    [fetchTasks],
+    [fetchTasks, t],
   );
 
   const moveTask = useCallback(
@@ -138,7 +138,7 @@ export function useEventTasks(eventId: string | undefined) {
         } else {
           updates.completed_at = null;
         }
-        const { error } = await (supabase.from as any)("event_tasks")
+        const { error } = await supabase.from("event_tasks")
           .update(updates)
           .eq("id", id);
         if (error) throw error;
@@ -149,7 +149,7 @@ export function useEventTasks(eventId: string | undefined) {
         toast.error(t("tasks.toastMoveFailed", "Aufgabe konnte nicht verschoben werden"));
       }
     },
-    [fetchTasks],
+    [fetchTasks, t],
   );
 
   return {

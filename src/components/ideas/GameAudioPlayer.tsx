@@ -1,6 +1,7 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { 
   Play, 
   Pause, 
@@ -13,7 +14,6 @@ import {
   Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -61,6 +61,7 @@ const preferredVoicePatterns: Record<string, string[]> = {
 
 export const GameAudioPlayer = ({ text, language = "de", onClose, compact = false }: GameAudioPlayerProps) => {
   const { t, i18n } = useTranslation();
+  const reducedMotion = useReducedMotion();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -74,7 +75,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>("");
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [isModelReady, setIsModelReady] = useState(false);
-  const [vitsModule, setVitsModule] = useState<any>(null);
+  const [vitsModule, setVitsModule] = useState<typeof import("@diffusionstudio/vits-web")>(null);
   
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
@@ -231,7 +232,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
     try {
       const wav = await vitsModule.predict({
         text: textToSpeak,
-        voiceId: selectedVoiceId,
+        voiceId: selectedVoiceId as Parameters<typeof vitsModule.download>[0],
       });
       
       const audioUrl = URL.createObjectURL(wav);
@@ -422,7 +423,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
     synthRef.current.speak(utterance);
   };
 
-  const handlePlay = useCallback(async () => {
+  const handlePlay = useEventCallback(async () => {
     const cleanedText = cleanTextForSpeech(text);
 
     // Voxtral cloud voice - call Mistral API via Supabase
@@ -437,7 +438,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
         setDownloadProgress(0);
 
         try {
-          await vitsModule.download(selectedVoiceId, (progress: { loaded: number; total: number }) => {
+          await vitsModule.download(selectedVoiceId as Parameters<typeof vitsModule.download>[0], (progress: { loaded: number; total: number }) => {
             const percent = Math.round((progress.loaded / progress.total) * 100);
             setDownloadProgress(percent);
           });
@@ -459,7 +460,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
       // Standard voice - use Web Speech API
       playWithWebSpeech(cleanedText);
     }
-  }, [text, isVoxtral, isNeural, isModelReady, vitsModule, selectedVoiceId, isPaused, volume, isMuted, t]);
+  });
 
   const handlePause = () => {
     if (audioRef.current && (isNeural || isVoxtral)) {
@@ -523,8 +524,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
     }, 100);
   };
 
-  const handleVolumeChange = (values: number[]) => {
-    const newVolume = values[0];
+  const handleVolumeChange = (newVolume: number) => {
     setVolume(newVolume);
     setIsMuted(newVolume === 0);
     
@@ -554,16 +554,16 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={reducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 10 }}
+      exit={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
       className={cn(
-        "rounded-xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20 backdrop-blur-sm",
+        "rounded-[20px] bg-card border border-border",
         compact ? "p-3" : "p-4"
       )}
     >
       {/* Header with Voice Selection */}
-      <div className="flex items-center gap-2 mb-3">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
         <AudioLines className="w-4 h-4 text-primary" />
         <span className="text-sm font-medium text-foreground">
           {t('gamesLibrary.tts.title')}
@@ -571,13 +571,13 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
         
         {/* Engine Badge */}
         {isVoxtral && (
-          <Badge variant="secondary" className="text-xs gap-1 bg-violet-500/20 text-violet-600 dark:text-violet-400 border-0">
+          <Badge variant="secondary" className="text-xs gap-1 bg-secondary text-primary border-0">
             <Sparkles className="w-3 h-3" />
             Voxtral AI
           </Badge>
         )}
         {isNeural && !isVoxtral && (
-          <Badge variant="secondary" className="text-xs gap-1 bg-primary/20 text-primary border-0">
+          <Badge variant="secondary" className="text-xs gap-1 bg-secondary text-primary border-0">
             <Sparkles className="w-3 h-3" />
             Neural
           </Badge>
@@ -587,7 +587,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
       {/* Voice Selection Dropdown */}
       <div className="mb-3">
         <Select value={selectedVoiceId} onValueChange={handleVoiceChange}>
-          <SelectTrigger className="w-full h-9 text-sm bg-background/50 border-border/50">
+          <SelectTrigger aria-label={t("gamesLibrary.tts.selectVoice")} className="w-full min-h-12 text-sm bg-background border-input">
             <SelectValue placeholder={t('gamesLibrary.tts.selectVoice')}>
               {selectedVoice && (
                 <span className="flex items-center gap-2">
@@ -601,7 +601,7 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
             {availableVoices.map((voice) => (
               <SelectItem key={voice.id} value={voice.id}>
                 <div className="flex items-center gap-2">
-                  {voice.engine === 'voxtral' && <Sparkles className="w-3 h-3 text-violet-500" />}
+                  {voice.engine === 'voxtral' && <Sparkles className="w-3 h-3 text-primary" />}
                   {voice.engine === 'neural' && <Sparkles className="w-3 h-3 text-primary" />}
                   <span className={voice.engine === 'voxtral' ? 'font-medium' : ''}>{voice.name}</span>
                   <span className="text-xs text-muted-foreground ml-auto">
@@ -613,16 +613,6 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
           </SelectContent>
         </Select>
       </div>
-
-      {/* Voxtral cloud info */}
-      {isVoxtral && (
-        <div className="mb-3 p-2 rounded-lg bg-violet-500/5 border border-violet-500/20">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Sparkles className="w-3 h-3 text-violet-500" />
-            <span>{currentLang === 'de' ? 'Mistral Voxtral AI — höchste Sprachqualität' : 'Mistral Voxtral AI — highest voice quality'}</span>
-          </div>
-        </div>
-      )}
 
       {/* Model Info (for local neural voices not yet downloaded) */}
       {isNeural && !isVoxtral && !isModelReady && downloadProgress === null && (
@@ -653,25 +643,26 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
           className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-primary/70 rounded-full"
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.1 }}
+          transition={{ duration: reducedMotion ? 0 : 0.1 }}
         />
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           {/* Play/Pause Button */}
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+          <motion.div whileTap={reducedMotion ? undefined : { scale: 0.95 }}>
             {isLoading ? (
-              <Button size="icon" variant="ghost" disabled className="h-9 w-9">
+              <Button size="icon" variant="ghost" disabled aria-label={t("common.loading")} className="h-12 w-12">
                 <Loader2 className="w-5 h-5 animate-spin" />
               </Button>
             ) : isPlaying ? (
               <Button 
                 size="icon" 
                 variant="ghost" 
+                aria-label={t("gamesLibrary.tts.pause")}
                 onClick={handlePause}
-                className="h-9 w-9 text-secondary-foreground hover:text-secondary-foreground/80 hover:bg-secondary/50"
+                className="h-12 w-12 text-secondary-foreground hover:text-secondary-foreground/80 hover:bg-secondary/50"
               >
                 <Pause className="w-5 h-5" />
               </Button>
@@ -679,8 +670,9 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
               <Button 
                 size="icon" 
                 variant="ghost" 
+                aria-label={t("games.play.resume")}
                 onClick={handleResume}
-                className="h-9 w-9 text-primary hover:text-primary/80 hover:bg-primary/10"
+                className="h-12 w-12 text-primary hover:text-primary/80 hover:bg-primary/10"
               >
                 <Play className="w-5 h-5" />
               </Button>
@@ -688,9 +680,10 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
               <Button 
                 size="icon" 
                 variant="ghost" 
+                aria-label={t("gamesLibrary.tts.start")}
                 onClick={handlePlay}
                 disabled={downloadProgress !== null}
-                className="h-9 w-9 text-primary hover:text-primary/80 hover:bg-primary/10"
+                className="h-12 w-12 text-primary hover:text-primary/80 hover:bg-primary/10"
               >
                 <Play className="w-5 h-5" />
               </Button>
@@ -701,9 +694,10 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
           <Button 
             size="icon" 
             variant="ghost" 
+            aria-label={t("gamesLibrary.tts.stop")}
             onClick={handleStop}
             disabled={!isPlaying && !isPaused}
-            className="h-9 w-9"
+            className="h-12 w-12"
           >
             <Square className="w-4 h-4" />
           </Button>
@@ -713,8 +707,9 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
             <Button 
               size="icon" 
               variant="ghost" 
+              aria-label={t("gamesLibrary.tts.nextSection")}
               onClick={handleSkipSection}
-              className="h-9 w-9"
+              className="h-12 w-12"
               title={t('gamesLibrary.tts.nextSection')}
             >
               <SkipForward className="w-4 h-4" />
@@ -723,12 +718,14 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
         </div>
 
         {/* Volume Control */}
-        <div className="flex items-center gap-2 flex-1 max-w-[150px]">
+        <div className="flex items-center gap-2 flex-1 min-w-[132px] max-w-[176px]">
           <Button
             size="icon"
             variant="ghost"
+            aria-label={t("native.ideas.discovery.mute")}
+            aria-pressed={isMuted}
             onClick={toggleMute}
-            className="h-8 w-8 shrink-0"
+            className="h-12 w-12 shrink-0"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-muted-foreground" />
@@ -737,12 +734,14 @@ export const GameAudioPlayer = ({ text, language = "de", onClose, compact = fals
             )}
           </Button>
           
-          <Slider
-            value={[isMuted ? 0 : volume]}
-            onValueChange={handleVolumeChange}
+          <input
+            type="range"
+            aria-label={t("native.ideas.discovery.volume")}
+            value={isMuted ? 0 : volume}
+            onChange={event => handleVolumeChange(event.currentTarget.valueAsNumber)}
             max={100}
             step={5}
-            className="flex-1"
+            className="h-12 min-w-0 flex-1 accent-primary"
           />
         </div>
       </div>

@@ -1,8 +1,10 @@
+import { useEventCallback } from "@/hooks/useEventCallback";
 import { GameStage, StageHeader, StagePanel, StageAction } from '../ui/GameStage';
 import './design.css';
 import { publicQuizRound, settleQuizRound } from './round-state';
 import { useGameTimer } from '../engine/TimerSystem';
-import { useOnlineAuthority, useOnlineSnapshot, OnlineWaiting } from '../sharedquiz/useOnlineAuthority';
+import { useOnlineAuthority, useOnlineSnapshot } from "../sharedquiz/useOnlineAuthority";
+import OnlineWaiting from "@/games/multiplayer/OnlineWaiting";
 import { useTranslation } from "react-i18next";
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -18,7 +20,8 @@ import { useSyncedPhase } from '../multiplayer/useSyncedPhase';
 import { acceptInput, deadline } from '../party/scene-schedule';
 import { serverClock } from '../party/scene-clock';
 import { useTVGameBridge } from "@/hooks/useTVGameBridge";
-import { useConfirmExit, ConfirmExitDialog } from '@/games/ui/useConfirmExit';
+import { useConfirmExit } from "@/games/ui/useConfirmExitState";
+import { ConfirmExitDialog } from "@/games/ui/useConfirmExit";
 import { useBackGuard } from '@/lib/back-guard';
 import { useRemovedPlayers } from '../multiplayer/useRemovedPlayers';
 import { dropQuizPlayers } from './removal';
@@ -189,8 +192,8 @@ function FakeOrFactGameContent({ online }: { online?: OnlineGameProps } = {}) {
   const hostId = online?.hostPlayerId ?? online?.players.find(p => p.isHost)?.id;
 
   const route = useOnlineAuthority(online, 'fakeorfact', turnToken, {
-    handleClassicVote: { allow: (sender, args) => mode !== "three" && typeof args[0] === "boolean" && isTurn(sender), run: (...args) => handleClassicVote(args[0]), answer: true },
-    handleThreeVote: { allow: (sender, args) => mode === "three" && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 3 && isTurn(sender), run: (...args) => handleThreeVote(args[0]), answer: true },
+    handleClassicVote: { allow: (sender, args) => mode !== "three" && typeof args[0] === "boolean" && isTurn(sender), run: (value: Parameters<typeof handleClassicVote>[0]) => handleClassicVote(value), answer: true },
+    handleThreeVote: { allow: (sender, args) => mode === "three" && typeof args[0] === "number" && Number.isInteger(args[0]) && args[0] >= 0 && args[0] < 3 && isTurn(sender), run: (value: Parameters<typeof handleThreeVote>[0]) => handleThreeVote(value), answer: true },
     advanceRound: { allow: (sender) => phase === "reveal" && sender === hostId, run: () => advanceRound() },
     playAgain: { allow: (sender) => phase === "gameOver" && sender === hostId, run: () => playAgain() },
   });
@@ -216,16 +219,17 @@ function FakeOrFactGameContent({ online }: { online?: OnlineGameProps } = {}) {
       setPlayerVote(null); setPlayerThreeVote(null);
     }
   }
-  const expire = useCallback(() => {
+  const expire = useEventCallback(() => {
     if (phase === 'statement' && (!online || online.isHost)) scoreAndAdvance(false);
-  }, [phase, currentPlayerIdx, votes, players, online?.isHost]);
+  });
   // Each seat (every 🔁 guest too) gets the full time; the clock stands while the phone is passed.
   const timer = useGameTimer(timerSec, expire, clocksRun);
-  useEffect(() => {
+  const resetTurnClock = useEventCallback(() => {
     if (online && !online.isHost) return;
     if (phase === 'statement') { timer.reset(timerSec); timer.start(); }
     else timer.pause();
-  }, [phase, currentRound, currentPlayerIdx, timerSec, online?.isHost]);
+  });
+  useEffect(() => resetTurnClock(), [phase, currentRound, currentPlayerIdx, timerSec, online?.isHost, resetTurnClock]);
   useEffect(() => {
     answerDeadline.current = clocksRun ? deadline(serverClock.now(), timer.timeLeft * 1000 + 1000) : Number.POSITIVE_INFINITY;
   }, [timer.timeLeft, clocksRun]);
@@ -282,7 +286,7 @@ function FakeOrFactGameContent({ online }: { online?: OnlineGameProps } = {}) {
       recordEnd('fake-or-fact', me?.score ?? 0, !!me && me.score === Math.max(...players.map(p => p.score)));
     }
     if (phase === 'setup') gameRecordedRef.current = false;
-  }, [phase]);
+  }, [online, phase, players, recordEnd]);
 
   // Rematch: restart gameplay directly, keeping the SAME players and their
   // settings. Reshuffles a fresh deck and resets scoring for the current mode,

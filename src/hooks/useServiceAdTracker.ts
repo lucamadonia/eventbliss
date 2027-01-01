@@ -85,7 +85,7 @@ export function useServiceAdTracker() {
     staleTime: 300_000, // 5 min
     queryFn: async () => {
       if (!user?.id) return new Set<string>();
-      const { data } = await (supabase.from as any)("agency_members")
+      const { data } = await supabase.from("agency_members")
         .select("agency_id")
         .eq("user_id", user.id);
       return new Set<string>(((data as Array<{ agency_id: string }>) ?? []).map((r) => r.agency_id));
@@ -107,7 +107,7 @@ export function useServiceAdTracker() {
     if (batch.length === 0) return;
     pendingQueue.current = [];
     try {
-      await (supabase.from as any)("marketplace_ai_events").insert(batch);
+      await supabase.from("marketplace_ai_events").insert(batch);
     } catch {
       // Fire-and-forget; never surface tracking failures to users
     }
@@ -125,10 +125,9 @@ export function useServiceAdTracker() {
       // On unmount, flush anything pending
       if (flushTimer.current) clearTimeout(flushTimer.current);
       if (pendingQueue.current.length > 0) {
-        (supabase.from as any)("marketplace_ai_events")
+        supabase.from("marketplace_ai_events")
           .insert(pendingQueue.current)
-          .then(() => {})
-          .catch(() => {});
+          .then(() => {}, () => {});
         pendingQueue.current = [];
       }
     };
@@ -188,7 +187,7 @@ export function useServiceAdTracker() {
       // Find the most recent impression for this (user, service) to link FK
       let impressionId: string | null = null;
       try {
-        const { data } = await (supabase.from as any)("marketplace_ai_events")
+        const { data } = await supabase.from("marketplace_ai_events")
           .select("id")
           .eq("user_id", user.id)
           .eq("service_id", service.id)
@@ -201,7 +200,7 @@ export function useServiceAdTracker() {
       }
 
       try {
-        const { data: inserted } = await (supabase.from as any)("marketplace_ai_events")
+        const { data: inserted } = await supabase.from("marketplace_ai_events")
           .insert({
             event_kind: "click",
             service_id: service.id,

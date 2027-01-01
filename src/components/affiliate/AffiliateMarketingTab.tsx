@@ -146,7 +146,7 @@ export function AffiliateMarketingTab() {
         >
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium">{t("affiliate.marketing.selectVoucher", "Gutschein für Templates:")}</span>
-            {vouchers.map((v: any) => (
+            {vouchers.map((v) => (
               <Button
                 key={v.id}
                 variant={activeVoucher === v.voucher?.code ? "default" : "outline"}

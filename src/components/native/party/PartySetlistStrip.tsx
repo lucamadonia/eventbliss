@@ -111,7 +111,7 @@ export function PartySetlistStrip({
                   done
                     ? "bg-emerald-500/15 text-emerald-400"
                     : current
-                    ? "bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-white"
+                    ? "bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-[#16101f]"
                     : "bg-foreground/5 text-muted-foreground"
                 )}
               >
@@ -153,7 +153,7 @@ export function PartySetlistStrip({
                   aria-label={t("nativeExtra.partyNight.continueSetlist", {
                     game: game ? t(game.nameKey) : gameId,
                   })}
-                  className="cursor-pointer shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-white flex items-center justify-center shadow-[0_0_18px_rgba(223,142,255,0.35)]"
+                  className="cursor-pointer shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-[#16101f] flex items-center justify-center shadow-[0_0_18px_rgba(223,142,255,0.35)]"
                 >
                   <Play className="w-4 h-4" aria-hidden />
                 </motion.button>

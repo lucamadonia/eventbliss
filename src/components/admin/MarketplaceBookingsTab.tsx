@@ -135,17 +135,17 @@ const TIMELINE_STEPS: Record<BookingStatus, string[]> = {
 };
 
 async function fetchBookings(): Promise<Booking[]> {
-  const { data: bookings, error } = await (supabase.from as any)("marketplace_bookings")
+  const { data: bookings, error } = await supabase.from("marketplace_bookings")
     .select("*, marketplace_services(slug), agencies(name)")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
 
-  const serviceIds = [...new Set((bookings || []).map((b: any) => b.service_id).filter(Boolean))];
+  const serviceIds = [...new Set((bookings || []).map((b) => b.service_id).filter(Boolean))];
 
   const titleMap: Record<string, string> = {};
   if (serviceIds.length > 0) {
-    const { data: translations } = await (supabase.from as any)("marketplace_service_translations")
+    const { data: translations } = await supabase.from("marketplace_service_translations")
       .select("service_id, locale, title")
       .in("service_id", serviceIds)
       .in("locale", ["de", "en"]);
@@ -159,18 +159,18 @@ async function fetchBookings(): Promise<Booking[]> {
     }
   }
 
-  return (bookings || []).map((b: any) => ({
+  return (bookings || []).map((b) => ({
     id: b.id,
     nr: b.booking_number || b.id.slice(0, 14).toUpperCase(),
     service: titleMap[b.service_id] || b.marketplace_services?.slug || "Unbekannt",
     agency: b.agencies?.name || "Unbekannt",
     customer: b.customer_name || "Unbekannt",
     email: b.customer_email || "",
-    date: b.event_date || b.created_at?.split("T")[0] || "",
+    date: b.booking_date || b.created_at?.split("T")[0] || "",
     total: b.total_price_cents || 0,
     fee: b.platform_fee_cents || 0,
     status: (b.status as BookingStatus) || "pending_confirmation",
-    participants: b.participants || 1,
+    participants: b.participant_count || 1,
     paymentMethod: (b.payment_method as PaymentMethod) ?? null,
     stripePaymentIntentId: b.stripe_payment_intent_id ?? null,
   }));
@@ -188,7 +188,7 @@ export default function MarketplaceBookingsTab() {
 
   const cancelMutation = useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await (supabase.from as any)("marketplace_bookings")
+      const { error } = await supabase.from("marketplace_bookings")
         .update({ status: "cancelled_by_customer" })
         .eq("id", bookingId);
       if (error) throw error;
@@ -203,7 +203,7 @@ export default function MarketplaceBookingsTab() {
 
   const refundMutation = useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await (supabase.from as any)("marketplace_bookings")
+      const { error } = await supabase.from("marketplace_bookings")
         .update({ status: "cancelled_by_customer", refunded: true })
         .eq("id", bookingId);
       if (error) throw error;

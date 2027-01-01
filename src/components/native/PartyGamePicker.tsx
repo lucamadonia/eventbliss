@@ -36,7 +36,7 @@ import {
 } from "@/components/native/party/setlist";
 import { useHaptics } from "@/hooks/useHaptics";
 import { useHiddenGames } from "@/hooks/useHiddenGames";
-import { usePremium } from "@/hooks/usePremium";
+import { usePartyAccess } from "@/hooks/usePartyAccess";
 import { spring, stagger, staggerItem } from "@/lib/motion";
 import { availabilityChip, GAME_BADGE_KEY } from "@/lib/playable-games";
 import { visibleGames } from "@/lib/app-switches";
@@ -72,7 +72,7 @@ export function PartyGamePicker({
   const navigate = useNavigate();
   const haptics = useHaptics();
   const reduce = useReducedMotion();
-  const { isPremium, loading: premiumLoading } = usePremium();
+  const { isPremium, loading: premiumLoading } = usePartyAccess();
 
   const planningAvailable = !!onStartSetlist;
   const [planning, setPlanning] = useState(planningAvailable && mode === "setlist");
@@ -295,7 +295,7 @@ export function PartyGamePicker({
                         onClick={() => { haptics.select(); setPlanning(value === "setlist"); }}
                         className={cn(
                           "cursor-pointer relative flex-1 min-h-[44px] rounded-xl text-xs font-semibold transition-colors",
-                          active ? "text-white" : "text-muted-foreground"
+                          active ? "text-[#16101f]" : "text-muted-foreground"
                         )}
                       >
                         {active && (
@@ -403,7 +403,7 @@ export function PartyGamePicker({
                           <span
                             className={cn(
                               "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide",
-                              game.badge === "Hot" ? "bg-red-500 text-white" : "bg-emerald-500 text-white"
+                              game.badge === "Hot" ? "bg-red-700 text-white" : "bg-emerald-800 text-white"
                             )}
                           >
                             {t(GAME_BADGE_KEY[game.badge])}
@@ -436,7 +436,7 @@ export function PartyGamePicker({
                               animate={{ scale: 1, opacity: 1, rotate: 0 }}
                               exit={reduce ? { opacity: 0 } : { scale: 0.3, opacity: 0 }}
                               transition={reduce ? { duration: 0.12 } : spring.bouncy}
-                              className="w-12 h-12 rounded-full bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-white text-lg font-display font-black flex items-center justify-center shadow-[0_0_24px_rgba(223,142,255,0.6)] tabular-nums"
+                              className="w-12 h-12 rounded-full bg-gradient-to-br from-[#df8eff] to-[#ff6b98] text-[#16101f] text-lg font-display font-black flex items-center justify-center shadow-[0_0_24px_rgba(223,142,255,0.6)] tabular-nums"
                             >
                               {position + 1}
                             </motion.span>
@@ -449,7 +449,7 @@ export function PartyGamePicker({
                         <p className="text-sm font-display font-bold text-white leading-tight drop-shadow-lg">
                           {t(game.nameKey)}
                         </p>
-                        <p className="text-[10px] text-white/70 leading-tight line-clamp-2 drop-shadow">
+                        <p className="text-[11px] text-white leading-tight line-clamp-2 drop-shadow">
                           {t(game.descKey)}
                         </p>
                       </div>
@@ -543,7 +543,7 @@ export function PartyGamePicker({
                       type="button"
                       whileTap={{ scale: 0.97 }}
                       onClick={() => { haptics.medium(); navigate("/premium"); }}
-                      className="cursor-pointer w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold text-sm"
+                      className="cursor-pointer w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 font-bold text-sm"
                     >
                       {t("nativeExtra.partyNight.unlockCta")}
                     </motion.button>

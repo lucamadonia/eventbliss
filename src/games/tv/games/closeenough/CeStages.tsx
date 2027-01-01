@@ -1,3 +1,4 @@
+import { CE } from "./ce-stages-utils";
 import { useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -10,16 +11,6 @@ import { riseIn, staggerChildren } from '../../cinema/scene';
 import { tvPanel, tvType } from '../../tv-tokens';
 import { lu } from '../../components/tv-lobby-scale';
 import type { TVScorePlayer } from '../../components/TVScoreboard';
-
-export const CE = {
-  accent: '#FBBF24',
-  truth: '#34D399',
-  gold: '#FDE047',
-  dim: '#94A3B8',
-  surface: '#16233F',
-  elevated: '#111C33',
-  text: '#F1F5F9',
-};
 
 const CHART_THEME = { surface: CE.surface, elevated: CE.elevated, text: CE.text, dim: CE.dim, accent: CE.accent, truth: CE.truth, gold: CE.gold };
 

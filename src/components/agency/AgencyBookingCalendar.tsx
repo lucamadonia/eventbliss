@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { CreateBookingDialog } from "./CreateBookingDialog";
 import { CalendarToolbar, type ViewMode } from "./calendar/CalendarToolbar";
-import { CalendarFilters, type CalendarFilterState, DEFAULT_FILTERS } from "./calendar/CalendarFilters";
+import { CalendarFilters, type CalendarFilterState } from "./calendar/CalendarFilters";
+import { DEFAULT_FILTERS } from "./calendar/calendar-defaults";
 import { MonthView } from "./calendar/MonthView";
 import { WeekView } from "./calendar/WeekView";
 import { DayView } from "./calendar/DayView";
